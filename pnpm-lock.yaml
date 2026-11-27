@@ -318,8 +318,8 @@ importers:
         specifier: ^10.1.1
         version: 10.1.1
       new-github-repository:
-        specifier: ^0.3.0
-        version: 0.3.1
+        specifier: ^0.4.0
+        version: 0.4.0
       read-package-up:
         specifier: ^12.0.0
         version: 12.0.0
@@ -4147,8 +4147,8 @@ packages:
     resolution: {integrity: sha512-DLMUFnyCrRAncRJhDC2yNbSTcpEukp+nczID/na3XdIHQFokPveK69xel642cQHgUGszctsOSeCePqPpY25W6Q==}
     engines: {node: '>= 10'}
 
-  new-github-repository@0.3.1:
-    resolution: {integrity: sha512-LLJ5xlxSIZfLbLAtJDFuHL5gN3UkQf2ILsLsg8KNRDCyPWNHsOLny0EDv+ySreBlZ3lBK7kL15zUVQ8P2chlCg==}
+  new-github-repository@0.4.0:
+    resolution: {integrity: sha512-JBhCSTlAu+baLApLan+OlglekpofYJ1MlB8BSLmTBQWTarJyXpXe61/XqeK/tAqgRT29kj3bEBemEqmrasdNjg==}
     engines: {node: '>=22.0.0'}
 
   nlcst-to-string@4.0.0:
@@ -9286,7 +9286,7 @@ snapshots:
 
   neotraverse@1.0.2: {}
 
-  new-github-repository@0.3.1:
+  new-github-repository@0.4.0:
     dependencies:
       '@octokit/openapi-types': 29.0.1
       octokit: 5.0.5
