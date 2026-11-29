@@ -26,6 +26,9 @@ workflows:
     '.github/workflows/post-release.yml':
         - 'apexskier/github-release-commenter@v1.4.1'
     '.github/workflows/pr-review-requested.yml': []
+    '.github/workflows/publish-preview.yml':
+        - 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1'
+        - 'pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1'
     '.github/workflows/release.yml':
         - 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1'
         - 'actions/checkout@v7.0.1'
