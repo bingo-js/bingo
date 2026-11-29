@@ -24,4 +24,4 @@ jobs:
       - name: Build
         run: pnpm build
       - name: Publish
-        run: pnpm pkg-pr-new publish --pnpm --packageManager=pnpm --commentWithDev --commentWithSha' ./packages/*' # zizmor: ignore[use-trusted-publishing] pkg-pr-new publishes previews to pkg.pr.new, not the npm registry.
+        run: pnpm pkg-pr-new publish --pnpm --packageManager=pnpm --commentWithDev --commentWithSha './packages/*' # zizmor: ignore[use-trusted-publishing] pkg-pr-new publishes previews to pkg.pr.new, not the npm registry.
