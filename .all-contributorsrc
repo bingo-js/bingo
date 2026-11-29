@@ -100,7 +100,8 @@
         "bug",
         "doc",
         "content",
-        "tool"
+        "tool",
+        "test"
       ]
     },
     {
