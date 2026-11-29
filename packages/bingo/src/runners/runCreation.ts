@@ -12,7 +12,7 @@ export interface ApplyCreationSettings {
 }
 
 export interface ApplyCreationResult {
-  newSuggestions: string[];
+  newSuggestions: Creation['suggestions'];
 }
 
 export const runCreation = async (
