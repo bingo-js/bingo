@@ -31,12 +31,13 @@ export async function runPreset<OptionsShape extends AnyShape>(
   preset: Preset<OptionsShape>,
   settings: RunPresetSettings<OptionsShape>,
 ): Promise<BlockCreation<InferredObject<OptionsShape>>> {
-  const { directory = '.', offline } = settings;
+  const { directory = '.', offline, skips = {} } = settings;
   const system = await createSystemContextWithAuth({ directory, ...settings });
 
   const creation = producePreset(preset, settings);
 
-  await runCreation(creation, { offline, system });
+  const result = await runCreation(creation, { offline, skips, system });
 
-  return creation;
+  // Add new suggestions generated as part of the creation run
+  return { ...creation, suggestions: [...creation.suggestions, ...result.newSuggestions] };
 }

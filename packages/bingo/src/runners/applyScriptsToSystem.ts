@@ -2,49 +2,78 @@ import type { CreatedScript } from '../types/creations.ts';
 import type { SystemContext } from '../types/system.ts';
 import { groupBy } from '../utils/groupBy.ts';
 
+export const scriptStatus = {
+  success: 0,
+  error: 1,
+} as const;
+export type ScriptStatus = (typeof scriptStatus)[ScriptStatusType];
+export type ScriptStatusType = 'error' | 'success';
+
+export interface ScriptRunResult {
+  suggestion?: string;
+  status: ScriptStatus;
+}
+
 export const applyScriptsToSystem = async (
   scripts: CreatedScript[],
   system: Pick<SystemContext, 'display' | 'runner'>,
-): Promise<void> => {
+): Promise<ScriptRunResult[]> => {
   const scriptsByPhase = groupBy(
     scripts.filter((script) => typeof script === 'object'),
     (script) => script.phase ?? Infinity,
   );
   const commandsStandalone = scripts.filter((script) => typeof script === 'string');
+  const results: ScriptRunResult[] = [];
 
   const phaseKeys = Object.keys(scriptsByPhase)
     .map((key) => Number(key))
     .sort();
 
-  async function runCommand(command: string, silent?: boolean) {
+  async function runCommand(command: string, hideError?: boolean): Promise<ScriptStatus> {
     system.display.item('script', command, { start: Date.now() });
     const result = await system.runner(command);
     system.display.item('script', command, { end: Date.now() });
 
-    if (result instanceof Error && !silent) {
+    const failed = result instanceof Error;
+
+    if (failed && !hideError) {
       const output = [result.shortMessage, result.stderr, result.stdout]
         .filter((part) => !!part)
         .join('\n\n');
 
       system.display.item('script', command, { error: output || result });
     }
+
+    return failed ? scriptStatus.error : scriptStatus.success;
   }
 
   const commandsStandaloneTask = Promise.all(
     commandsStandalone.map(async (command) => {
-      await runCommand(command);
+      const status = await runCommand(command);
+      return { status };
     }),
   );
 
   for (const phase of phaseKeys) {
-    await Promise.all(
+    const phaseResults: ScriptRunResult[] = await Promise.all(
       scriptsByPhase[phase].map(async (script) => {
+        let failed = false;
+
         for (const command of script.commands) {
-          await runCommand(command, script.silent);
+          const status = await runCommand(command, !!script.silent || !!script.onFailSuggestion);
+          failed = status === scriptStatus.error || failed;
         }
+
+        return failed
+          ? { status: scriptStatus.error, suggestion: script.onFailSuggestion }
+          : { status: scriptStatus.success };
       }),
     );
+
+    results.push(...phaseResults);
   }
 
-  await commandsStandaloneTask;
+  const standaloneScriptResults = await commandsStandaloneTask;
+
+  return [...results, ...standaloneScriptResults];
 };

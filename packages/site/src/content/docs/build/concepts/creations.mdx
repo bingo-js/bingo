@@ -113,6 +113,7 @@ Each script may be specified as either a string or an object with:
 - `commands` (`string[]`): Shell scripts to run within the phase, in order
 - `phase` (`number`) _(optional)_: What order, relative to any other command groups, to run in
 - `silent` (`boolean`) _(optional)_: Whether to skip logging errors if the script fails
+- `onFailSuggestion` (`string`) _(optional)_: A suggestion to include if any command in the script fails; cannot be combined with `silent`
 
 Commands provided as strings are assumed to not be order-dependent.
 They are run all at the same time.
@@ -223,6 +224,23 @@ export default createTemplate({
     };
   },
 });
+```
+
+#### `onFailSuggestion` {#scripts-on-fail-suggestion}
+
+Command-group scripts may include an `onFailSuggestion` to show a next step when any command in that group fails.
+The suggestion is added to the creation's `suggestions` in the returned creation.
+A script with `onFailSuggestion` cannot also set `silent: true`.
+
+```ts
+{
+  scripts: [
+    {
+      commands: ['pnpm install'],
+      onFailSuggestion: 'Check your network connection, then run pnpm install again.',
+    },
+  ],
+}
 ```
 
 ## Indirect Creations
