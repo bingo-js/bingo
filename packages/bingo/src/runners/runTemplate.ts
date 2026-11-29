@@ -82,7 +82,9 @@ export async function runTemplate<OptionsShape extends AnyShape, Refinements>(
 
   const creation = await produceTemplate(template, { ...system, ...settings });
 
-  await runCreation(creation, { offline, skips, system });
+  const result = await runCreation(creation, { offline, skips, system });
 
-  return creation;
+  // Add new suggestions generated as part of the creation run
+  const suggestions = [...(creation.suggestions ?? []), ...result.newSuggestions];
+  return suggestions.length ? { ...creation, suggestions } : creation;
 }

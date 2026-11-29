@@ -7,10 +7,7 @@ import type { CreatedRequest } from 'bingo-requests';
  */
 export type CreatedScript = CreatedScriptWithOptions | string;
 
-/**
- * Commands to run to set up part of a repository's tooling.
- */
-export interface CreatedScriptWithOptions {
+interface CreatedScriptBase {
   /**
    * Shell scripts to run within the phase, in order.
    */
@@ -20,12 +17,34 @@ export interface CreatedScriptWithOptions {
    * What order, relative to any other command groups, to run in.
    */
   phase?: number;
-
-  /**
-   * Whether to skip logging errors if the script fails.
-   */
-  silent?: boolean;
 }
+
+/**
+ * Commands to run to set up part of a repository's tooling, optionally with failure feedback.
+ */
+export type CreatedScriptWithOptions =
+  | (CreatedScriptBase & {
+      /**
+       * Whether to skip logging errors if the script fails.
+       */
+      silent?: boolean;
+
+      /**
+       * A suggestion to include if any command in the script fails.
+       */
+      onFailSuggestion?: never;
+    })
+  | (CreatedScriptBase & {
+      /**
+       * Whether to skip logging errors if the script fails.
+       */
+      silent?: never;
+
+      /**
+       * A suggestion to include if any command in the script fails.
+       */
+      onFailSuggestion: string;
+    });
 
 /**
  * In-memory representation of a repository.
