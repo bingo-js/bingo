@@ -257,6 +257,9 @@ importers:
       oxfmt:
         specifier: 0.80.0
         version: 0.80.0(@astrojs/compiler-rs@0.5.3)
+      pkg-pr-new:
+        specifier: 0.0.94
+        version: 0.0.94
       rimraf:
         specifier: 6.1.4
         version: 6.1.4
@@ -4246,6 +4249,10 @@ packages:
   picomatch@4.0.7:
     resolution: {integrity: sha512-qcJu88Q2IWqJsDD529JKMdwGm/dvInW4HvQnRwiH9JtihJvzGOscDtHE3x1pBKeUOTysQ8kVmLnJ2kJu7yhcGA==}
     engines: {node: '>=12'}
+
+  pkg-pr-new@0.0.94:
+    resolution: {integrity: sha512-+s3ZZl1Vt3wHfsIRH+chHG6/3wsu1N+Z5jitNYAPc0GGCYR8xmju34UShzTAMosi4WAYFCXvp80LZZc/fXSdpQ==}
+    hasBin: true
 
   postcss-nested@7.0.2:
     resolution: {integrity: sha512-5osppouFc0VR9/VYzYxO03VaDa3e8F23Kfd6/9qcZTUI8P58GIYlArOET2Wq0ywSl2o2PjELhYOFI4W7l5QHKw==}
@@ -9347,6 +9354,8 @@ snapshots:
   picomatch@2.3.2: {}
 
   picomatch@4.0.7: {}
+
+  pkg-pr-new@0.0.94: {}
 
   postcss-nested@7.0.2(postcss@8.5.33):
     dependencies:
