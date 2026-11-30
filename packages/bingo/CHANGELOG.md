@@ -1,5 +1,11 @@
 # bingo
 
+## 0.17.2
+
+### Patch Changes
+
+- [#711](https://github.com/bingo-js/bingo/pull/711) [`30aa9ae`](https://github.com/bingo-js/bingo/commit/30aa9aecf3ecb65f14b44c26785d7981afc4355d) Thanks [@michaelfaith](https://github.com/michaelfaith)! - You can now specify an `onFailSuggestion` for any `scripts` that you defined. If a script fails and has an `onFailSuggestion`, that suggestion will be added to the rest of the `suggestions` resulting from the Creation run. This is useful for providing fallback guidance to users if their environment doesn't support a particular script.
+
 ## 0.17.1
 
 ### Patch Changes
