@@ -2,7 +2,7 @@ import { mergeCreations } from 'bingo';
 import { withoutUndefinedProperties } from 'without-undefined-properties';
 
 import type { BlockCreation } from '../types/creations.ts';
-import { mergeExtensions } from './mergeProps.ts';
+import { mergeExtensions } from './mergeExtensions.ts';
 
 export const mergeBlockCreations = <Options extends object>(
   first: Partial<BlockCreation<Options>>,
