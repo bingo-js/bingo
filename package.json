@@ -65,7 +65,7 @@
     "jiti": "2.7.0",
     "knip": "6.49.0",
     "lint-staged": "17.6.3",
-    "oxfmt": "0.80.0",
+    "oxfmt": "0.81.0",
     "pkg-pr-new": "0.0.95",
     "rimraf": "6.1.4",
     "simple-git-hooks": "2.14.0",
