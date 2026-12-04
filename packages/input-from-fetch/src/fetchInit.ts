@@ -38,7 +38,7 @@ export const fetchInit: z.ZodType<RequestInit> = z.object({
       z.instanceof(URLSearchParams),
       z.instanceof(ArrayBuffer),
       z.instanceof(ReadableStream),
-      z.custom<Extract<RequestInit['body'], ArrayBufferView>>((value) => ArrayBuffer.isView(value)),
+      z.custom<Extract<BodyInit, ArrayBufferView>>((value) => ArrayBuffer.isView(value)),
     ])
     .nullish(),
 
