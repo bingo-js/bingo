@@ -9,7 +9,6 @@
     "esModuleInterop": true,
     "isolatedDeclarations": true,
     "isolatedModules": true,
-    "lib": ["ES2023"],
     "module": "NodeNext",
     "moduleResolution": "NodeNext",
     "noErrorTruncation": true,
