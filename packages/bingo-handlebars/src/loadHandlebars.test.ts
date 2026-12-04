@@ -29,7 +29,7 @@ describe(loadHandlebars, () => {
     const act = async () => await loadHandlebars(sourcePath);
 
     await expect(act).rejects.toMatchInlineSnapshot(
-      `[Error: loadHandlebars() must be given a path to a directory. 'path/to/template' is a file.]`,
+      `[TypeError: loadHandlebars() must be given a path to a directory. 'path/to/template' is a file.]`,
     );
   });
 
