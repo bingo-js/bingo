@@ -33,6 +33,7 @@
   },
   "devDependencies": {
     "@bingo/build": "workspace:^",
+    "@types/node": "26.6.11",
     "bingo": "workspace:^",
     "bingo-testers": "workspace:^"
   },

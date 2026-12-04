@@ -519,6 +519,9 @@ importers:
       '@bingo/build':
         specifier: workspace:^
         version: link:../build
+      '@types/node':
+        specifier: 26.6.11
+        version: 26.6.11
       bingo:
         specifier: workspace:^
         version: link:../bingo
