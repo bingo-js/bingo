@@ -36,7 +36,7 @@ export function createClackDisplay(): ClackDisplay {
     ...display,
     dumpItems(): SystemItemsDump {
       return Object.fromEntries(
-        Array.from(groups.entries()).map(([key, factory]) => [
+        Array.from(groups.entries(), ([key, factory]) => [
           key,
           Object.fromEntries(factory.entries()),
         ]),

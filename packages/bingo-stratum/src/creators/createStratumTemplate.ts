@@ -76,7 +76,7 @@ export function createStratumTemplate<OptionsShape extends AnyShape>(
                 z.boolean().describe(`whether to add the ${blockName} block`).optional(),
               ] as const,
           )
-          .sort(([a], [b]) => a.localeCompare(b)),
+          .toSorted(([a], [b]) => a.localeCompare(b)),
       ),
       ...Object.fromEntries(
         namedBlocks
@@ -87,7 +87,7 @@ export function createStratumTemplate<OptionsShape extends AnyShape>(
                 z.boolean().describe(`whether to exclude the ${blockName} block`).optional(),
               ] as const,
           )
-          .sort(([a], [b]) => a.localeCompare(b)),
+          .toSorted(([a], [b]) => a.localeCompare(b)),
       ),
     },
     prepare(context): LazyOptionalOptions<Partial<TemplateOptions>> {

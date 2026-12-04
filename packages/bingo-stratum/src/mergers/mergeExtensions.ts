@@ -18,7 +18,7 @@ export function mergeExtensions<Options extends object | unknown[]>(
     }
   }
 
-  return Array.from(byBlock).map(([block, props]) =>
+  return Array.from(byBlock, ([block, props]) =>
     createBlockExtension(block, props, block.about?.name),
   );
 }

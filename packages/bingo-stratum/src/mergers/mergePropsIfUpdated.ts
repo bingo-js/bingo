@@ -8,10 +8,9 @@ export function mergePropsIfUpdated<T extends object>(
   path: string[] = [],
 ): Error | T | undefined {
   if (Array.isArray(existingProps)) {
-    if (!Array.isArray(newProps)) {
-      return createMismatchError(path, existingProps, newProps);
-    }
-    return mergePropArraysIfUpdated(existingProps, newProps) as T;
+    return Array.isArray(newProps)
+      ? (mergePropArraysIfUpdated(existingProps, newProps) as T)
+      : createMismatchError(path, existingProps, newProps);
   } else if (Array.isArray(newProps)) {
     return createMismatchError(path, existingProps, newProps);
   }
@@ -21,8 +20,6 @@ export function mergePropsIfUpdated<T extends object>(
   let updated = newEntries.length !== Object.keys(existingProps).length;
 
   for (const [key, value] of newEntries) {
-    const keyPath = [...path, key as string];
-
     if (!(key in result) || result[key] == null) {
       updated = true;
       result[key] = value as T[keyof T];
@@ -32,6 +29,8 @@ export function mergePropsIfUpdated<T extends object>(
     if (value == null) {
       continue;
     }
+
+    const keyPath = [...path, key as string];
 
     if (Array.isArray(result[key])) {
       if (!Array.isArray(value)) {

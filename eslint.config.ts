@@ -7,6 +7,7 @@ import jsonc from 'eslint-plugin-jsonc';
 import packageJson from 'eslint-plugin-package-json';
 import perfectionist from 'eslint-plugin-perfectionist';
 import * as regexp from 'eslint-plugin-regexp';
+import unicorn from 'eslint-plugin-unicorn';
 import yml from 'eslint-plugin-yml';
 import { type ConfigObject, defineConfig } from 'eslint/config';
 import tseslint from 'typescript-eslint';
@@ -38,6 +39,7 @@ const config: ConfigObject[] = defineConfig(
       regexp.configs['flat/recommended'],
       tseslint.configs.strictTypeChecked,
       tseslint.configs.stylisticTypeChecked,
+      unicorn.configs.unopinionated,
     ],
     files: ['**/*.js', '**/*.ts'],
     languageOptions: {
@@ -71,6 +73,18 @@ const config: ConfigObject[] = defineConfig(
       'no-useless-rename': 'error',
       'object-shorthand': 'error',
       'operator-assignment': 'error',
+
+      // conflicts with typescript's noImplicitReturns
+      'unicorn/no-useless-undefined': 'off',
+
+      // Overly strict
+      'unicorn/prefer-string-raw': 'off',
+      'unicorn/require-array-sort-compare': 'off',
+
+      // Redundant or unnecessary
+      '@typescript-eslint/no-unsafe-enum-assignment': 'off',
+      'unicorn/better-dom-traversing': 'off',
+      'unicorn/no-unnecessary-polyfills': 'off',
     },
     settings: { perfectionist: { partitionByComment: true, type: 'natural' } },
   },
