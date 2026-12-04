@@ -57,8 +57,8 @@ describe(applyScriptsToSystem, () => {
     const command = 'abc';
     const error = Object.assign(new Error('Oh no!'), {
       shortMessage: 'Command failed with exit code 1: abc',
-      stderr: '\u001b[31moh\u001b[39m',
-      stdout: '\u001b[32mno\u001b[39m',
+      stderr: '\u{1B}[31moh\u{1B}[39m',
+      stdout: '\u{1B}[32mno\u{1B}[39m',
     });
 
     const system = createStubSystem();
@@ -76,7 +76,7 @@ describe(applyScriptsToSystem, () => {
         command,
         {
           error:
-            'Command failed with exit code 1: abc\n\n\u001b[31moh\u001b[39m\n\n\u001b[32mno\u001b[39m',
+            'Command failed with exit code 1: abc\n\n\u{1B}[31moh\u{1B}[39m\n\n\u{1B}[32mno\u{1B}[39m',
         },
       ],
     ]);

@@ -16,7 +16,7 @@ export const loadHandlebars = async (
   }
 
   if (Array.isArray(sources)) {
-    throw new Error(
+    throw new TypeError(
       `loadHandlebars() must be given a path to a directory. '${directoryPath}' is a file.`,
     );
   }

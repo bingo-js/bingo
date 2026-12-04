@@ -33,10 +33,10 @@ export const promptForDirectory = async <OptionsShape extends AnyShape, Refineme
     validate: validateNewDirectory,
   });
 
-  if (!prompts.isCancel(directory)) {
-    await fs.mkdir(directory, { recursive: true });
-  } else {
+  if (prompts.isCancel(directory)) {
     return undefined;
+  } else {
+    await fs.mkdir(directory, { recursive: true });
   }
 
   return directory;

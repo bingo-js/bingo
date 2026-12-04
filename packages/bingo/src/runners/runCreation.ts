@@ -24,11 +24,11 @@ export const runCreation = async (
   }
 
   const scriptsTask =
-    !!creation.scripts && !skips.scripts
+    creation.scripts && !skips.scripts
       ? applyScriptsToSystem(creation.scripts, system)
       : Promise.resolve([]);
   const requestsTask =
-    !offline && !!creation.requests && !skips.requests
+    !offline && creation.requests && !skips.requests
       ? applyRequestsToSystem(creation.requests, system)
       : Promise.resolve();
 

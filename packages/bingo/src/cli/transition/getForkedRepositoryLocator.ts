@@ -14,9 +14,7 @@ export const getForkedRepositoryLocator = async (
 
   const gitInfo = hostedGitInfo.fromUrl(packageData.repository.url);
 
-  if (gitInfo?.user !== repository.owner || gitInfo.project !== repository.repository) {
-    return undefined;
-  }
-
-  return `${repository.owner}/${repository.repository}`;
+  return gitInfo?.user === repository.owner && gitInfo.project === repository.repository
+    ? `${repository.owner}/${repository.repository}`
+    : undefined;
 };

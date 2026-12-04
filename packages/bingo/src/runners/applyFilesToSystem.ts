@@ -1,4 +1,4 @@
-import * as path from 'node:path';
+import path from 'node:path';
 
 import type { CreatedDirectory } from 'bingo-fs';
 import type { WritingFileSystem } from 'bingo-systems';

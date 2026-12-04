@@ -16,9 +16,7 @@ export async function tryImportWithPredicate<T>(
   }
 
   const value = templateModule.default;
-  if (!predicate(value)) {
-    return new Error(`The default export of ${moduleName} should be a ${typeName}.`);
-  }
-
-  return value;
+  return predicate(value)
+    ? value
+    : new Error(`The default export of ${moduleName} should be a ${typeName}.`);
 }

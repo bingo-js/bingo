@@ -2,7 +2,7 @@ import { stripVTControlCharacters } from 'node:util';
 
 import type { CreatedDirectory } from 'bingo-fs';
 import c from 'tinyrainbow';
-import { describe, expect, test } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import { diffCreatedDirectory, type DiffedCreatedDirectory } from './diffCreatedDirectory.ts';
 
@@ -25,7 +25,7 @@ function withoutColors(value: unknown): unknown {
 }
 
 describe(diffCreatedDirectory, () => {
-  test.each([
+  it.each([
     [{}, {}, undefined],
     [{}, { a: '' }, { a: '' }],
     [{}, { a: { b: '' } }, { a: { b: '' } }],
@@ -125,7 +125,7 @@ describe(diffCreatedDirectory, () => {
     },
   );
 
-  test('processes text with a processText option', async () => {
+  it('processes text with a processText option', async () => {
     const actual = await diffCreatedDirectory(
       { a: 'b\n' },
       { a: 'b\n\n' },
@@ -135,10 +135,11 @@ describe(diffCreatedDirectory, () => {
     expect(actual).toBeUndefined();
   });
 
-  test('processes text with an async processText function', async () => {
+  it('processes text with an async processText function', async () => {
     const actual = await diffCreatedDirectory(
       { a: 'b\n' },
       { a: 'b\n\n' },
+      // eslint-disable-next-line unicorn/no-useless-promise-resolve-reject
       { processText: async (text) => Promise.resolve(text.trim()) },
     );
 
@@ -146,7 +147,7 @@ describe(diffCreatedDirectory, () => {
   });
 
   describe('colors', () => {
-    test('colors removed and added lines', async () => {
+    it('colors removed and added lines', async () => {
       const actual = await diffCreatedDirectory({ a: 'b\n' }, { a: 'c\n' });
 
       expect(actual).toEqual({
@@ -154,7 +155,7 @@ describe(diffCreatedDirectory, () => {
       });
     });
 
-    test('highlights the changed segments within lines', async () => {
+    it('highlights the changed segments within lines', async () => {
       const actual = await diffCreatedDirectory(
         { a: 'const value = 123;\nunchanged\n' },
         { a: 'const value = 456;\nunchanged\n' },
@@ -170,7 +171,7 @@ describe(diffCreatedDirectory, () => {
       });
     });
 
-    test('colors metadata diffs', async () => {
+    it('colors metadata diffs', async () => {
       const actual = await diffCreatedDirectory(
         { a: ['', { executable: true }] },
         { a: ['', { executable: false }] },

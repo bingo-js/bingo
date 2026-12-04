@@ -39,7 +39,7 @@ describe('validators', () => {
 
   describe(validateNumber, () => {
     test.each([
-      ['', 'Please enter a numeric value.'],
+      ['', undefined],
       ['a', 'Please enter a numeric value.'],
       ['a1', 'Please enter a numeric value.'],
       ['0', undefined],

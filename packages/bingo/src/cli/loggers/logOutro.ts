@@ -30,14 +30,16 @@ export const logOutro = (message: string, { items, suggestions }: OutroErrata = 
 
   prompts.outro(message);
 
-  if (suggestions?.length) {
-    console.log('Be sure to:');
-    console.log();
-
-    for (const suggestion of suggestions) {
-      console.log(suggestion);
-    }
-
-    console.log();
+  if (!suggestions?.length) {
+    return;
   }
+
+  console.log('Be sure to:');
+  console.log();
+
+  for (const suggestion of suggestions) {
+    console.log(suggestion);
+  }
+
+  console.log();
 };

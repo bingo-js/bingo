@@ -96,7 +96,7 @@ describe(applyRequestsToSystem, () => {
   });
 
   it('displays the error when a request rejects', async () => {
-    const error = new Error();
+    const error = new Error('Oh no!');
     const id = 'abc';
     const send = vi.fn().mockRejectedValueOnce(error);
     const system = createStubSystem();
