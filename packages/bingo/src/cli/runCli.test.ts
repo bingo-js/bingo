@@ -301,5 +301,4 @@ describe(runCli, () => {
       expect.objectContaining({ repoVisibility: 'private' }),
     );
   });
-
 });
