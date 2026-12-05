@@ -75,7 +75,7 @@ export async function runModeTransition<
   const rerunOptions = {
     ...providedOptions,
     ...(requestedRemote ? { remote: true } : {}),
-    ...(repoVisibility === 'private' ? { 'repo-visibility': repoVisibility } : {}),
+    ...(repoVisibility === 'public' ? {} : { 'repo-visibility': repoVisibility }),
   };
 
   const loadedConfig = await readConfigSettings(configFile, directory, template);
