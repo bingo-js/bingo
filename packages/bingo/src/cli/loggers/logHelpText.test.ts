@@ -1,3 +1,5 @@
+import { stripVTControlCharacters } from 'node:util';
+
 import { describe, expect, it, test, vi } from 'vitest';
 import { z } from 'zod';
 
@@ -6,7 +8,7 @@ import { cliArgsOptions } from '../cliArgsOptions.ts';
 import { logHelpText } from './logHelpText.ts';
 
 const mockLog = {
-  info: vi.fn(),
+  info: vi.fn<(message: string) => void>(),
   message: vi.fn<(message: string) => void>(),
 };
 
@@ -16,7 +18,10 @@ vi.mock('@clack/prompts', () => ({
   },
 }));
 
-const narrowedTypes = new Map([['mode', '"setup" | "transition"']]);
+const narrowedTypes = new Map([
+  ['mode', '"setup" | "transition"'],
+  ['repo-visibility', '"public" | "private" | "internal"'],
+]);
 
 describe(logHelpText, () => {
   it('prints every CLI flag with its parsed type', () => {
@@ -28,7 +33,8 @@ describe(logHelpText, () => {
       }),
     );
 
-    const [[message]] = mockLog.message.mock.calls;
+    const [[formattedMessage]] = mockLog.message.mock.calls;
+    const message = stripVTControlCharacters(formattedMessage);
     const missing = Object.entries(cliArgsOptions)
       .map(([flag, { type }]) => `--${flag} (${narrowedTypes.get(flag) ?? type})`)
       .filter((expected) => !message.includes(expected));
@@ -45,59 +51,64 @@ describe(logHelpText, () => {
       }),
     );
 
-    expect(mockLog.info.mock.calls).toMatchInlineSnapshot(`
-			[
-			  [
-			    "Running --help for --mode setup.",
-			  ],
-			]
-		`);
-    expect(mockLog.message.mock.calls).toMatchInlineSnapshot(`
-			[
-			  [
-			    "Bingo template options:
+    expect(mockLog.info.mock.calls.map(([message]) => [stripVTControlCharacters(message)]))
+      .toMatchInlineSnapshot(`
+      [
+        [
+          "Running --help for --mode setup.",
+        ],
+      ]
+    `);
+    expect(mockLog.message.mock.calls.map(([message]) => [stripVTControlCharacters(message)]))
+      .toMatchInlineSnapshot(`
+      [
+        [
+          "Bingo template options:
 
-			  --directory (string): What local directory path to run under
-			      npx ./template.js --directory my-fancy-project
+        --directory (string): What local directory path to run under
+            npx ./template.js --directory my-fancy-project
 
-			  --help (boolean): Prints help text.
-			      npx ./template.js --help
+        --help (boolean): Prints help text.
+            npx ./template.js --help
 
-			  --mode ("setup" | "transition"): Which mode to run in.
-			      npx ./template.js --mode setup
-			      npx ./template.js --mode transition
+        --mode ("setup" | "transition"): Which mode to run in.
+            npx ./template.js --mode setup
+            npx ./template.js --mode transition
 
-			  --offline (boolean): Whether to run in an "offline" mode that skips network requests.
-			      npx ./template.js --offline
+        --offline (boolean): Whether to run in an "offline" mode that skips network requests.
+            npx ./template.js --offline
 
-			  --owner (string): What GitHub organization or user the repository will be under.
-			      npx ./template.js --owner my-org
+        --owner (string): What GitHub organization or user the repository will be under.
+            npx ./template.js --owner my-org
 
-			  --remote (boolean): Whether to create a remote repository on GitHub if one does not already exist.
-			      npx ./template.js --remote
+        --remote (boolean): Whether to create a remote repository on GitHub if one does not already exist.
+            npx ./template.js --remote
 
-			  --repository (string): What the repository will be named.
-			      npx ./template.js --repository my-fancy-project
+        --repo-visibility ("public" | "private" | "internal"): Whether a newly created remote repository should be public, private, or internal. Requires --remote.
+            npx ./template.js --repo-visibility private
 
-			  --skip-files (boolean): Whether to skip creating files on disk.
-			      npx ./template.js --skip-files
+        --repository (string): What the repository will be named.
+            npx ./template.js --repository my-fancy-project
 
-			  --skip-requests (boolean): Whether to skip sending network requests as specified by templates.
-			      npx ./template.js --skip-requests
+        --skip-files (boolean): Whether to skip creating files on disk.
+            npx ./template.js --skip-files
 
-			  --skip-scripts (boolean): Whether to skip running local scripts as specified by templates.
-			      npx ./template.js --skip-scripts
+        --skip-requests (boolean): Whether to skip sending network requests as specified by templates.
+            npx ./template.js --skip-requests
 
-			  --version (boolean): Prints package versions.
-			      npx ./template.js --version
-			",
-			  ],
-			  [
-			    "./template.js options:
-			",
-			  ],
-			]
-		`);
+        --skip-scripts (boolean): Whether to skip running local scripts as specified by templates.
+            npx ./template.js --skip-scripts
+
+        --version (boolean): Prints package versions.
+            npx ./template.js --version
+      ",
+        ],
+        [
+          "./template.js options:
+      ",
+        ],
+      ]
+    `);
   });
 
   test('named template with options', () => {
@@ -114,60 +125,65 @@ describe(logHelpText, () => {
       }),
     );
 
-    expect(mockLog.info.mock.calls).toMatchInlineSnapshot(`
+    expect(mockLog.info.mock.calls.map(([message]) => [stripVTControlCharacters(message)]))
+      .toMatchInlineSnapshot(`
 			[
 			  [
 			    "Running --help for --mode setup.",
 			  ],
 			]
 		`);
-    expect(mockLog.message.mock.calls).toMatchInlineSnapshot(`
-			[
-			  [
-			    "Bingo template options:
+    expect(mockLog.message.mock.calls.map(([message]) => [stripVTControlCharacters(message)]))
+      .toMatchInlineSnapshot(`
+      [
+        [
+          "Bingo template options:
 
-			  --directory (string): What local directory path to run under
-			      npx ./template.js --directory my-fancy-project
+        --directory (string): What local directory path to run under
+            npx ./template.js --directory my-fancy-project
 
-			  --help (boolean): Prints help text.
-			      npx ./template.js --help
+        --help (boolean): Prints help text.
+            npx ./template.js --help
 
-			  --mode ("setup" | "transition"): Which mode to run in.
-			      npx ./template.js --mode setup
-			      npx ./template.js --mode transition
+        --mode ("setup" | "transition"): Which mode to run in.
+            npx ./template.js --mode setup
+            npx ./template.js --mode transition
 
-			  --offline (boolean): Whether to run in an "offline" mode that skips network requests.
-			      npx ./template.js --offline
+        --offline (boolean): Whether to run in an "offline" mode that skips network requests.
+            npx ./template.js --offline
 
-			  --owner (string): What GitHub organization or user the repository will be under.
-			      npx ./template.js --owner my-org
+        --owner (string): What GitHub organization or user the repository will be under.
+            npx ./template.js --owner my-org
 
-			  --remote (boolean): Whether to create a remote repository on GitHub if one does not already exist.
-			      npx ./template.js --remote
+        --remote (boolean): Whether to create a remote repository on GitHub if one does not already exist.
+            npx ./template.js --remote
 
-			  --repository (string): What the repository will be named.
-			      npx ./template.js --repository my-fancy-project
+        --repo-visibility ("public" | "private" | "internal"): Whether a newly created remote repository should be public, private, or internal. Requires --remote.
+            npx ./template.js --repo-visibility private
 
-			  --skip-files (boolean): Whether to skip creating files on disk.
-			      npx ./template.js --skip-files
+        --repository (string): What the repository will be named.
+            npx ./template.js --repository my-fancy-project
 
-			  --skip-requests (boolean): Whether to skip sending network requests as specified by templates.
-			      npx ./template.js --skip-requests
+        --skip-files (boolean): Whether to skip creating files on disk.
+            npx ./template.js --skip-files
 
-			  --skip-scripts (boolean): Whether to skip running local scripts as specified by templates.
-			      npx ./template.js --skip-scripts
+        --skip-requests (boolean): Whether to skip sending network requests as specified by templates.
+            npx ./template.js --skip-requests
 
-			  --version (boolean): Prints package versions.
-			      npx ./template.js --version
-			",
-			  ],
-			  [
-			    "My Template options:
+        --skip-scripts (boolean): Whether to skip running local scripts as specified by templates.
+            npx ./template.js --skip-scripts
 
-			  --first (number): My first option.
-			  --second (number): My second option.",
-			  ],
-			]
-		`);
+        --version (boolean): Prints package versions.
+            npx ./template.js --version
+      ",
+        ],
+        [
+          "My Template options:
+
+        --first (number): My first option.
+        --second (number): My second option.",
+        ],
+      ]
+    `);
   });
 });

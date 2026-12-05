@@ -65,6 +65,12 @@ export function logHelpText<OptionsShape extends AnyShape, Refinements>(
       type: 'boolean',
     },
     {
+      examples: ['--repo-visibility private'],
+      flag: '--repo-visibility',
+      text: 'Whether a newly created remote repository should be public, private, or internal. Requires --remote.',
+      type: '"public" | "private" | "internal"',
+    },
+    {
       examples: ['--repository my-fancy-project'],
       flag: '--repository',
       text: 'What the repository will be named.',
