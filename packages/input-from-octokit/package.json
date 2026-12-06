@@ -37,7 +37,7 @@
     "@bingo/build": "workspace:^",
     "bingo": "workspace:^",
     "bingo-testers": "workspace:^",
-    "octokit": "5.0.5"
+    "octokit": "5.0.7"
   },
   "peerDependencies": {
     "bingo": "workspace:^",
