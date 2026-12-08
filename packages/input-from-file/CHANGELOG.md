@@ -1,5 +1,11 @@
 # input-from-file
 
+## 0.9.2
+
+### Patch Changes
+
+- [#758](https://github.com/bingo-js/bingo/pull/758) [`16aecd1`](https://github.com/bingo-js/bingo/commit/16aecd1d8fad85acc9978f0c6b76a1a6f8c77035) Thanks [@michaelfaith](https://github.com/michaelfaith)! - Added new `inputFromFiles` input that allows you to define an array of multiple `filePaths` or an array of `globPatterns` and return the contents of all files matched.
+
 ## 0.9.1
 
 ### Patch Changes
