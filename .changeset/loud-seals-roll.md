@@ -2,4 +2,4 @@
 bingo-stratum: patch
 ---
 
-Remove unused dependencies
+Remove unused dependencies.
