@@ -1,5 +1,13 @@
 # bingo-stratum
 
+## 0.12.2
+
+### Patch Changes
+
+- [#765](https://github.com/bingo-js/bingo/pull/765) [`bea251f`](https://github.com/bingo-js/bingo/commit/bea251f7eba8c06897d7c2c21d5aebb14c1408e0) Thanks [@michaelfaith](https://github.com/michaelfaith)! - Remove unused dependencies.
+- Updated dependencies [[`2ebe826`](https://github.com/bingo-js/bingo/commit/2ebe82632a8b1c42476af17e1530824ebcee2d21)]:
+  - bingo-systems@0.10.2
+
 ## 0.12.1
 
 ### Patch Changes
