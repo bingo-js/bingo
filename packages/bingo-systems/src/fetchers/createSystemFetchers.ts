@@ -21,3 +21,5 @@ export function createSystemFetchers({
       : undefined,
   };
 }
+
+export { RequestError as GitHubRequestError } from 'octokit';
