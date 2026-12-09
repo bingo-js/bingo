@@ -41,6 +41,7 @@
     "bingo": "workspace:^",
     "bingo-fs": "workspace:^",
     "bingo-systems": "workspace:^",
+    "octokit": "5.0.7",
     "zod": "4.6.7"
   },
   "peerDependencies": {
