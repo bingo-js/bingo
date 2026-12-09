@@ -10,7 +10,7 @@
 </p>
 
 ```shell
-npm i input-from-octokit
+pnpm add input-from-octokit
 ```
 
 ```ts

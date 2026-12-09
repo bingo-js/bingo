@@ -10,7 +10,7 @@
 </p>
 
 ```shell
-npm i input-from-file-json
+pnpm add input-from-file-json
 ```
 
 ```ts

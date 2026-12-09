@@ -10,7 +10,7 @@
 </p>
 
 ```shell
-npm i input-from-script
+pnpm add input-from-script
 ```
 
 ```ts

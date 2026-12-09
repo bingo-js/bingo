@@ -10,7 +10,7 @@
 </p>
 
 ```shell
-npm i input-from-fetch
+pnpm add input-from-fetch
 ```
 
 ```ts
