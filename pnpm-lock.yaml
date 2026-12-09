@@ -500,12 +500,13 @@ importers:
 
   packages/build:
     dependencies:
-      tsdown:
-        specifier: ^0.23.7
-        version: 0.23.8(@arethetypeswrong/core@0.18.5)(@volar/typescript@2.4.31(typescript@6.0.3))(oxc-resolver@11.25.0)(typescript@6.0.3)
       typescript:
         specifier: ~6.0.3
         version: 6.0.3
+    devDependencies:
+      tsdown:
+        specifier: ^0.23.7
+        version: 0.23.8(@arethetypeswrong/core@0.18.5)(@volar/typescript@2.4.31(typescript@6.0.3))(oxc-resolver@11.25.0)(typescript@6.0.3)
 
   packages/create:
     dependencies:

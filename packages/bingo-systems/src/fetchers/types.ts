@@ -1,5 +1,7 @@
 import type { Octokit } from 'octokit';
 
+export type GitHubFetcher = Octokit;
+
 /**
  * APIs to send network requests.
  */
@@ -14,5 +16,5 @@ export interface SystemFetchers {
    * Octokit.js instance wrapping the same `fetch` function, if authenticated.
    * @see {@link https://octokit.github.io/rest.js}
    */
-  octokit: Octokit | undefined;
+  octokit: GitHubFetcher | undefined;
 }
