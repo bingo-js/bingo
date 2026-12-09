@@ -505,7 +505,7 @@ importers:
         version: 6.0.3
     devDependencies:
       tsdown:
-        specifier: ^0.23.7
+        specifier: 0.23.8
         version: 0.23.8(@arethetypeswrong/core@0.18.5)(@volar/typescript@2.4.31(typescript@6.0.3))(oxc-resolver@11.25.0)(typescript@6.0.3)
 
   packages/create:

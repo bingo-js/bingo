@@ -20,6 +20,6 @@
     "typescript": "~6.0.3"
   },
   "devDependencies": {
-    "tsdown": "^0.23.7"
+    "tsdown": "0.23.8"
   }
 }
