@@ -12,9 +12,6 @@ const config: KnipConfig = {
     'packages/bingo-testers': {
       project: ['src/**/*.ts!'],
     },
-    'packages/site': {
-      entry: ['src/components/*.astro'],
-    },
   },
 };
 
