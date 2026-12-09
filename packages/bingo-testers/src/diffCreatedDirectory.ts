@@ -8,7 +8,7 @@ import { withoutUndefinedProperties } from 'without-undefined-properties';
 export interface DiffCreatedDirectoryOptions {
   /**
    * Transforms each file's text before comparing, such as to normalize formatting.
-   * @default (text) => text
+   * @default (text) => text - i.e., no transformation is applied.
    */
   processText?: ProcessText;
 }
