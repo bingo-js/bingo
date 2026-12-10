@@ -8,9 +8,9 @@
 	<a href="#contributors" target="_blank"><img alt="👪 All Contributors: 17" src="https://img.shields.io/badge/%F0%9F%91%AA_all_contributors-17-21bb42.svg" /></a>
 <!-- ALL-CONTRIBUTORS-BADGE:END -->
 	<!-- prettier-ignore-end -->
-	<a href="https://codecov.io/gh/bingo-js/bingo" target="_blank"><img alt="🧪 Coverage" src="https://img.shields.io/codecov/c/github/bingo-js/bingo?label=%F0%9F%A7%AA%20coverage" /></a>
-	<a href="https://github.com/bingo-js/bingo/blob/main/LICENSE.md" target="_blank"><img alt="📝 License: MIT" src="https://img.shields.io/badge/%F0%9F%93%9D_license-MIT-21bb42.svg"></a>
-	<a href="http://npmjs.com/package/bingo"><img alt="📦 npm version" src="https://img.shields.io/npm/v/create?color=21bb42&label=%F0%9F%93%A6%20npm" /></a>
+	<a href="https://codecov.io/gh/bingo-js/bingo" target="_blank"><img alt="Code Coverage" src="https://img.shields.io/codecov/c/github/bingo-js/bingo?label=%F0%9F%A7%AA%20coverage" /></a>
+	<a href="https://github.com/bingo-js/bingo/blob/main/LICENSE.md" target="_blank"><img alt="License: MIT" src="https://img.shields.io/badge/%F0%9F%93%9D_license-MIT-21bb42.svg"></a>
+	<a href="https://npmx.dev/package/bingo" target="_blank"><img alt="Package version on npmx" src="https://npmx.dev/api/registry/badge/version/bingo?label=%F0%9F%93%A6%20npmx" /></a>
 </p>
 
 <img align="right" alt="Project logo: a sparkling roseate heart emerging from a yellow gift box" height="128" src="./packages/site/src/assets/logo-small.webp" width="128">
