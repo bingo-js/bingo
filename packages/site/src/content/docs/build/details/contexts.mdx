@@ -1,6 +1,6 @@
 ---
-description: 'Options and shared helpers made available to inputs and templates.'
 title: Contexts
+description: 'Options and shared helpers made available to inputs and templates.'
 ---
 
 _Context_ objects are provided to methods of [Inputs](/build/concepts/templates) and [Templates](/build/concepts/templates).
@@ -14,9 +14,9 @@ Each contains shared helper functions and information.
 
 This context object is provided to [`runInput`](/build/apis/run-input).
 
-### `args` {#input-args}
+### `props` {#input-props}
 
-Any manually provided values as described by the [Input's `args`](/build/apis/create-input#args).
+Any manually provided values as described by the [Input's `props`](/build/apis/create-input#props).
 
 For example, this input takes in an `roundTo` number that defaults to `1000`:
 
@@ -25,11 +25,11 @@ import { createInput } from 'bingo';
 import { z } from 'zod';
 
 export const inputCurrentTime = createInput({
-  args: {
+  props: {
     roundTo: z.boolean().default(1000),
   },
-  produce({ args }) {
-    return Math.floor(+new Date() * args.roundTo) / args.roundTo;
+  produce({ props }) {
+    return Math.floor(+new Date() * props.roundTo) / props.roundTo;
   },
 });
 ```
@@ -73,11 +73,11 @@ import { createInput } from 'bingo';
 import { z } from 'zod';
 
 export const inputFromFile = createInput({
-  args: {
+  props: {
     fileName: z.string(),
   },
-  async produce({ args, fs }) {
-    return (await fs.readFile(args.fileName)).toString();
+  async produce({ props, fs }) {
+    return (await fs.readFile(props.fileName)).toString();
   },
 });
 ```
@@ -95,11 +95,11 @@ For example, this input resolves with `undefined` instead of sending a request w
 import { createInput } from 'bingo';
 
 export const inputFromFetch = createInput({
-  args: {
+  props: {
     resource: z.string(),
   },
-  async produce({ fetchers, offline }) {
-    return offline ? undefined : await fetchers.fetch(args.resource);
+  async produce({ fetchers, offline, props }) {
+    return offline ? undefined : await fetchers.fetch(props.resource);
   },
 });
 ```
@@ -129,9 +129,9 @@ Produces another [Input](/build/details/inputs) using the current context.
 `take` takes in:
 
 - `input` _(required)_: another input to produce
-- `args` _(optional)_: any arguments for the input
+- `props` _(optional)_: any arguments for the input
 
-It returns the result of calling the `input` with the `args`.
+It returns the result of calling the `input` with the `props`.
 
 For example, this input uses `take` to read in data from a file from another input:
 
@@ -140,11 +140,11 @@ import { createInput } from 'bingo';
 import { inputFromFile } from 'input-from-file';
 
 export const inputFromFileJson = createInput({
-  args: {
+  props: {
     filePath: z.string(),
   },
-  async produce({ args, take }) {
-    const text = await take(inputFromFile, args);
+  async produce({ props, take }) {
+    const text = await take(inputFromFile, props);
 
     if (text instanceof Error) {
       return text;
@@ -258,9 +258,9 @@ Produces an [Input](/build/details/inputs) using the current context.
 `take` takes in:
 
 - `input` _(required)_: another input to produce
-- `args` _(optional)_: any arguments for the input
+- `props` _(optional)_: any arguments for the input
 
-It returns the result of calling the `input` with the `args`.
+It returns the result of calling the `input` with the `props`.
 
 For example, this template uses `take` to default an option to the contents of a file:
 

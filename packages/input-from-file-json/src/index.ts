@@ -1,5 +1,5 @@
 export {
   inputFromFileJson,
-  type InputFromFileJsonArgs,
-  type InputFromFileJsonArgsShape,
+  type InputFromFileJsonProps,
+  type InputFromFileJsonPropsShape,
 } from './inputFromFileJson.ts';

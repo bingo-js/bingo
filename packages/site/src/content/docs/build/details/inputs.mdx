@@ -1,6 +1,6 @@
 ---
-description: 'How template options can be defaulted using system resources.'
 title: Inputs
+description: 'How template options can be defaulted using system resources.'
 ---
 
 An _Input_ is how template options can use external resources such as the file system.
@@ -18,11 +18,11 @@ import { createInput } from 'bingo';
 import { z } from 'zod';
 
 export const inputFromFile = createInput({
-  args: {
+  props: {
     path: z.string(),
   },
-  async produce({ args, fs }) {
-    return await fs.readFile(args.path);
+  async produce({ props, fs }) {
+    return await fs.readFile(props.path);
   },
 });
 ```

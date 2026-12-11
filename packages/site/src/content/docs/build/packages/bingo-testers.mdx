@@ -1,6 +1,6 @@
 ---
-description: Test utilities for composable, testable, type-safe templates. ⚗️
 title: bingo-testers
+description: Test utilities for composable, testable, type-safe templates. ⚗️
 ---
 
 import { PackageManagers } from 'starlight-package-managers';
@@ -106,17 +106,17 @@ As with [`runInput`](/build/apis/run-input), `testInput` returns the data from t
 `settings` and all its properties are optional.
 However, some properties will cause `testInput` to throw an error if they're not provided and the Input attempts to use them:
 
-- [`args`](#testinput-args): throws an error if accessed at all
+- [`props`](#testinput-props): throws an error if accessed at all
 - [`fetchers`](#testinput-fetchers): each throw an error if called as a function
 - [`fs`](#testinput-fs): each method throws an error if called as a function
 - [`runner`](#testinput-runner): throws an error if called as a function
 - [`take`](#testinput-take): throws an error if called as a function
 
-### `args` {#testinput-args}
+### `props` {#testinput-props}
 
-[Input Args](/build/apis/create-input#args) values may be provided under `args`.
+[Input Props](/build/apis/create-input#props) values may be provided under `props`.
 
-This test passes a `filePath` arg to an `inputFromFile` input, along with [`fs`](#testinput-fs):
+This test passes a `filePath` prop to an `inputFromFile` input, along with [`fs`](#testinput-fs):
 
 ```ts
 import { testInput } from 'bingo-testers';
@@ -129,7 +129,7 @@ describe('inputFromFile', () => {
     const text = 'abc123';
 
     const actual = await testInput(inputFromFile, {
-      args: {
+      props: {
         filePath: 'file.txt',
       },
       fs: {
@@ -195,7 +195,7 @@ describe('inputFromFile', () => {
     const readFile = vi.fn().mockResolvedValue(contents);
 
     const actual = await testInput(inputFromFile, {
-      args: { fileName: 'text.txt' },
+      props: { fileName: 'text.txt' },
       fs: { readFile },
     });
 

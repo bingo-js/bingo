@@ -1,5 +1,5 @@
 export {
   inputFromOctokit,
   type InputFromOctokit,
-  type InputFromOctokitArgs,
+  type InputFromOctokitProps,
 } from './inputFromOctokit.ts';

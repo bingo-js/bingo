@@ -6,7 +6,7 @@ import {
   createWritingFileSystem,
 } from 'bingo-systems';
 
-import type { InputWithArgs, TakeInput } from '../types/inputs.ts';
+import type { InputWithProps, TakeInput } from '../types/inputs.ts';
 import type { AnyShape, InferredObject } from '../types/shapes.ts';
 import type { SystemContext } from '../types/system.ts';
 import { createDisplay, type Display } from './createDisplay.ts';
@@ -27,8 +27,8 @@ export const createSystemContext = (settings: SystemContextSettings): SystemCont
     runner: settings.runner ?? createSystemRunner(settings.directory),
   };
 
-  const take = ((input: InputWithArgs<unknown, AnyShape>, args: InferredObject<AnyShape>) =>
-    input({ args, offline: settings.offline, take, ...system })) as TakeInput;
+  const take = ((input: InputWithProps<unknown, AnyShape>, props: InferredObject<AnyShape>) =>
+    input({ props, offline: settings.offline, take, ...system })) as TakeInput;
 
   return {
     ...system,

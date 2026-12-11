@@ -1,24 +1,24 @@
-import { type AnyShape, createInput, type InputWithArgs } from 'bingo';
+import { type AnyShape, createInput, type InputWithProps } from 'bingo';
 import { z } from 'zod';
 
-export interface InputFromFileArgsShape extends AnyShape {
+export interface InputFromFilePropsShape extends AnyShape {
   filePath: z.ZodString;
 }
 
-export interface InputFromFileArgs {
+export interface InputFromFileProps {
   filePath: string;
 }
 
-export const inputFromFile: InputWithArgs<
+export const inputFromFile: InputWithProps<
   Promise<string | Error>,
-  InputFromFileArgsShape
+  InputFromFilePropsShape
 > = createInput({
-  args: {
+  props: {
     filePath: z.string(),
   },
-  async produce({ args, fs }) {
+  async produce({ props, fs }) {
     try {
-      return await fs.readFile(args.filePath);
+      return await fs.readFile(props.filePath);
     } catch (error) {
       return error instanceof Error ? error : new Error(error as string);
     }
