@@ -40,7 +40,7 @@
     "cached-factory": "^0.3.0",
     "call-id": "^0.1.0",
     "get-github-auth-token": "^0.2.0",
-    "git-url-parse": "^16.1.0",
+    "git-url-parse": "^17.0.0",
     "hash-object": "^5.1.0",
     "hosted-git-info": "^10.1.1",
     "new-github-repository": "^0.4.0",
