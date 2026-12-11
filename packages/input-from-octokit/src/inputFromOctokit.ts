@@ -1,13 +1,13 @@
 import type { Endpoints, RequestParameters } from '@octokit/types';
-import { createInput, type InputContextWithArgs } from 'bingo';
+import { createInput, type InputContextWithProps } from 'bingo';
 import type { GitHubEndpoint } from 'bingo-requests';
 import { z } from 'zod';
 
 /**
- * Args for {@link inputFromOctokit}.
+ * Props for {@link inputFromOctokit}.
  * @template Endpoint GitHub API endpoint, such as `GET /repos/{owner}/{repo}/labels`.
  */
-export interface InputFromOctokitArgs<Endpoint extends GitHubEndpoint> {
+export interface InputFromOctokitProps<Endpoint extends GitHubEndpoint> {
   /**
    * Octokit endpoint to send to.
    */
@@ -25,7 +25,7 @@ type WithReadonlyArrays<T> = T extends readonly (infer Item)[]
     ? { [Key in keyof T]: WithReadonlyArrays<T[Key]> }
     : T;
 
-const inputFromOctokitArgs: {
+const inputFromOctokitProps: {
   endpoint: z.ZodString;
   options: z.ZodOptional<
     z.ZodType<{
@@ -48,28 +48,28 @@ const inputFromOctokitArgs: {
  */
 export interface InputFromOctokit {
   <Endpoint extends GitHubEndpoint>(
-    context: InputContextWithArgs<InputFromOctokitArgs<Endpoint>>,
+    context: InputContextWithProps<InputFromOctokitProps<Endpoint>>,
   ): Promise<Endpoints[Endpoint]['response']['data'] | undefined>;
-  args: typeof inputFromOctokitArgs;
+  props: typeof inputFromOctokitProps;
 }
 
 export const inputFromOctokit = createInput({
-  args: inputFromOctokitArgs,
-  async produce({ args, fetchers, offline }): Promise<unknown> {
+  props: inputFromOctokitProps,
+  async produce({ props, fetchers, offline }): Promise<unknown> {
     if (offline || !fetchers.octokit) {
       return undefined;
     }
 
     try {
-      const response = await fetchers.octokit.request(args.endpoint, {
-        ...args.options,
+      const response = await fetchers.octokit.request(props.endpoint, {
+        ...props.options,
         headers: {
           'X-GitHub-Api-Version': '2022-11-28',
-          ...args.options?.headers,
+          ...props.options?.headers,
         },
         request: {
           retries: 0,
-          ...args.options?.request,
+          ...props.options?.request,
         },
       });
 

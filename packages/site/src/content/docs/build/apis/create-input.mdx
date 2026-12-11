@@ -1,19 +1,19 @@
 ---
-description: Bingo creator API to instantiate a new input.
 title: createInput
+description: Bingo creator API to instantiate a new input.
 ---
 
 The `createInput()` API can be used to create [Inputs](/build/details/inputs).
 
 It takes in an object containing:
 
-- [`args`](#args) _(optional)_: an object containing [Zod](https://zod.dev) values
+- [`props`](#props) _(optional)_: an object containing [Zod](https://zod.dev) values
 - [`produce`](#produce) _(required)_: a function to run the input's logic
 
-### `args`
+### `props`
 
-Input Definitions may include an `args` object with defining [Zod](https://zod.dev) values as its properties.
-Whenever an Input with args is passed to [`take`](/build/details/contexts#input-take), those args must be provided to it.
+Input Definitions may include a `props` object defining [Zod](https://zod.dev) values as its properties.
+Whenever an Input with props is passed to [`take`](/build/details/contexts#input-take), those props must be provided to it.
 
 For example, this Input defines a required `filePath` string:
 
@@ -22,11 +22,11 @@ import { createInput } from 'bingo';
 import { z } from 'zod';
 
 export const inputFromFile = createInput({
-  args: {
+  props: {
     filePath: z.string(),
   },
-  async produce({ args, fs }) {
-    return await fs.readFile(args.filePath);
+  async produce({ props, fs }) {
+    return await fs.readFile(props.filePath);
   },
 });
 ```
@@ -38,9 +38,9 @@ import { createInput } from 'bingo';
 import { inputFromFile } from 'input-from-file';
 
 export const inputFromFileJson = createInput({
-  args: inputFromFile.args,
-  async produce({ args, take }) {
-    return JSON.parse(await take(inputFromFile, args));
+  props: inputFromFile.props,
+  async produce({ props, take }) {
+    return JSON.parse(await take(inputFromFile, props));
   },
 });
 ```

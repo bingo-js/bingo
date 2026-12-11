@@ -8,7 +8,7 @@ describe(inputFromFiles, () => {
     const text = 'abc123';
 
     const actual = await testInput(inputFromFiles, {
-      args: {
+      props: {
         filePaths: ['file.txt'],
       },
       fs: {
@@ -24,7 +24,7 @@ describe(inputFromFiles, () => {
     const text2 = 'def456';
 
     const actual = await testInput(inputFromFiles, {
-      args: {
+      props: {
         filePaths: ['file-1.txt', 'file-2.txt'],
       },
       fs: {
@@ -48,7 +48,7 @@ describe(inputFromFiles, () => {
     const text2 = 'def456';
 
     const actual = await testInput(inputFromFiles, {
-      args: {
+      props: {
         globPatterns: ['file-*.txt'],
       },
       fs: {
@@ -71,7 +71,7 @@ describe(inputFromFiles, () => {
   it('returns an error when reading the file rejects with an error', async () => {
     const error = new Error('Oh no!');
     const actual = await testInput(inputFromFiles, {
-      args: {
+      props: {
         filePaths: ['file.txt'],
       },
       fs: {
@@ -85,7 +85,7 @@ describe(inputFromFiles, () => {
   it('returns an error when reading the file rejects with a string', async () => {
     const error = new Error('Oh no!');
     const actual = await testInput(inputFromFiles, {
-      args: {
+      props: {
         filePaths: ['file.txt'],
       },
       fs: {

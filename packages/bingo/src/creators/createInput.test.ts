@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { createInput } from './createInput.ts';
 
 describe(createInput, () => {
-  test('production without args', () => {
+  test('production without props', () => {
     const expected = 123;
 
     const input = createInput({
@@ -26,18 +26,18 @@ describe(createInput, () => {
     expect(actual).toBe(expected);
   });
 
-  test('production with args', () => {
+  test('production with props', () => {
     const expected = 234;
 
     const input = createInput({
-      args: {
+      props: {
         offset: z.number(),
       },
-      produce: ({ args }) => expected + args.offset,
+      produce: ({ props }) => expected + props.offset,
     });
 
     const actual = input({
-      args: {
+      props: {
         offset: 1000,
       },
       fetchers: createSystemFetchers({ fetch: vi.fn() }),

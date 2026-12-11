@@ -17,7 +17,7 @@ function createMockOctokitFetchers(request: Mock) {
 describe(inputFromOctokit, () => {
   it('returns undefined when there is no octokit', async () => {
     const actual = await testInput(inputFromOctokit, {
-      args: { endpoint, options },
+      props: { endpoint, options },
       fetchers: { fetch: vi.fn(), octokit: undefined },
     });
 
@@ -32,7 +32,7 @@ describe(inputFromOctokit, () => {
 
     const actual = await inputFromOctokit({
       ...system,
-      args: { endpoint, options },
+      props: { endpoint, options },
       offline: true,
       take,
     });
@@ -46,7 +46,7 @@ describe(inputFromOctokit, () => {
     const request = vi.fn().mockResolvedValue({ data });
 
     const actual = await testInput(inputFromOctokit, {
-      args: { endpoint, options },
+      props: { endpoint, options },
       fetchers: createMockOctokitFetchers(request),
     });
 
@@ -66,7 +66,7 @@ describe(inputFromOctokit, () => {
     const request = vi.fn().mockResolvedValue({ data: undefined });
 
     await testInput(inputFromOctokit, {
-      args: {
+      props: {
         endpoint: 'GET /user',
         options: {
           headers: { accept: 'application/vnd.github.raw+json' },
@@ -92,7 +92,7 @@ describe(inputFromOctokit, () => {
     const request = vi.fn().mockResolvedValue({ data: undefined });
 
     await testInput(inputFromOctokit, {
-      args: {
+      props: {
         endpoint: 'GET /user',
         options: {
           headers: { 'X-GitHub-Api-Version': '2023-01-01' },
@@ -116,7 +116,7 @@ describe(inputFromOctokit, () => {
     const request = vi.fn().mockRejectedValue(new Error('Oh no!'));
 
     const actual = await testInput(inputFromOctokit, {
-      args: { endpoint, options },
+      props: { endpoint, options },
       fetchers: createMockOctokitFetchers(request),
     });
 

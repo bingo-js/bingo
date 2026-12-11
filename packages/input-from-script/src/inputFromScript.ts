@@ -1,22 +1,22 @@
-import { type AnyShape, createInput, type InputWithArgs, type SystemRunnerResult } from 'bingo';
+import { type AnyShape, createInput, type InputWithProps, type SystemRunnerResult } from 'bingo';
 import { z } from 'zod';
 
-export interface InputFromScriptArgsShape extends AnyShape {
+export interface InputFromScriptPropsShape extends AnyShape {
   command: z.ZodString;
 }
 
-export interface InputFromScriptArgs {
+export interface InputFromScriptProps {
   command: string;
 }
 
-export const inputFromScript: InputWithArgs<
+export const inputFromScript: InputWithProps<
   Promise<SystemRunnerResult>,
-  InputFromScriptArgsShape
+  InputFromScriptPropsShape
 > = createInput({
-  args: {
+  props: {
     command: z.string(),
   },
-  async produce({ args, runner }) {
-    return await runner(args.command);
+  async produce({ props, runner }) {
+    return await runner(props.command);
   },
 });

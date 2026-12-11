@@ -3,46 +3,46 @@ import type { BingoSystem } from 'bingo-systems';
 import { createSystemContext } from '../contexts/createSystemContext.ts';
 import type {
   Input,
-  InputContextWithArgs,
-  InputContextWithoutArgs,
-  ProvidedInputArgs,
+  InputContextWithoutProps,
+  InputContextWithProps,
+  ProvidedInputProps,
 } from '../types/inputs.ts';
 import type { AnyShape, InferredObject } from '../types/shapes.ts';
 
-export interface RunInputSettings<Args extends object = object> extends Partial<BingoSystem> {
-  args: Args;
+export interface RunInputSettings<Props extends object = object> extends Partial<BingoSystem> {
+  props: Props;
   auth?: string;
   directory?: string;
   offline?: boolean;
 }
 
 /**
- * Runs the produce() of an Input whose result type depends on its args.
- * @param input Input whose result type depends on its args.
- * @param settings Settings including values corresponding to the Input's args.
+ * Runs the produce() of an Input whose result type depends on its props.
+ * @param input Input whose result type depends on its props.
+ * @param settings Settings including values corresponding to the Input's props.
  */
 export function runInput<
-  const Args extends object,
+  const Props extends object,
   Result,
-  Context extends InputContextWithoutArgs = InputContextWithArgs<Args>,
+  Context extends InputContextWithoutProps = InputContextWithProps<Props>,
 >(
   input: (context: Context) => Result,
-  settings: RunInputSettings<ProvidedInputArgs<Args, Context>>,
+  settings: RunInputSettings<ProvidedInputProps<Props, Context>>,
 ): Result;
 
 /**
- * Runs the produce() of an Input with args schema.
- * @param input Input that defines an args schema.
- * @param settings Settings including values corresponding to the Input's args schema.
+ * Runs the produce() of an Input with props schema.
+ * @param input Input that defines a props schema.
+ * @param settings Settings including values corresponding to the Input's props schema.
  */
-export function runInput<Result, ArgsShape extends AnyShape>(
-  input: Input<Result, ArgsShape>,
-  settings: RunInputSettings<InferredObject<ArgsShape>>,
+export function runInput<Result, PropsShape extends AnyShape>(
+  input: Input<Result, PropsShape>,
+  settings: RunInputSettings<InferredObject<PropsShape>>,
 ): Result;
 export function runInput(
   input: (
-    context: InputContextWithoutArgs & {
-      args: InferredObject<AnyShape> | undefined;
+    context: InputContextWithoutProps & {
+      props: InferredObject<AnyShape> | undefined;
     },
   ) => unknown,
   settings: Partial<RunInputSettings<InferredObject<AnyShape>>>,
@@ -53,7 +53,7 @@ export function runInput(
   });
 
   return input({
-    args: settings.args,
+    props: settings.props,
     ...system,
   });
 }

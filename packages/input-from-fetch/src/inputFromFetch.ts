@@ -1,33 +1,33 @@
-import { type AnyShape, createInput, type InputWithArgs } from 'bingo';
+import { type AnyShape, createInput, type InputWithProps } from 'bingo';
 import { z } from 'zod';
 
 import { fetchInit } from './fetchInit.ts';
 
-export interface InputFromFetchArgsShape extends AnyShape {
+export interface InputFromFetchPropsShape extends AnyShape {
   init: z.ZodOptional<z.ZodType<RequestInit>>;
   resource: z.ZodString;
 }
 
-export interface InputFromFetchArgs {
+export interface InputFromFetchProps {
   init?: RequestInit | undefined;
   resource: string;
 }
 
-export const inputFromFetch: InputWithArgs<
+export const inputFromFetch: InputWithProps<
   Promise<Response | Error | undefined>,
-  InputFromFetchArgsShape
+  InputFromFetchPropsShape
 > = createInput({
-  args: {
+  props: {
     init: fetchInit.optional(),
     resource: z.string(),
   },
-  async produce({ args, fetchers, offline }) {
+  async produce({ props, fetchers, offline }) {
     if (offline) {
       return undefined;
     }
 
     try {
-      return await fetchers.fetch(args.resource, args.init);
+      return await fetchers.fetch(props.resource, props.init);
     } catch (error) {
       return error as Error;
     }

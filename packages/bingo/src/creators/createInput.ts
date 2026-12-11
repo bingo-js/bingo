@@ -2,71 +2,71 @@ import { z } from 'zod';
 
 import type {
   Input,
-  InputContextWithArgs,
-  InputContextWithoutArgs,
-  InputProducerWithArgs,
-  InputProducerWithoutArgs,
+  InputContextWithoutProps,
+  InputContextWithProps,
+  InputProducerWithoutProps,
+  InputProducerWithProps,
 } from '../types/inputs.ts';
 import type { AnyShape, InferredObject } from '../types/shapes.ts';
 
 /**
- * Definition for creating a new Input that might have args defined.
+ * Definition for creating a new Input that might have props defined.
  * @see {@link createInput}
  * @see {@link https://create.bingo/build/apis/create-input}
  */
 export type InputDefinition<
   Result,
-  ArgsShape extends AnyShape | undefined = undefined,
-> = ArgsShape extends object
-  ? InputDefinitionWithArgs<Result, ArgsShape>
-  : InputDefinitionWithoutArgs<Result>;
+  PropsShape extends AnyShape | undefined = undefined,
+> = PropsShape extends object
+  ? InputDefinitionWithProps<Result, PropsShape>
+  : InputDefinitionWithoutProps<Result>;
 
 /**
- * Definition for creating a new Input that has args defined.
+ * Definition for creating a new Input that has props defined.
  * @see {@link createInput}
  * @see {@link https://create.bingo/build/apis/create-input}
  */
-export interface InputDefinitionWithArgs<Result, ArgsShape extends AnyShape> {
-  args: ArgsShape;
-  produce: InputProducerWithArgs<Result, ArgsShape>;
+export interface InputDefinitionWithProps<Result, PropsShape extends AnyShape> {
+  props: PropsShape;
+  produce: InputProducerWithProps<Result, PropsShape>;
 }
 
 /**
- * Definition for creating a new Input that does not have args defined.
+ * Definition for creating a new Input that does not have props defined.
  * @see {@link createInput}
  * @see {@link https://create.bingo/build/apis/create-input}
  */
-export interface InputDefinitionWithoutArgs<Result> {
-  produce: InputProducerWithoutArgs<Result>;
+export interface InputDefinitionWithoutProps<Result> {
+  produce: InputProducerWithoutProps<Result>;
 }
 
-const isDefinitionWithArgs = (definition: object): definition is Record<'args', unknown> => {
-  return 'args' in definition;
+const isDefinitionWithProps = (definition: object): definition is Record<'props', unknown> => {
+  return 'props' in definition;
 };
 
 /**
  * Creates a new Input.
  * @see {@link https://create.bingo/build/apis/create-input}
  */
-export function createInput<Result, ArgsShape extends AnyShape | undefined = undefined>(
-  inputDefinition: InputDefinition<Result, ArgsShape>,
-): Input<Result, ArgsShape> {
-  if (!isDefinitionWithArgs(inputDefinition)) {
-    return ((context: InputContextWithoutArgs) => {
+export function createInput<Result, PropsShape extends AnyShape | undefined = undefined>(
+  inputDefinition: InputDefinition<Result, PropsShape>,
+): Input<Result, PropsShape> {
+  if (!isDefinitionWithProps(inputDefinition)) {
+    return ((context: InputContextWithoutProps) => {
       return inputDefinition.produce(context);
-    }) as Input<Result, ArgsShape>;
+    }) as Input<Result, PropsShape>;
   }
 
-  const argsShape = z.object(inputDefinition.args);
+  const propsShape = z.object(inputDefinition.props);
 
-  function input(context: InputContextWithArgs<InferredObject<NonNullable<ArgsShape>>>) {
+  function input(context: InputContextWithProps<InferredObject<NonNullable<PropsShape>>>) {
     return inputDefinition.produce({
       ...context,
-      args: argsShape.parse(context.args),
+      props: propsShape.parse(context.props),
     });
   }
 
-  input.args = inputDefinition.args;
+  input.props = inputDefinition.props;
 
-  return input as Input<Result, ArgsShape>;
+  return input as Input<Result, PropsShape>;
 }

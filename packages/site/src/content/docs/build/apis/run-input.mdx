@@ -1,9 +1,9 @@
 ---
-description: Bingo API to run an input.
 title: runInput
+description: Bingo API to run an input.
 ---
 
-Given an [Input](/build/details/inputs), runs its `produce()` with any provided args.
+Given an [Input](/build/details/inputs), runs its `produce()` with any provided props.
 
 `runInput` takes in up to two arguments:
 
@@ -27,9 +27,9 @@ const inputDataJson = createInput({
 await runInput(inputDataJson);
 ```
 
-### `args`
+### `props`
 
-Any args to provide to [`produce()`](/build/apis/create-input#produce), as defined by the input's [`args` schema](/build/apis/create-input#args).
+Any props to provide to [`produce()`](/build/apis/create-input#produce), as defined by the input's [`props` schema](/build/apis/create-input#props).
 
 For example, this Input production reads data from a JSON file on disk by path:
 
@@ -38,16 +38,16 @@ import { Template } from 'bingo';
 import { z } from 'zod';
 
 const inputJsonFile = createInput({
-  args: {
+  props: {
     path: z.string(),
   },
-  async produce({ args, fs }) {
-    return await JSON.parse(await fs.readFile(args.path));
+  async produce({ props, fs }) {
+    return await JSON.parse(await fs.readFile(props.path));
   },
 });
 
 await runInput(inputJsonFile, {
-  args: 'data.json',
+  props: 'data.json',
 });
 ```
 

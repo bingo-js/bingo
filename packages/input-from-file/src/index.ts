@@ -1,10 +1,10 @@
 export {
   inputFromFile,
-  type InputFromFileArgs,
-  type InputFromFileArgsShape,
+  type InputFromFileProps,
+  type InputFromFilePropsShape,
 } from './inputFromFile.ts';
 export {
   inputFromFiles,
-  type InputFromFilesArgs,
-  type InputFromFilesArgsShape,
+  type InputFromFilesProps,
+  type InputFromFilesPropsShape,
 } from './inputFromFiles.ts';

@@ -5,17 +5,17 @@ import { z } from 'zod';
 import { testInput } from './testInput.ts';
 
 const inputDoubler = createInput({
-  args: {
+  props: {
     value: z.number(),
   },
-  produce({ args }) {
-    return args.value * 2;
+  produce({ props }) {
+    return props.value * 2;
   },
 });
 
 describe(testInput, () => {
-  it('forwards args to the input', () => {
-    const actual = testInput(inputDoubler, { args: { value: 2 } });
+  it('forwards props to the input', () => {
+    const actual = testInput(inputDoubler, { props: { value: 2 } });
 
     expect(actual).toEqual(4);
   });

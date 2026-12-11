@@ -7,21 +7,21 @@ import { createInput } from '../creators/createInput.ts';
 import { runInput } from './runInput.ts';
 
 const input = createInput({
-  args: {
+  props: {
     value: z.number(),
   },
-  async produce({ args, runner }) {
+  async produce({ props, runner }) {
     return {
       directory:
         process.platform === 'win32' ? (await runner('cd')).stdout : (await runner('pwd')).stdout,
-      doubled: args.value * 2,
+      doubled: props.value * 2,
     };
   },
 });
 
 describe(runInput, () => {
   it("defaults directory to '.' when not provided", async () => {
-    const actual = await runInput(input, { args: { value: 2 } });
+    const actual = await runInput(input, { props: { value: 2 } });
 
     expect(actual).toEqual({
       directory: process.cwd(),
@@ -33,7 +33,7 @@ describe(runInput, () => {
     const directory = path.join(process.cwd(), '..');
 
     const actual = await runInput(input, {
-      args: { value: 2 },
+      props: { value: 2 },
       directory,
     });
 

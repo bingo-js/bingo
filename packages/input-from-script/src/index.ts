@@ -1,5 +1,5 @@
 export {
   inputFromScript,
-  type InputFromScriptArgs,
-  type InputFromScriptArgsShape,
+  type InputFromScriptProps,
+  type InputFromScriptPropsShape,
 } from './inputFromScript.ts';

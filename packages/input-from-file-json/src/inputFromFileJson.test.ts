@@ -8,7 +8,7 @@ describe(inputFromFileJson, () => {
     const data = { value: 'abc123' };
 
     const actual = await testInput(inputFromFileJson, {
-      args: {
+      props: {
         filePath: 'file.txt',
       },
       take: () => Promise.resolve(JSON.stringify(data)),
@@ -21,7 +21,7 @@ describe(inputFromFileJson, () => {
     const error = new Error('Oh no!');
 
     const actual = await testInput(inputFromFileJson, {
-      args: {
+      props: {
         filePath: 'file.txt',
       },
       take: () => error,
@@ -32,7 +32,7 @@ describe(inputFromFileJson, () => {
 
   it('returns the parsing error when inputFromFile resolves with non-parsable string', async () => {
     const actual = await testInput(inputFromFileJson, {
-      args: {
+      props: {
         filePath: 'file.txt',
       },
       take: () => Promise.resolve('invalid'),
