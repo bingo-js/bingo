@@ -25,6 +25,6 @@
     "starlight-blog": "0.31.1",
     "starlight-links-validator": "0.27.1",
     "starlight-sidebar-topics": "0.9.0",
-    "typescript": "6.0.3"
+    "typescript": "7.0.2"
   }
 }

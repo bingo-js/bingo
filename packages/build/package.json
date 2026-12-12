@@ -17,7 +17,7 @@
     "./tsdown": "./src/tsdown/index.ts"
   },
   "dependencies": {
-    "typescript": "~6.0.3"
+    "typescript": "~7.0.0"
   },
   "devDependencies": {
     "tsdown": "0.23.9"
