@@ -19,6 +19,11 @@ jobs:
         with:
           blocked-paths: ''
           blocked-terms: SASSAFRAS
+          exempt-bots: |
+            allcontributors[bot]
+            faithbot-5000[bot]
+            github-actions[bot]
+            renovate[bot]
           exempt-draft-prs: true
           failure-add-pr-labels: suspected ai slop
           failure-pr-message: Thanks for the PR! This repository's automated PR quality checks flagged it as likely low-quality or AI-generated, so it's been closed. If you believe that's a mistake, please comment with more context and a maintainer will take a look. You can find out more in our [AI Contribution Policy](https://create.bingo/getting-involved/contributing/#contributing-with-ai).
