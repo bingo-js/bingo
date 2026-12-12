@@ -1,5 +1,13 @@
 # bingo-stratum-testers
 
+## 0.9.1
+
+### Patch Changes
+
+- Updated dependencies [[`60b1b9f`](https://github.com/bingo-js/bingo/commit/60b1b9fbacef46b5a6180c34f092d6937dd539b4)]:
+  - bingo@0.18.0
+  - bingo-stratum@0.12.3
+
 ## 0.9.0
 
 ### Minor Changes
