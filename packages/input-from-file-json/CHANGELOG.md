@@ -1,5 +1,20 @@
 # input-from-file-json
 
+## 0.9.0
+
+### Minor Changes
+
+- [#787](https://github.com/bingo-js/bingo/pull/787) [`60b1b9f`](https://github.com/bingo-js/bingo/commit/60b1b9fbacef46b5a6180c34f092d6937dd539b4) Thanks [@michaelfaith](https://github.com/michaelfaith)! - Input "Args" are now referred to as "Props". All input-related types with "Args" in the name have been changed to use "Props", including:
+  
+  - `InputFromFileJsonProps`
+  - `InputFromFileJsonPropsShape`
+
+### Patch Changes
+
+- Updated dependencies [[`60b1b9f`](https://github.com/bingo-js/bingo/commit/60b1b9fbacef46b5a6180c34f092d6937dd539b4), [`60b1b9f`](https://github.com/bingo-js/bingo/commit/60b1b9fbacef46b5a6180c34f092d6937dd539b4)]:
+  - input-from-file@0.10.0
+  - bingo@0.18.0
+
 ## 0.8.1
 
 ### Patch Changes

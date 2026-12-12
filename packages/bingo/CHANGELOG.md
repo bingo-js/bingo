@@ -1,5 +1,36 @@
 # bingo
 
+## 0.18.0
+
+### Minor Changes
+
+- [#787](https://github.com/bingo-js/bingo/pull/787) [`60b1b9f`](https://github.com/bingo-js/bingo/commit/60b1b9fbacef46b5a6180c34f092d6937dd539b4) Thanks [@michaelfaith](https://github.com/michaelfaith)! - Input "Args" are now referred to as "Props". All input-related types with "Args" in the name have been changed to use "Props", including:
+  
+  - `InputWithProps`
+  - `InputWithoutProps`
+  - `InputContextWithProps`
+  - `InputContextWithoutProps`
+  - `InputProducerWithProps`
+  - `ProvidedInputProps`
+  - `InputDefinitionWithProps`
+  - `InputDefinitionWithoutProps`
+  
+  Additionally, `createInput` now accepts a `props` property in place of `args` for defining the input's schema, and the context object passed to `produce` includes the passed in values as `props` instead of `args`.
+  
+  ```diff
+  const inputDoubler = createInput({
+  - args: {
+  + props: {
+      value: z.number(),
+    },
+  - produce({ args }) {
+  -   return args.value * 2;
+  + produce({ props }) {
+  +   return props.value * 2;
+    },
+  });
+  ```
+
 ## 0.17.3
 
 ### Patch Changes
