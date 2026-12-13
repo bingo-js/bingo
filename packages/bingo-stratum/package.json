@@ -36,7 +36,7 @@
   },
   "devDependencies": {
     "@bingo/build": "workspace:^",
-    "@types/node": "26.6.11",
+    "@types/node": "26.6.12",
     "all-properties-lazy": "0.1.1",
     "bingo": "workspace:^",
     "bingo-fs": "workspace:^",
