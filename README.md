@@ -5,7 +5,7 @@
 <p align="center">
 	<!-- prettier-ignore-start -->
 	<!-- ALL-CONTRIBUTORS-BADGE:START - Do not remove or modify this section -->
-	<a href="#contributors" target="_blank"><img alt="👪 All Contributors: 17" src="https://img.shields.io/badge/%F0%9F%91%AA_all_contributors-17-21bb42.svg" /></a>
+	<a href="#contributors" target="_blank"><img alt="All Contributors: 17" src="https://img.shields.io/github/all-contributors/bingo-js/bingo?style=flat-square&color=cba6f7" /></a>
 <!-- ALL-CONTRIBUTORS-BADGE:END -->
 	<!-- prettier-ignore-end -->
 	<a href="https://codecov.io/gh/bingo-js/bingo" target="_blank"><img alt="Code Coverage" src="https://img.shields.io/codecov/c/github/bingo-js/bingo?label=%F0%9F%A7%AA%20coverage" /></a>
