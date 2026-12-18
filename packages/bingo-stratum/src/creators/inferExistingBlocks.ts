@@ -122,10 +122,10 @@ function applyPreviousFilePaths(
 }
 
 function collectPreviousFilePaths(
-  directory: CreatedDirectory | undefined,
+  directory: CreatedDirectory | undefined = {},
   basePath: string[] = [],
 ): [string, string][] {
-  return Object.entries(directory ?? {}).flatMap(([name, entry]) => {
+  return Object.entries(directory).flatMap(([name, entry]) => {
     const entryPath = [...basePath, name];
 
     if (isCreatedDirectory(entry)) {

@@ -17,7 +17,7 @@ export interface ProduceBlocksSettings<Options extends object> {
 
 export const produceBlocks = <Options extends object>(
   blocks: Block<object | undefined, Options>[],
-  { blockExtensions, files = {}, mode, offline, options }: ProduceBlocksSettings<Options>,
+  { blockExtensions = [], files = {}, mode, offline, options }: ProduceBlocksSettings<Options>,
 ): Partial<BlockCreation<Options>> => {
   // From Templating Engines > Stratum > Details > Execution:
   // This engine continuously re-runs Blocks until no new extensions are provided.
@@ -35,7 +35,7 @@ export const produceBlocks = <Options extends object>(
     }
   }
   // 2.2. Apply all provided refinements on top of those
-  for (const { block, props } of blockExtensions ?? []) {
+  for (const { block, props } of blockExtensions) {
     blockProductions.set(block, {
       props: {
         ...blockProductions.get(block)?.props,

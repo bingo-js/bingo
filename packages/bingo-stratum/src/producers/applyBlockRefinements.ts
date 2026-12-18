@@ -18,7 +18,7 @@ export const applyBlockRefinements = <Options extends object>(
 ): Block<object | undefined, Options>[] => {
   const allOptions = new Set(
     Object.entries(options)
-      .filter(([, value]) => !!value)
+      .filter(([, value]) => value)
       .map(([key]) => key),
   );
   const allBlocksByName = new Map(
