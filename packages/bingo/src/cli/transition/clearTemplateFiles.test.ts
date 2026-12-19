@@ -46,4 +46,19 @@ describe(clearTemplateFiles, () => {
       recursive: true,
     });
   });
+
+  it('waits for every deletion to settle before rejecting when one fails', async () => {
+    const error = new Error('Oh no!');
+    let finished = false;
+
+    mockReaddir.mockResolvedValueOnce(['a', 'b']);
+    mockRm.mockRejectedValueOnce(error).mockImplementationOnce(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 10));
+      finished = true;
+    });
+
+    await expect(clearTemplateFiles(directory)).rejects.toBe(error);
+
+    expect(finished).toBe(true);
+  });
 });
