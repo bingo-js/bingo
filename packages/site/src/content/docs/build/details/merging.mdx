@@ -170,6 +170,12 @@ The merged result would be:
 ];
 ```
 
+Phase scripts whose `commands` are the start of another's are merged into the longer one.
+
+A merged script keeps the last `onFailSuggestion` set by any script merged into it, including a shorter script it absorbed.
+Because a script with an `onFailSuggestion` already hides its errors, such a merged script is never `silent`.
+Otherwise, a merged script is `silent` only if all scripts with the same `commands` are `silent`.
+
 ## Suggestions
 
 [Suggestions](/build/concepts/creations#suggestions) are deduplicated by identity.
