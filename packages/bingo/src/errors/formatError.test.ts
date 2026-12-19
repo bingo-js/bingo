@@ -90,6 +90,12 @@ describe(formatError, () => {
     expect(formatError(error)).toBe('(error that could not be displayed)');
   });
 
+  it('includes only the name when the message is empty', () => {
+    const error = createError('', [], { errors: [createError('First.')] });
+
+    expect(formatError(error)).toBe('Error\n  - Error: First.');
+  });
+
   it('stops at circular causes', () => {
     const error = createError('a');
     error.cause = createError('b', [], { cause: error });

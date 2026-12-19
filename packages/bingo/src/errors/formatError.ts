@@ -1,7 +1,6 @@
 import { fileURLToPath } from 'node:url';
 import { styleText } from 'node:util';
 
-import { tryCatchSafeSync } from '../utils/tryCatch.ts';
 import { describeNonError } from './describeNonError.ts';
 import { isError } from './isError.ts';
 
@@ -63,7 +62,7 @@ export const formatError = (
     return lines.join('\n');
   } catch {
     // Displaying a failure should never cause another one, such as from a throwing getter.
-    return tryCatchSafeSync(() => describeNonError(error)) ?? '(error that could not be displayed)';
+    return describeNonError(error);
   }
 };
 
@@ -77,7 +76,7 @@ const formatLines = (error: unknown, context: FormatContext): string[] => {
   }
 
   if (context.seen.has(error)) {
-    return [`${error.name}: ${error.message} (already shown)`];
+    return [`${getHeading(error)} (already shown)`];
   }
 
   context.seen.add(error);
@@ -138,10 +137,13 @@ const getDescription = (error: Error, cause: unknown): string[] => {
 
   const code = getCode(error);
 
-  return `${error.name}: ${message}${code && !message.includes(code) ? ` (${code})` : ''}`.split(
-    '\n',
-  );
+  return `${getHeading({ message, name: error.name })}${
+    code && !message.includes(code) ? ` (${code})` : ''
+  }`.split('\n');
 };
+
+const getHeading = ({ message, name }: Pick<Error, 'message' | 'name'>) =>
+  message ? `${name}: ${message}` : name;
 
 const getCode = (error: Error): string | undefined => {
   if ('code' in error && typeof error.code === 'string') {

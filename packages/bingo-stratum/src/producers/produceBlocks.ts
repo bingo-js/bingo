@@ -109,7 +109,7 @@ const withBlockName = <Result>(block: { about?: AboutBase }, action: () => Resul
     const message = error instanceof Error ? error.message : error;
 
     throw new Error(
-      `Block ${getName(block)} failed${typeof message === 'string' ? `: ${message}` : ''}`,
+      `Block ${getName(block)} failed${message && typeof message === 'string' ? `: ${message}` : ''}`,
       { cause: error },
     );
   }

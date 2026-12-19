@@ -24,11 +24,22 @@ describe(toError, () => {
     [null, 'null'],
     [{ message: 'Oh no!' }, 'Oh no!'],
     [{ token: 'abc' }, '(object without a message)'],
+    [{ message: '' }, '(object without a message)'],
     [['abc'], '(array without a message)'],
   ])('creates an Error when given %o', (value, expected) => {
     const actual = toError(value);
 
     expect(actual).toEqual(new Error(`Non-error thrown: ${expected}`));
     expect(actual.stack).toBeUndefined();
+  });
+
+  it('creates an Error when reading the value throws', () => {
+    const value = {
+      get message() {
+        throw new Error('Unexpected.');
+      },
+    };
+
+    expect(toError(value).message).toBe('Non-error thrown: (error that could not be displayed)');
   });
 });

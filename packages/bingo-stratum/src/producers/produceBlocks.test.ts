@@ -327,6 +327,7 @@ describe(produceBlocks, () => {
     it.each([
       [new Error('Oh no!'), 'Block Example failed: Oh no!'],
       ['Oh no!', 'Block Example failed: Oh no!'],
+      ['', 'Block Example failed'],
       [Object.create(null), 'Block Example failed'],
     ])('names the Block when it throws %o', (cause: unknown, message) => {
       const block = base.createBlock({
