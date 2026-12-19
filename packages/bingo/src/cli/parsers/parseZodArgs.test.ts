@@ -330,4 +330,18 @@ describe(parseZodArgs, () => {
 
     expect(await parseZodArgs(['--name=a'], options)).toEqual(new Error('Oh no!'));
   });
+
+  test('multiple issues are all reported', async () => {
+    const options = { name: z.string().min(5).regex(/^b/) };
+
+    const actual = await parseZodArgs(['--name=a'], options);
+
+    expect((actual as Error).message).toMatch(/; /);
+  });
+
+  test('union of a number and a string with a non-numeric value', async () => {
+    const options = { value: z.union([z.number(), z.string()]) };
+
+    expect(await parseZodArgs(['--value=abc'], options)).toEqual({ value: 'abc' });
+  });
 });
