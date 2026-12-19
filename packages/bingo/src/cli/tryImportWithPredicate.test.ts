@@ -14,7 +14,9 @@ describe(tryImportWithPredicate, () => {
       'string',
     );
 
-    expect(actual).toBe(error);
+    expect(actual).toEqual(
+      new Error('Could not import create-example.config.js: Oh no!', { cause: error }),
+    );
   });
 
   it('returns an error when the imported value does not have a default export', async () => {

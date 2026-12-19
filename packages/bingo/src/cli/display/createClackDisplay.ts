@@ -5,6 +5,10 @@ import type { Display, DisplayItem } from '../../contexts/createDisplay.ts';
 
 export interface ClackDisplay extends Display {
   dumpItems(): SystemItemsDump;
+  /** Name of the running template's package, if not a local file. */
+  from?: string | undefined;
+  /** Errors that have already been shown to the user. */
+  reported: WeakSet<Error>;
   spinner: ClackSpinner;
 }
 
@@ -14,7 +18,7 @@ export type ClackSpinner = ReturnType<typeof prompts.spinner>;
 
 export type SystemItemsDump = Record<string, Record<string, DisplayItem>>;
 
-export const createClackDisplay = (): ClackDisplay => {
+export const createClackDisplay = (from?: string): ClackDisplay => {
   const spinner = prompts.spinner();
   const groups = new CachedFactory<string, CachedFactory<string, DisplayItem>>(
     () => new CachedFactory(() => ({})),
@@ -34,6 +38,7 @@ export const createClackDisplay = (): ClackDisplay => {
 
   return {
     ...display,
+    from,
     dumpItems: (): SystemItemsDump =>
       Object.fromEntries(
         Array.from(groups.entries(), ([key, factory]) => [
@@ -41,6 +46,7 @@ export const createClackDisplay = (): ClackDisplay => {
           Object.fromEntries(factory.entries()),
         ]),
       ),
+    reported: new WeakSet(),
     spinner,
   };
 };

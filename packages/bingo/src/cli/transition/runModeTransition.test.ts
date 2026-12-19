@@ -132,6 +132,7 @@ vi.mock('./readConfigSettings.js', () => ({
 
 const display: ClackDisplay = {
   dumpItems: vi.fn(),
+  reported: new WeakSet(),
   item: vi.fn(),
   log: vi.fn(),
   spinner: {

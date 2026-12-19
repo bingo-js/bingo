@@ -75,7 +75,7 @@ describe(runTemplateCli, () => {
 
     const actual = await runTemplateCli(template);
 
-    expect(mockConsole.error).toHaveBeenCalledWith(error);
+    expect(mockConsole.error).toHaveBeenCalledWith(expect.stringContaining('Error: Oh no!'));
     expect(actual).toBe(cliStatuses.error);
   });
 

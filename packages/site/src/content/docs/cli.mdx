@@ -186,3 +186,21 @@ Any required options that are not provided will be prompted for by the template'
 :::tip
 See the documentation for your specific template for additional flags.
 :::
+
+## Errors
+
+If something goes wrong, the CLI prints each error along with what caused it.
+Only the stack frames most likely to be relevant are included:
+
+```plaintext
+■  Error: Block ESLint failed
+│  Caused by: TypeError: Cannot read properties of undefined (reading 'replace')
+│      at block.produce (@mfaith/create/dist/index.mjs:12:34)
+│  (set DEBUG=bingo to show full stack traces)
+```
+
+Set a `DEBUG=bingo` environment variable to include all stack frames, such as when reporting a bug:
+
+```shell
+DEBUG=bingo npx @mfaith/create
+```

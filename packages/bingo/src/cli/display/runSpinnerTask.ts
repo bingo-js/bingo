@@ -1,7 +1,6 @@
-import { styleText } from 'node:util';
-
 import * as prompts from '@clack/prompts';
 
+import { formatError } from '../../errors/formatError.ts';
 import { tryCatchError } from '../../utils/tryCatch.ts';
 import type { ClackDisplay } from './createClackDisplay.ts';
 
@@ -17,7 +16,8 @@ export const runSpinnerTask = async <T>(
 
   if (result instanceof Error) {
     display.spinner.cancel(`Error ${start[0].toLowerCase()}${start.slice(1)}:`);
-    prompts.log.error(styleText('red', result.stack ?? result.message));
+    prompts.log.error(formatError(result, display));
+    display.reported.add(result);
   } else {
     display.spinner.stop(stop);
   }
