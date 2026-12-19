@@ -66,6 +66,10 @@ The `fs` object contains the properties of a [`ReadingFileSystem`](/build/packag
 - `readDirectory`: Given a directory path, returns a Promise for the names of its children
 - `readFile`: Given a file path, returns a Promise for its contents as a `string`
 
+Relative paths are resolved from the directory Bingo is running in, which is `--directory` if it was provided.
+Absolute paths are used as they are.
+`glob` returns matches relative to that directory.
+
 For example, this input reads the contents of a file from disk as a string:
 
 ```ts

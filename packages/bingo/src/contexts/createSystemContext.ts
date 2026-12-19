@@ -9,6 +9,7 @@ import {
 import type { InputWithProps, TakeInput } from '../types/inputs.ts';
 import type { AnyShape, InferredObject } from '../types/shapes.ts';
 import type { SystemContext } from '../types/system.ts';
+import { createDirectoryFileSystem } from './createDirectoryFileSystem.ts';
 import { createDisplay, type Display } from './createDisplay.ts';
 
 export interface SystemContextSettings extends Partial<BingoSystem> {
@@ -27,8 +28,10 @@ export const createSystemContext = (settings: SystemContextSettings): SystemCont
     runner: settings.runner ?? createSystemRunner(settings.directory),
   };
 
+  const inputSystem = { ...system, fs: createDirectoryFileSystem(system.fs, settings.directory) };
+
   const take = ((input: InputWithProps<unknown, AnyShape>, props: InferredObject<AnyShape>) =>
-    input({ props, offline: settings.offline, take, ...system })) as TakeInput;
+    input({ props, offline: settings.offline, take, ...inputSystem })) as TakeInput;
 
   return {
     ...system,

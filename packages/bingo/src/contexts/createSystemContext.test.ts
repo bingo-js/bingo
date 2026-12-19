@@ -1,3 +1,5 @@
+import path from 'node:path';
+
 import type { Octokit } from 'octokit';
 import { describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
@@ -171,6 +173,36 @@ describe(createSystemContext, () => {
           offline: true,
         }),
       );
+    });
+
+    it('reads files for inputs relative to the directory', async () => {
+      mockWritingFileSystem.readFile.mockResolvedValueOnce('target');
+      const { take } = createSystemContext({ directory: '../target' });
+
+      const actual = await take(({ fs }) => fs.readFile('marker.txt'), undefined as never);
+
+      expect(actual).toBe('target');
+      expect(mockWritingFileSystem.readFile).toHaveBeenCalledWith(
+        path.join('../target', 'marker.txt'),
+      );
+    });
+
+    it('reads files only once relative to the directory when a context is made from another', async () => {
+      mockWritingFileSystem.readFile.mockClear();
+      const first = createSystemContext({ directory: '../target' });
+      const { take } = createSystemContext({ directory: '../target', ...first });
+
+      await take(({ fs }) => fs.readFile('marker.txt'), undefined as never);
+
+      expect(mockWritingFileSystem.readFile).toHaveBeenCalledExactlyOnceWith(
+        path.join('../target', 'marker.txt'),
+      );
+    });
+
+    it('does not change the file system of the context', () => {
+      const { fs } = createSystemContext({ directory: '../target' });
+
+      expect(fs).toBe(mockWritingFileSystem);
     });
 
     it('passes props to an input with a props schema', () => {

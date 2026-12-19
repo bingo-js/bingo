@@ -1,0 +1,109 @@
+import * as fs from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+
+import { createReadingFileSystem } from 'bingo-systems';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { createDirectoryFileSystem } from './createDirectoryFileSystem.ts';
+
+describe(createDirectoryFileSystem, () => {
+  it('returns the file system as-is when the directory is the current one', () => {
+    const base = createReadingFileSystem();
+
+    expect(createDirectoryFileSystem(base, '.')).toBe(base);
+  });
+
+  it('resolves relative paths against the directory', async () => {
+    const base = {
+      glob: vi.fn(),
+      readDirectory: vi.fn().mockResolvedValue(['a']),
+      readFile: vi.fn().mockResolvedValue('contents'),
+    };
+    const scoped = createDirectoryFileSystem(base, '../target');
+
+    expect(await scoped.readFile('./marker.txt')).toBe('contents');
+    expect(await scoped.readDirectory('src')).toEqual(['a']);
+    expect(base.readFile).toHaveBeenCalledWith(path.join('../target', 'marker.txt'));
+    expect(base.readDirectory).toHaveBeenCalledWith(path.join('../target', 'src'));
+  });
+
+  it('leaves absolute paths alone', async () => {
+    const base = {
+      glob: vi.fn(),
+      readDirectory: vi.fn().mockResolvedValue([]),
+      readFile: vi.fn().mockResolvedValue(''),
+    };
+    const scoped = createDirectoryFileSystem(base, '../target');
+    const absolute = path.resolve('somewhere', 'marker.txt');
+
+    await scoped.readFile(absolute);
+    await scoped.readDirectory(path.dirname(absolute));
+
+    expect(base.readFile).toHaveBeenCalledWith(absolute);
+    expect(base.readDirectory).toHaveBeenCalledWith(path.dirname(absolute));
+  });
+
+  describe('with real files', () => {
+    let temp: string;
+    const originalCwd = process.cwd();
+
+    beforeEach(async () => {
+      temp = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), 'bingo-directory-')));
+      await fs.mkdir(path.join(temp, 'cwd'));
+      await fs.mkdir(path.join(temp, 'target', 'sub'), { recursive: true });
+      await fs.writeFile(path.join(temp, 'cwd', 'marker.txt'), 'cwd');
+      await fs.writeFile(path.join(temp, 'cwd', 'other.txt'), 'cwd');
+      await fs.writeFile(path.join(temp, 'target', 'marker.txt'), 'target');
+      await fs.writeFile(path.join(temp, 'target', 'sub', 'nested.txt'), 'target');
+      process.chdir(path.join(temp, 'cwd'));
+    });
+
+    afterEach(async () => {
+      process.chdir(originalCwd);
+      await fs.rm(temp, { force: true, recursive: true });
+    });
+
+    it('reads from a relative directory', async () => {
+      const scoped = createDirectoryFileSystem(createReadingFileSystem(), '../target');
+
+      expect(await scoped.readFile('marker.txt')).toBe('target');
+      expect((await scoped.readDirectory('.')).sort()).toEqual(['marker.txt', 'sub']);
+    });
+
+    it('reads from an absolute directory', async () => {
+      const scoped = createDirectoryFileSystem(
+        createReadingFileSystem(),
+        path.join(temp, 'target'),
+      );
+
+      expect(await scoped.readFile('marker.txt')).toBe('target');
+    });
+
+    it('still reads absolute paths', async () => {
+      const scoped = createDirectoryFileSystem(createReadingFileSystem(), '../target');
+
+      expect(await scoped.readFile(path.join(temp, 'cwd', 'other.txt'))).toBe('cwd');
+    });
+
+    it('globs relative to the directory', async () => {
+      const scoped = createDirectoryFileSystem(createReadingFileSystem(), '../target');
+
+      expect((await scoped.glob('**/*.txt')).sort()).toEqual([
+        'marker.txt',
+        path.join('sub', 'nested.txt'),
+      ]);
+      expect(await scoped.glob(['sub/*.txt', 'nothing.txt'])).toEqual([
+        path.join('sub', 'nested.txt'),
+      ]);
+    });
+
+    it('globs in a directory whose name has glob characters', async () => {
+      await fs.mkdir(path.join(temp, 'cwd', '[odd] (dir)'));
+      await fs.writeFile(path.join(temp, 'cwd', '[odd] (dir)', 'file.txt'), '');
+      const scoped = createDirectoryFileSystem(createReadingFileSystem(), '[odd] (dir)');
+
+      expect(await scoped.glob('*.txt')).toEqual(['file.txt']);
+    });
+  });
+});
