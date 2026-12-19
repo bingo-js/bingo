@@ -86,7 +86,10 @@ describe(runBlock, () => {
       runner: vi.fn().mockResolvedValue(new Error('Failed')),
     });
 
-    expect(result.suggestions).toEqual(['Existing suggestion', 'Run setup again.']);
+    expect(result).toEqual({
+      scripts: creation.scripts,
+      suggestions: ['Existing suggestion', 'Run setup again.'],
+    });
     expect(creation.suggestions).toEqual(['Existing suggestion']);
   });
 
