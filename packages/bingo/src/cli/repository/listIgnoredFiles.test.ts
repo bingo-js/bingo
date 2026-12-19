@@ -1,7 +1,7 @@
 import { execSync } from 'node:child_process';
 import * as fs from 'node:fs/promises';
 import * as os from 'node:os';
-import * as path from 'node:path';
+import path from 'node:path';
 
 import { createSystemRunner } from 'bingo-systems';
 import { describe, expect, it, vi } from 'vitest';
@@ -78,7 +78,7 @@ describe(listIgnoredFiles, () => {
         'node_modules/x/index.js': '',
         'packages/a/.DS_Store': '',
         'packages/a/node_modules/z.js': '',
-        'q"uote.log': '',
+        'say "hi".log': '',
       };
       for (const [file, content] of Object.entries(files)) {
         await fs.mkdir(path.dirname(path.join(directory, file)), { recursive: true });
@@ -90,11 +90,11 @@ describe(listIgnoredFiles, () => {
 
       const runner = createSystemRunner(directory);
 
-      expect((await listIgnoredFiles(runner))?.sort()).toEqual([
+      expect((await listIgnoredFiles(runner))?.toSorted()).toEqual([
         '.env',
         'coverage/c.json',
         'my file.log',
-        'q"uote.log',
+        'say "hi".log',
       ]);
     } finally {
       await fs.rm(directory, { force: true, recursive: true });

@@ -394,7 +394,9 @@ describe(runModeTransition, () => {
   it('truncates a long list of ignored files', async () => {
     mockGetForkedRepositoryLocator.mockResolvedValueOnce('a/b');
     mockCheckUncommittedChanges.mockResolvedValueOnce('clean');
-    mockListIgnoredFiles.mockResolvedValueOnce(Array.from({ length: 12 }, (_, i) => `file-${i}`));
+    mockListIgnoredFiles.mockResolvedValueOnce(
+      Array.from({ length: 12 }, (_, i) => `file-${String(i)}`),
+    );
 
     const actual = await runModeTransition({
       argv,
@@ -407,7 +409,7 @@ describe(runModeTransition, () => {
 
     expect(actual).toEqual({
       error: new Error(
-        `Transitioning a repository cloned from a/b clears all of its files, but this one has files ignored by Git that would be deleted:\n${Array.from({ length: 10 }, (_, i) => `- file-${i}`).join('\n')}\n- ...and 2 more\nMove or delete them, then re-run.`,
+        `Transitioning a repository cloned from a/b clears all of its files, but this one has files ignored by Git that would be deleted:\n${Array.from({ length: 10 }, (_, i) => `- file-${String(i)}`).join('\n')}\n- ...and 2 more\nMove or delete them, then re-run.`,
       ),
       status: cliStatuses.error,
     });
@@ -417,7 +419,9 @@ describe(runModeTransition, () => {
   it('lists exactly the maximum number of ignored files without a truncation line', async () => {
     mockGetForkedRepositoryLocator.mockResolvedValueOnce('a/b');
     mockCheckUncommittedChanges.mockResolvedValueOnce('clean');
-    mockListIgnoredFiles.mockResolvedValueOnce(Array.from({ length: 10 }, (_, i) => `file-${i}`));
+    mockListIgnoredFiles.mockResolvedValueOnce(
+      Array.from({ length: 10 }, (_, i) => `file-${String(i)}`),
+    );
 
     const actual = await runModeTransition({
       argv,
@@ -430,7 +434,7 @@ describe(runModeTransition, () => {
 
     expect(actual).toEqual({
       error: new Error(
-        `Transitioning a repository cloned from a/b clears all of its files, but this one has files ignored by Git that would be deleted:\n${Array.from({ length: 10 }, (_, i) => `- file-${i}`).join('\n')}\nMove or delete them, then re-run.`,
+        `Transitioning a repository cloned from a/b clears all of its files, but this one has files ignored by Git that would be deleted:\n${Array.from({ length: 10 }, (_, i) => `- file-${String(i)}`).join('\n')}\nMove or delete them, then re-run.`,
       ),
       status: cliStatuses.error,
     });

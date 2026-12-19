@@ -109,12 +109,14 @@ export const runModeTransition = async <
       return {
         error: new Error(
           ignoredFiles
-            ? `Transitioning a repository cloned from ${repositoryLocator} clears all of its files, but this one has files ignored by Git that would be deleted:\n${ignoredFiles
-                .slice(0, maxListedIgnoredFiles)
-                .map((file) => `- ${file}`)
-                .join(
-                  '\n',
-                )}${ignoredFiles.length > maxListedIgnoredFiles ? `\n- ...and ${ignoredFiles.length - maxListedIgnoredFiles} more` : ''}\nMove or delete them, then re-run.`
+            ? [
+                `Transitioning a repository cloned from ${repositoryLocator} clears all of its files, but this one has files ignored by Git that would be deleted:`,
+                ...ignoredFiles.slice(0, maxListedIgnoredFiles).map((file) => `- ${file}`),
+                ...(ignoredFiles.length > maxListedIgnoredFiles
+                  ? [`- ...and ${String(ignoredFiles.length - maxListedIgnoredFiles)} more`]
+                  : []),
+                'Move or delete them, then re-run.',
+              ].join('\n')
             : `Transitioning a repository cloned from ${repositoryLocator} clears all of its files, but it couldn't be determined whether this one has files ignored by Git. Make sure git is installed and this is a git repository, then re-run.`,
         ),
         status: cliStatuses.error,
