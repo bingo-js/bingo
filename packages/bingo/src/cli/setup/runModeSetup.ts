@@ -59,6 +59,20 @@ export const runModeSetup = async <
 }: RunModeSetupSettings<OptionsShape, Refinements>): Promise<ModeResults> => {
   logStartText('setup', offline);
 
+  const providedOptions = await parseZodArgs(argv, {
+    directory: z.string().optional(),
+    owner: z.string().optional(),
+    repository: z.string().optional(),
+    ...template.options,
+  });
+  if (providedOptions instanceof Error) {
+    return { error: providedOptions, status: cliStatuses.error };
+  }
+
+  const providedTemplateOptions = Object.fromEntries(
+    Object.entries(providedOptions).filter(([key]) => key in template.options),
+  );
+
   const directory = await promptForDirectory({
     requestedDirectory,
     requestedRepository,
@@ -73,16 +87,6 @@ export const runModeSetup = async <
     display,
     offline,
   });
-
-  const providedTemplateOptions = parseZodArgs(argv, template.options);
-  const providedOptions = {
-    ...parseZodArgs(argv, {
-      directory: z.string().optional(),
-      owner: z.string().optional(),
-      repository: z.string().optional(),
-    }),
-    ...providedTemplateOptions,
-  };
 
   const rerunOptions = {
     ...providedOptions,

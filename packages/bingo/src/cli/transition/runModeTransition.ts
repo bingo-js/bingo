@@ -70,7 +70,10 @@ export const runModeTransition = async <
     template.about?.repository &&
     (await getForkedRepositoryLocator(directory, template.about.repository));
 
-  const providedOptions = parseZodArgs(argv, template.options);
+  const providedOptions = await parseZodArgs(argv, template.options);
+  if (providedOptions instanceof Error) {
+    return { error: providedOptions, status: cliStatuses.error };
+  }
 
   const rerunOptions = {
     ...providedOptions,

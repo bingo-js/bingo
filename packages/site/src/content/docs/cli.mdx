@@ -181,6 +181,13 @@ For example, if a template defines a `title` option, `--title` will be type `str
 
 <PackageManagers args="--title 'My New App'" pkg="@mfaith/create" type="dlx" />
 
+Flags for `z.enum()` and `z.number()` options take a value too.
+Numbers are provided as digits, such as `--port 3000`, and become numbers.
+Use an equals sign to provide a negative number, such as `--port=-1`.
+
+Every provided value is checked against its option's schema.
+If one is not allowed, such as a `--kind` that isn't in a template's enum, Bingo prints an error naming the flag and exits with a non-zero code before generating anything.
+
 Any required options that are not provided will be prompted for by the template's CLI.
 
 :::tip

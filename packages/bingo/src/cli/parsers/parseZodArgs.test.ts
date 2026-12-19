@@ -4,109 +4,294 @@ import { z } from 'zod';
 import { parseZodArgs } from './parseZodArgs.ts';
 
 describe(parseZodArgs, () => {
-  test('boolean parsing success', () => {
+  test('boolean parsing success', async () => {
     const args = ['--value'];
     const options = { value: z.boolean() };
 
-    const actual = parseZodArgs(args, options);
+    const actual = await parseZodArgs(args, options);
 
     expect(actual).toEqual({ value: true });
   });
 
-  test('union of booleans literal parsing success', () => {
+  test('union of booleans literal parsing success', async () => {
     const args = ['--value'];
     const options = { value: z.union([z.literal(false), z.literal(true)]) };
 
-    const actual = parseZodArgs(args, options);
+    const actual = await parseZodArgs(args, options);
 
     expect(actual).toEqual({ value: true });
   });
 
-  test('optional string parsing success', () => {
+  test('optional string parsing success', async () => {
     const args = ['--value', 'abc'];
     const options = { value: z.string().optional() };
 
-    const actual = parseZodArgs(args, options);
+    const actual = await parseZodArgs(args, options);
 
     expect(actual).toEqual({ value: 'abc' });
   });
 
-  test('default string parsing success', () => {
+  test('default string parsing success', async () => {
     const args = ['--value', 'def'];
     const options = { value: z.string().default('abc') };
 
-    const actual = parseZodArgs(args, options);
+    const actual = await parseZodArgs(args, options);
 
     expect(actual).toEqual({ value: 'def' });
   });
 
-  test('string parsing success', () => {
+  test('string parsing success', async () => {
     const args = ['--value', 'abc'];
     const options = { value: z.string() };
 
-    const actual = parseZodArgs(args, options);
+    const actual = await parseZodArgs(args, options);
 
     expect(actual).toEqual({ value: 'abc' });
   });
 
-  test('string literal parsing success', () => {
+  test('string literal parsing success', async () => {
     const args = ['--value', 'abc'];
     const options = { value: z.literal('abc') };
 
-    const actual = parseZodArgs(args, options);
+    const actual = await parseZodArgs(args, options);
 
     expect(actual).toEqual({ value: 'abc' });
   });
 
-  test('other literal parsing failure', () => {
+  test('other literal parsing failure', async () => {
     const args = ['--value', 'abc'];
     const options = { value: z.literal(null) };
 
     const act = () => parseZodArgs(args, options);
 
-    expect(act).toThrow(`create does not know how to parse this Zod literal on the CLI: null`);
+    await expect(act).rejects.toThrow(
+      `create does not know how to parse this Zod literal on the CLI: null`,
+    );
   });
 
-  test('symbol literal parsing failure', () => {
+  test('symbol literal parsing failure', async () => {
     const args = ['--value', 'abc'];
     const options = { value: z.literal(Symbol.for('abc') as never) };
 
     const act = () => parseZodArgs(args, options);
 
-    expect(act).toThrow(
+    await expect(act).rejects.toThrow(
       `create does not know how to parse this Zod literal on the CLI: Symbol(abc)`,
     );
   });
 
-  test('object parsing failure', () => {
+  test('object parsing failure', async () => {
     const args = ['--value'];
     const options = { value: z.object({}) };
 
-    expect(parseZodArgs(args, options)).toEqual({ value: true });
+    expect(await parseZodArgs(args, options)).toEqual({ value: true });
   });
 
-  test('array of strings parsing success', () => {
+  test('array of strings parsing success', async () => {
     const args = ['--value', 'abc', '--value', 'def'];
     const options = { value: z.array(z.string()) };
 
-    const actual = parseZodArgs(args, options);
+    const actual = await parseZodArgs(args, options);
 
     expect(actual).toEqual({ value: ['abc', 'def'] });
   });
 
-  test('optional array of strings parsing success', () => {
+  test('optional array of strings parsing success', async () => {
     const args = ['--value', 'abc', '--value', 'def'];
     const options = { value: z.array(z.string()).optional() };
 
-    const actual = parseZodArgs(args, options);
+    const actual = await parseZodArgs(args, options);
 
     expect(actual).toEqual({ value: ['abc', 'def'] });
   });
 
-  test('array of unsupported objects parsing failure', () => {
+  test('array of unsupported objects parsing failure', async () => {
     const args = ['--value'];
     const options = { value: z.array(z.object({})) };
 
-    expect(parseZodArgs(args, options)).toEqual({ value: true });
+    expect(await parseZodArgs(args, options)).toEqual({ value: true });
+  });
+
+  test('enum parsing success', async () => {
+    const options = { kind: z.enum(['library', 'web']) };
+
+    expect(await parseZodArgs(['--kind', 'web'], options)).toEqual({ kind: 'web' });
+    expect(await parseZodArgs(['--kind=web'], options)).toEqual({ kind: 'web' });
+  });
+
+  test('optional enum parsing success', async () => {
+    const options = { kind: z.enum(['library', 'web']).optional() };
+
+    expect(await parseZodArgs(['--kind', 'web'], options)).toEqual({ kind: 'web' });
+  });
+
+  test('default enum parsing success', async () => {
+    const options = { kind: z.enum(['library', 'web']).default('library') };
+
+    expect(await parseZodArgs(['--kind', 'web'], options)).toEqual({ kind: 'web' });
+    expect(await parseZodArgs([], options)).toEqual({});
+  });
+
+  test('array of enums parsing success', async () => {
+    const options = { kind: z.array(z.enum(['library', 'web'])) };
+
+    expect(await parseZodArgs(['--kind', 'web', '--kind=library'], options)).toEqual({
+      kind: ['web', 'library'],
+    });
+  });
+
+  test('union containing an enum parsing success', async () => {
+    const options = { kind: z.union([z.enum(['library', 'web']), z.literal('other')]) };
+
+    expect(await parseZodArgs(['--kind', 'other'], options)).toEqual({ kind: 'other' });
+  });
+
+  test('enum with a value that is not allowed', async () => {
+    const options = { kind: z.enum(['library', 'web']) };
+
+    const actual = await parseZodArgs(['--kind=unknown'], options);
+
+    expect(actual).toBeInstanceOf(Error);
+    expect((actual as Error).message).toMatchInlineSnapshot(
+      `"Invalid value for --kind ("unknown"): Invalid option: expected one of "library"|"web""`,
+    );
+  });
+
+  test('enum without a value', async () => {
+    const options = { kind: z.enum(['library', 'web']).optional() };
+
+    const actual = await parseZodArgs(['--kind'], options);
+
+    expect(actual).toBeInstanceOf(Error);
+    expect((actual as Error).message).toMatchInlineSnapshot(`"--kind needs a value."`);
+  });
+
+  test('union with a value that is not allowed', async () => {
+    const options = { kind: z.union([z.literal('library'), z.literal('web')]) };
+
+    const actual = await parseZodArgs(['--kind', 'unknown'], options);
+
+    expect(actual).toBeInstanceOf(Error);
+  });
+
+  test('number parsing success', async () => {
+    const options = { port: z.number() };
+
+    expect(await parseZodArgs(['--port', '3000'], options)).toEqual({ port: 3000 });
+    expect(await parseZodArgs(['--port=3000'], options)).toEqual({ port: 3000 });
+    expect(await parseZodArgs(['--port', '-5'], options)).toEqual({ port: -5 });
+    expect(await parseZodArgs(['--port', '1.5'], options)).toEqual({ port: 1.5 });
+    expect(await parseZodArgs(['--port', '0'], options)).toEqual({ port: 0 });
+  });
+
+  test('wrapped numbers parsing success', async () => {
+    const args = ['--port', '3000'];
+
+    expect(await parseZodArgs(args, { port: z.number().optional() })).toEqual({ port: 3000 });
+    expect(await parseZodArgs(args, { port: z.number().default(1) })).toEqual({ port: 3000 });
+    expect(await parseZodArgs(args, { port: z.number().nullable() })).toEqual({ port: 3000 });
+    expect(await parseZodArgs(args, { port: z.number().readonly() })).toEqual({ port: 3000 });
+    expect(await parseZodArgs(args, { port: z.int() })).toEqual({ port: 3000 });
+  });
+
+  test('array of numbers parsing success', async () => {
+    const options = { port: z.array(z.number()) };
+
+    expect(await parseZodArgs(['--port', '1', '--port=2'], options)).toEqual({ port: [1, 2] });
+  });
+
+  test('union containing a number parsing success', async () => {
+    const options = { port: z.union([z.literal('auto'), z.number()]) };
+
+    expect(await parseZodArgs(['--port', '3000'], options)).toEqual({ port: 3000 });
+    expect(await parseZodArgs(['--port', 'auto'], options)).toEqual({ port: 'auto' });
+  });
+
+  test('union of a string and a number keeps a numeric string as a string', async () => {
+    const options = { value: z.union([z.string(), z.number()]) };
+
+    expect(await parseZodArgs(['--value', '3000'], options)).toEqual({ value: '3000' });
+  });
+
+  test.each([['--port='], ['--port', 'abc'], ['--port', ' '], ['--port', '1e999'], ['--port']])(
+    'number given %s',
+    async (...args) => {
+      const actual = await parseZodArgs(args, { port: z.number().optional() });
+
+      expect(actual).toBeInstanceOf(Error);
+      expect((actual as Error).message).toContain('--port');
+    },
+  );
+
+  test('number not matching its constraints', async () => {
+    const actual = await parseZodArgs(['--port', '1.5'], { port: z.int() });
+
+    expect(actual).toBeInstanceOf(Error);
+  });
+
+  test('piped schema is validated but its output is not used', async () => {
+    const options = { port: z.string().transform(Number) };
+
+    expect(await parseZodArgs(['--port', '3000'], options)).toEqual({ port: '3000' });
+  });
+
+  test('piped number schema', async () => {
+    const options = { port: z.number().transform(String) };
+
+    expect(await parseZodArgs(['--port', '3000'], options)).toEqual({ port: 3000 });
+  });
+
+  test('refinement failure', async () => {
+    const options = {
+      name: z.string().refine((value) => value.startsWith('a'), 'Must start with a'),
+    };
+
+    expect(await parseZodArgs(['--name', 'abc'], options)).toEqual({ name: 'abc' });
+
+    const actual = await parseZodArgs(['--name', 'xyz'], options);
+
+    expect(actual).toBeInstanceOf(Error);
+    expect((actual as Error).message).toContain('Must start with a');
+  });
+
+  test('async schema', async () => {
+    const options = {
+      name: z.string().refine(
+        (value) =>
+          new Promise<boolean>((resolve) => {
+            setTimeout(() => {
+              resolve(value === 'abc');
+            }, 1);
+          }),
+      ),
+    };
+
+    expect(await parseZodArgs(['--name', 'abc'], options)).toEqual({ name: 'abc' });
+    expect(await parseZodArgs(['--name', 'xyz'], options)).toBeInstanceOf(Error);
+  });
+
+  test('only provided flags are validated', async () => {
+    const options = { kind: z.enum(['library', 'web']), port: z.number() };
+
+    expect(await parseZodArgs(['--port', '3000'], options)).toEqual({ port: 3000 });
+  });
+
+  test('string without a value', async () => {
+    const actual = await parseZodArgs(['--name'], { name: z.string() });
+
+    expect(actual).toBeInstanceOf(Error);
+    expect((actual as Error).message).toContain('--name');
+  });
+
+  test('unions allowing booleans without a value', async () => {
+    const options = { value: z.union([z.boolean(), z.string()]) };
+
+    expect(await parseZodArgs(['--value'], options)).toEqual({ value: true });
+  });
+
+  test('nullable string parsing success', async () => {
+    expect(await parseZodArgs(['--name', 'abc'], { name: z.string().nullable() })).toEqual({
+      name: 'abc',
+    });
   });
 });

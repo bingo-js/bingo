@@ -160,6 +160,52 @@ describe(runModeSetup, () => {
     });
   });
 
+  it('returns an error status before prompting when a flag value is invalid', async () => {
+    mockPromptForDirectory.mockClear();
+
+    const actual = await runModeSetup({
+      argv: [...argv, '--port', 'abc'],
+      display,
+      from,
+      rerunCommand,
+      template: createTemplate({
+        options: { port: z.number() },
+        produce: vi.fn(),
+      }),
+    });
+
+    expect(actual).toEqual({
+      error: expect.objectContaining({
+        message: expect.stringContaining('--port'),
+      }),
+      status: cliStatuses.error,
+    });
+    expect(mockPromptForDirectory).not.toHaveBeenCalled();
+    expect(mockRunTemplate).not.toHaveBeenCalled();
+  });
+
+  it('passes parsed enum and number flags on to the template', async () => {
+    mockPromptForDirectory.mockResolvedValueOnce('test-directory');
+    mockPrepareOptions.mockResolvedValueOnce({});
+    mockPromptForOptionSchemas.mockResolvedValueOnce({ cancelled: true, prompted: {} });
+
+    await runModeSetup({
+      argv: [...argv, '--kind', 'web', '--port', '3000'],
+      display,
+      from,
+      rerunCommand,
+      template: createTemplate({
+        options: { kind: z.enum(['library', 'web']), port: z.number() },
+        produce: vi.fn(),
+      }),
+    });
+
+    expect(mockPromptForOptionSchemas).toHaveBeenLastCalledWith(
+      expect.anything(),
+      expect.objectContaining({ existing: expect.objectContaining({ kind: 'web', port: 3000 }) }),
+    );
+  });
+
   it('returns a cancellation status when prompting for options is cancelled', async () => {
     mockPromptForDirectory.mockResolvedValueOnce('test-directory');
     mockPromptForOptionSchemas.mockResolvedValueOnce({
