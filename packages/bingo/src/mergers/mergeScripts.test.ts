@@ -476,24 +476,17 @@ describe(mergeScripts, () => {
 
   test('does not mutate its inputs', () => {
     const first = [
-      { commands: ['pnpm build'], phase: 0 },
+      { commands: ['pnpm build', 'pnpm run'], phase: 0 },
       { commands: ['pnpm lint'], phase: 0 },
     ];
     const second = [
-      { commands: ['pnpm build', 'pnpm run'], phase: 0 },
-      { commands: ['pnpm lint'], phase: 0 },
+      { commands: ['pnpm lint', 'pnpm format'], phase: 0 },
+      { commands: ['pnpm lint', 'pnpm format', 'pnpm test'], phase: 0 },
     ];
+    const originals = structuredClone([first, second]);
 
     mergeScripts(first, second);
-    mergeScripts(second, first);
 
-    expect(first).toEqual([
-      { commands: ['pnpm build'], phase: 0 },
-      { commands: ['pnpm lint'], phase: 0 },
-    ]);
-    expect(second).toEqual([
-      { commands: ['pnpm build', 'pnpm run'], phase: 0 },
-      { commands: ['pnpm lint'], phase: 0 },
-    ]);
+    expect([first, second]).toEqual(originals);
   });
 });
