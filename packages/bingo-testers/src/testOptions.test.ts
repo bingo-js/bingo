@@ -28,11 +28,9 @@ describe(testOptions, () => {
         options: {
           value: z.string(),
         },
-        prepare() {
-          return {
-            value: getValue,
-          };
-        },
+        prepare: () => ({
+          value: getValue,
+        }),
       },
       {
         options: { value },
@@ -50,11 +48,9 @@ describe(testOptions, () => {
           first: z.string(),
           second: z.string(),
         },
-        prepare({ options }) {
-          return {
-            second: () => Promise.resolve(String(options.first) + '!'),
-          };
-        },
+        prepare: ({ options }) => ({
+          second: () => Promise.resolve(String(options.first) + '!'),
+        }),
       },
       {
         options: { first: 'abc' },
@@ -71,7 +67,7 @@ describe(testOptions, () => {
     const act = async () =>
       await testOptions({
         options: {},
-        prepare({ log }) {
+        prepare: ({ log }) => {
           log('message');
           return {};
         },
@@ -89,7 +85,7 @@ describe(testOptions, () => {
     await testOptions(
       {
         options: {},
-        prepare({ log }) {
+        prepare: ({ log }) => {
           log(data);
           return {};
         },
@@ -104,7 +100,7 @@ describe(testOptions, () => {
     const act = async () =>
       await testOptions({
         options: {},
-        prepare({ take }) {
+        prepare: ({ take }) => {
           take(vi.fn());
           return {};
         },
@@ -122,7 +118,7 @@ describe(testOptions, () => {
     await testOptions(
       {
         options: {},
-        prepare({ take }) {
+        prepare: ({ take }) => {
           take(input);
           return {};
         },

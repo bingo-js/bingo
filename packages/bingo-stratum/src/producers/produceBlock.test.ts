@@ -17,11 +17,9 @@ const options = {
 describe(produceBlock, () => {
   it('returns the creation when no Props or mode are defined', () => {
     const block = base.createBlock({
-      produce({ options }) {
-        return {
-          files: { 'README.md': options.value },
-        };
-      },
+      produce: ({ options }) => ({
+        files: { 'README.md': options.value },
+      }),
     });
 
     const actual = produceBlock(block, { options });
@@ -35,14 +33,12 @@ describe(produceBlock, () => {
 
   it('passes Props to the Block when props is defined', () => {
     const block = base.createBlock({
-      produce({ options, props }) {
-        return {
-          files: {
-            'README.md': options.value,
-            ...props.extra,
-          },
-        };
-      },
+      produce: ({ options, props }) => ({
+        files: {
+          'README.md': options.value,
+          ...props.extra,
+        },
+      }),
       props: {
         extra: z.record(z.string(), z.string()).optional(),
       },
@@ -67,11 +63,9 @@ describe(produceBlock, () => {
 
   it('returns only the mode-specific creation when the Block has no produce', () => {
     const block = base.createBlock({
-      setup() {
-        return {
-          files: { 'extra.txt': 'setup' },
-        };
-      },
+      setup: () => ({
+        files: { 'extra.txt': 'setup' },
+      }),
     });
 
     const actual = produceBlock(block, { mode: 'setup', options });
@@ -85,16 +79,12 @@ describe(produceBlock, () => {
 
   it('augments the creation when mode is provided and the Block has that mode-specific producer', () => {
     const block = base.createBlock({
-      produce({ options }) {
-        return {
-          files: { 'README.md': options.value },
-        };
-      },
-      setup() {
-        return {
-          files: { 'extra.txt': 'setup' },
-        };
-      },
+      produce: ({ options }) => ({
+        files: { 'README.md': options.value },
+      }),
+      setup: () => ({
+        files: { 'extra.txt': 'setup' },
+      }),
     });
 
     const actual = produceBlock(block, {

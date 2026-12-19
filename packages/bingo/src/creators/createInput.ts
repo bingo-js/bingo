@@ -48,9 +48,9 @@ const isDefinitionWithProps = (definition: object): definition is Record<'props'
  * Creates a new Input.
  * @see {@link https://create.bingo/build/apis/create-input}
  */
-export function createInput<Result, PropsShape extends AnyShape | undefined = undefined>(
+export const createInput = <Result, PropsShape extends AnyShape | undefined = undefined>(
   inputDefinition: InputDefinition<Result, PropsShape>,
-): Input<Result, PropsShape> {
+): Input<Result, PropsShape> => {
   if (!isDefinitionWithProps(inputDefinition)) {
     return ((context: InputContextWithoutProps) => {
       return inputDefinition.produce(context);
@@ -59,14 +59,13 @@ export function createInput<Result, PropsShape extends AnyShape | undefined = un
 
   const propsShape = z.object(inputDefinition.props);
 
-  function input(context: InputContextWithProps<InferredObject<NonNullable<PropsShape>>>) {
-    return inputDefinition.produce({
+  const input = (context: InputContextWithProps<InferredObject<NonNullable<PropsShape>>>) =>
+    inputDefinition.produce({
       ...context,
       props: propsShape.parse(context.props),
     });
-  }
 
   input.props = inputDefinition.props;
 
   return input as Input<Result, PropsShape>;
-}
+};

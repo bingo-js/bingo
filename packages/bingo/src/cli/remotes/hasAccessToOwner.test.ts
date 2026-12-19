@@ -3,19 +3,17 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { hasAccessToOwner } from './hasAccessToOwner.ts';
 
-function createOctokit(request: (route: string) => unknown) {
-  return { request: vi.fn(request) } as unknown as Octokit;
-}
+const createOctokit = (request: (route: string) => unknown) =>
+  ({ request: vi.fn(request) }) as unknown as Octokit;
 
-function createRequestError(status: number) {
-  return new RequestError('Stub error.', status, {
+const createRequestError = (status: number) =>
+  new RequestError('Stub error.', status, {
     request: {
       headers: {},
       method: 'GET',
       url: 'https://api.github.com/user/memberships/orgs/stub-owner',
     },
   });
-}
 
 describe(hasAccessToOwner, () => {
   it('returns true when requesting the authenticated user fails', async () => {

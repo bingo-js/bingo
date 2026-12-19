@@ -26,7 +26,7 @@ export const inputFromFiles: InputWithProps<
     filePaths: z.array(z.string()).optional(),
     globPatterns: z.array(z.string()).optional(),
   },
-  async produce({ props, fs }) {
+  produce: async ({ props, fs }) => {
     try {
       const output: string[] = [];
       if (props.filePaths?.length) {

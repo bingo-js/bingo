@@ -13,13 +13,11 @@ describe(produceStratumTemplate, () => {
     });
 
     const blockUsingOption = baseWithOption.createBlock({
-      produce({ options }) {
-        return {
-          files: {
-            'value.txt': `${options.value} (${options.preset})`,
-          },
-        };
-      },
+      produce: ({ options }) => ({
+        files: {
+          'value.txt': `${options.value} (${options.preset})`,
+        },
+      }),
     });
 
     const presetUsingOption = baseWithOption.createPreset({
@@ -51,13 +49,11 @@ describe(produceStratumTemplate, () => {
     });
 
     const blockWithoutOption = baseWithoutOption.createBlock({
-      produce({ offline }) {
-        return {
-          files: {
-            'offline.txt': String(offline),
-          },
-        };
-      },
+      produce: ({ offline }) => ({
+        files: {
+          'offline.txt': String(offline),
+        },
+      }),
     });
 
     const presetWithoutOption = baseWithoutOption.createPreset({
@@ -89,13 +85,11 @@ describe(produceStratumTemplate, () => {
     });
 
     const blockUsingOption = base.createBlock({
-      produce() {
-        return {
-          files: {
-            'value.txt': 'abc',
-          },
-        };
-      },
+      produce: () => ({
+        files: {
+          'value.txt': 'abc',
+        },
+      }),
     });
 
     const presetUsingOption = base.createPreset({

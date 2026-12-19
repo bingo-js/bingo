@@ -6,7 +6,7 @@ export interface UnknownFlag {
   suggestion?: string;
 }
 
-export function getUnknownFlags(values: object, optionsShape: AnyShape): UnknownFlag[] {
+export const getUnknownFlags = (values: object, optionsShape: AnyShape): UnknownFlag[] => {
   const knownFlags = [...Object.keys(cliArgsOptions), ...Object.keys(optionsShape)];
   const knownFlagsSet = new Set(knownFlags);
 
@@ -16,9 +16,9 @@ export function getUnknownFlags(values: object, optionsShape: AnyShape): Unknown
       flag,
       suggestion: getClosestFlag(flag, knownFlags),
     }));
-}
+};
 
-function getClosestFlag(flag: string, knownFlags: string[]) {
+const getClosestFlag = (flag: string, knownFlags: string[]) => {
   const maximumDistance = Math.min(2, Math.max(1, Math.floor(flag.length / 2)));
   let closest: string | undefined;
   let closestDistance = Infinity;
@@ -33,9 +33,9 @@ function getClosestFlag(flag: string, knownFlags: string[]) {
   }
 
   return closest;
-}
+};
 
-function getEditDistance(left: string, right: string) {
+const getEditDistance = (left: string, right: string) => {
   let previous = Array.from({ length: right.length + 1 }, (_, i) => i);
 
   for (let i = 1; i <= left.length; i += 1) {
@@ -53,4 +53,4 @@ function getEditDistance(left: string, right: string) {
   }
 
   return previous[right.length];
-}
+};

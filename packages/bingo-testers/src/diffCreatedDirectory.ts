@@ -30,22 +30,22 @@ export interface DiffedCreatedFileMetadata {
 
 export type ProcessText = (text: string, filePath: string) => Promise<string> | string;
 
-export async function diffCreatedDirectory(
+export const diffCreatedDirectory = async (
   actual: CreatedDirectory,
   created: CreatedDirectory,
   { processText = (text) => text }: DiffCreatedDirectoryOptions = {},
-): Promise<DiffedCreatedDirectory | undefined> {
+): Promise<DiffedCreatedDirectory | undefined> => {
   const result = await diffCreatedDirectoryWorker(actual, created, '.', processText);
 
   return result && withoutUndefinedProperties(result);
-}
+};
 
-async function diffCreatedDirectoryChild(
+const diffCreatedDirectoryChild = async (
   childActual: CreatedEntry | undefined,
   childCreated: CreatedEntry | undefined,
   pathToChild: string,
   processText: ProcessText,
-): Promise<DiffedCreatedFileEntry | undefined> {
+): Promise<DiffedCreatedFileEntry | undefined> => {
   if (childActual === undefined) {
     return childCreated;
   }
@@ -89,14 +89,14 @@ async function diffCreatedDirectoryChild(
   return typeof childActual === 'object' && typeof childCreated === 'object'
     ? diffCreatedDirectoryWorker(childActual, childCreated, pathToChild, processText)
     : `Mismatched ${pathToChild}: actual is ${typeof childActual}; created is ${typeof childCreated}.`;
-}
+};
 
-async function diffCreatedDirectoryWorker(
+const diffCreatedDirectoryWorker = async (
   actual: CreatedDirectory,
   created: CreatedDirectory,
   pathTo: string,
   processText: ProcessText,
-): Promise<DiffedCreatedDirectory | undefined> {
+): Promise<DiffedCreatedDirectory | undefined> => {
   const result: DiffedCreatedDirectory = {};
 
   for (const [childName, childCreated] of Object.entries(created)) {
@@ -121,13 +121,13 @@ async function diffCreatedDirectoryWorker(
   }
 
   return undefinedIfEmpty(withoutUndefinedProperties(result));
-}
+};
 
-async function diffCreatedFileMetadata(
+const diffCreatedFileMetadata = async (
   actual: CreatedFileMetadata | undefined,
   created: CreatedFileMetadata | undefined,
   pathToFile: string,
-): Promise<DiffedCreatedFileMetadata | undefined> {
+): Promise<DiffedCreatedFileMetadata | undefined> => {
   if (
     actual?.executable === undefined ||
     created?.executable === undefined ||
@@ -144,14 +144,14 @@ async function diffCreatedFileMetadata(
       (text) => text,
     ),
   };
-}
+};
 
-async function diffCreatedFileText(
+const diffCreatedFileText = async (
   actual: string,
   created: string,
   pathToFile: string,
   processText: ProcessText,
-): Promise<string | undefined> {
+): Promise<string | undefined> => {
   const actualProcessed = await processText(actual, pathToFile);
   const createdProcessed = await processText(created, pathToFile);
 
@@ -162,12 +162,8 @@ async function diffCreatedFileText(
         bColor: c.green,
         omitAnnotationLines: true,
       });
-}
-function undefinedIfEmpty<T>(value: T) {
-  return !!value &&
-    typeof value === 'object' &&
-    !Array.isArray(value) &&
-    Object.keys(value).length === 0
+};
+const undefinedIfEmpty = <T>(value: T) =>
+  !!value && typeof value === 'object' && !Array.isArray(value) && Object.keys(value).length === 0
     ? undefined
     : value;
-}

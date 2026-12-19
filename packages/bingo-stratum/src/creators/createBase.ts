@@ -11,9 +11,9 @@ import { createStratumTemplate } from './createStratumTemplate.ts';
  * @template OptionsShape Schemas of options the Base's Blocks take in.
  * @see {@link https://www.create.bingo/engines/stratum/apis/create-base}
  */
-export function createBase<OptionsShape extends AnyShape>(
+export const createBase = <OptionsShape extends AnyShape>(
   baseDefinition: BaseDefinition<OptionsShape>,
-): Base<OptionsShape> {
+): Base<OptionsShape> => {
   assertNoPresetOption(baseDefinition);
 
   const base: Base<OptionsShape> = {
@@ -24,4 +24,4 @@ export function createBase<OptionsShape extends AnyShape>(
   };
 
   return base;
-}
+};

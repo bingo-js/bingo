@@ -17,27 +17,23 @@ vi.mock('./applyScriptsToSystem', () => ({
   },
 }));
 
-function createSystem() {
-  return {
-    fetchers: {
-      fetch: noop('fetch'),
-      octokit: {} as Octokit,
-    },
-    fs: {
-      glob: noop('glob'),
-      readDirectory: noop('readDirectory'),
-      readFile: noop('readFile'),
-      removeFile: vi.fn(),
-      writeDirectory: vi.fn(),
-      writeFile: vi.fn(),
-    },
-    runner: noop('runner'),
-  };
-}
+const createSystem = () => ({
+  fetchers: {
+    fetch: noop('fetch'),
+    octokit: {} as Octokit,
+  },
+  fs: {
+    glob: noop('glob'),
+    readDirectory: noop('readDirectory'),
+    readFile: noop('readFile'),
+    removeFile: vi.fn(),
+    writeDirectory: vi.fn(),
+    writeFile: vi.fn(),
+  },
+  runner: noop('runner'),
+});
 
-function noop(label: string) {
-  return vi.fn().mockReturnValue(`Not implemented: ${label}`);
-}
+const noop = (label: string) => vi.fn().mockReturnValue(`Not implemented: ${label}`);
 
 describe(runTemplate, () => {
   it('returns failure suggestions without mutating the produced creation', async () => {
@@ -55,9 +51,7 @@ describe(runTemplate, () => {
       options: {
         title: z.string(),
       },
-      produce() {
-        return creation;
-      },
+      produce: () => creation,
     });
 
     const system = createSystem();
@@ -81,13 +75,11 @@ describe(runTemplate, () => {
       options: {
         title: z.string(),
       },
-      produce({ options }) {
-        return {
-          files: {
-            'README.md': `# ${options.title}`,
-          },
-        };
-      },
+      produce: ({ options }) => ({
+        files: {
+          'README.md': `# ${options.title}`,
+        },
+      }),
     });
 
     const system = createSystem();

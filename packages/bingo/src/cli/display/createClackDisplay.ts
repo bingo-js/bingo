@@ -14,17 +14,17 @@ export type ClackSpinner = ReturnType<typeof prompts.spinner>;
 
 export type SystemItemsDump = Record<string, Record<string, DisplayItem>>;
 
-export function createClackDisplay(): ClackDisplay {
+export const createClackDisplay = (): ClackDisplay => {
   const spinner = prompts.spinner();
   const groups = new CachedFactory<string, CachedFactory<string, DisplayItem>>(
     () => new CachedFactory(() => ({})),
   );
 
   const display = {
-    item(group, id, item) {
+    item: (group, id, item) => {
       Object.assign(groups.get(group).get(id), item);
     },
-    log(message) {
+    log: (message) => {
       // https://github.com/bingo-js/bingo/issues/343
       // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
       process.stdout.moveCursor?.(0, -1);
@@ -34,14 +34,13 @@ export function createClackDisplay(): ClackDisplay {
 
   return {
     ...display,
-    dumpItems(): SystemItemsDump {
-      return Object.fromEntries(
+    dumpItems: (): SystemItemsDump =>
+      Object.fromEntries(
         Array.from(groups.entries(), ([key, factory]) => [
           key,
           Object.fromEntries(factory.entries()),
         ]),
-      );
-    },
+      ),
     spinner,
   };
-}
+};

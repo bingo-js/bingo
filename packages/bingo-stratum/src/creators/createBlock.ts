@@ -37,9 +37,7 @@ export function createBlock<PropsShape extends AnyOptionalShape, Options extends
   type Props = InferredObject<PropsShape>;
 
   // Blocks with Props do need to be callable as functions...
-  function block(props: Props) {
-    return createBlockExtension(block, props, blockDefinition.about?.name);
-  }
+  const block = (props: Props) => createBlockExtension(block, props, blockDefinition.about?.name);
 
   // ...and also still have the Block Definition properties.
   Object.assign(block, blockDefinition);
@@ -54,6 +52,4 @@ export function createBlock<PropsShape extends AnyOptionalShape, Options extends
   return block;
 }
 
-function produceNothing() {
-  return {};
-}
+const produceNothing = () => ({});

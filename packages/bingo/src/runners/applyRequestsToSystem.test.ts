@@ -12,22 +12,20 @@ vi.mock('./getRequestSender.js', () => ({
   },
 }));
 
-function createStubSystem() {
-  return {
-    directory: '',
-    display: {
-      item: vi.fn(),
-      log: vi.fn(),
-    },
-    fetchers: {
-      fetch: vi.fn(),
-      octokit: {} as Octokit,
-    },
-    fs: {} as WritingFileSystem,
-    runner: vi.fn(),
-    take: vi.fn(),
-  };
-}
+const createStubSystem = () => ({
+  directory: '',
+  display: {
+    item: vi.fn(),
+    log: vi.fn(),
+  },
+  fetchers: {
+    fetch: vi.fn(),
+    octokit: {} as Octokit,
+  },
+  fs: {} as WritingFileSystem,
+  runner: vi.fn(),
+  take: vi.fn(),
+});
 
 describe(applyRequestsToSystem, () => {
   it('does not do anything when getRequestSender returns undefined', async () => {

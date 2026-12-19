@@ -42,7 +42,7 @@ export interface RunModeTransitionSettings<
   template: Template<OptionsShape, Refinements>;
 }
 
-export async function runModeTransition<
+export const runModeTransition = async <
   OptionsShape extends AnyShape = AnyShape,
   Refinements = unknown,
 >({
@@ -57,7 +57,7 @@ export async function runModeTransition<
   rerunCommand,
   skips = {},
   template,
-}: RunModeTransitionSettings<OptionsShape, Refinements>): Promise<ModeResults> {
+}: RunModeTransitionSettings<OptionsShape, Refinements>): Promise<ModeResults> => {
   logStartText('transition', offline);
 
   const system = await createSystemContextWithAuth({
@@ -218,4 +218,4 @@ export async function runModeTransition<
         status: cliStatuses.success,
         suggestions: creation.suggestions,
       };
-}
+};

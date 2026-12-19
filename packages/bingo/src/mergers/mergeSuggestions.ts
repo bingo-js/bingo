@@ -1,3 +1,2 @@
-export function mergeSuggestions(first: string[], second: string[]): string[] {
-  return Array.from(new Set([...first, ...second]));
-}
+export const mergeSuggestions = (first: string[], second: string[]): string[] =>
+  Array.from(new Set([...first, ...second]));

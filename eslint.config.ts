@@ -6,6 +6,7 @@ import jsdoc from 'eslint-plugin-jsdoc';
 import jsonc from 'eslint-plugin-jsonc';
 import packageJson from 'eslint-plugin-package-json';
 import perfectionist from 'eslint-plugin-perfectionist';
+import preferArrowFunctions from 'eslint-plugin-prefer-arrow-functions';
 import * as regexp from 'eslint-plugin-regexp';
 import unicorn from 'eslint-plugin-unicorn';
 import yml from 'eslint-plugin-yml';
@@ -21,8 +22,7 @@ const config: ConfigObject[] = defineConfig(
       'packages/*/.astro',
       'packages/*/dist',
       'packages/*/lib',
-      // Remove after https://github.com/bingo-js/bingo/issues/527
-      'packages/*/bin/*.js',
+      'packages/create/bin/index.js',
       'packages/site/src/content',
       'packages/site/src/env.d.ts',
       'pnpm-lock.yaml',
@@ -36,6 +36,7 @@ const config: ConfigObject[] = defineConfig(
       jsdoc.configs['flat/contents-typescript-error'],
       jsdoc.configs['flat/logical-typescript-error'],
       jsdoc.configs['flat/stylistic-typescript-error'],
+      preferArrowFunctions.configs.all,
       regexp.configs['flat/recommended'],
       tseslint.configs.strictTypeChecked,
       tseslint.configs.stylisticTypeChecked,

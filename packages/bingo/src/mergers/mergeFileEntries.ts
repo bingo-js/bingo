@@ -1,10 +1,10 @@
 import type { CreatedEntry, CreatedFileEntry } from 'bingo-fs';
 
-export function mergeFileEntries(
+export const mergeFileEntries = (
   first: CreatedFileEntry | false | undefined,
   second: CreatedFileEntry | false | undefined,
   path: string[],
-): CreatedFileEntry | undefined {
+): CreatedFileEntry | undefined => {
   if (first === second || isBlankEntry(second)) {
     return typeof first === 'string' ? first : undefined;
   }
@@ -28,8 +28,6 @@ export function mergeFileEntries(
   }
 
   return firstExecutable ? [firstFile, { executable: true }] : firstFile;
-}
+};
 
-function isBlankEntry(entry: CreatedEntry | undefined) {
-  return entry === false || entry === undefined;
-}
+const isBlankEntry = (entry: CreatedEntry | undefined) => entry === false || entry === undefined;

@@ -3,15 +3,13 @@ import { describe, expect, it, test, vi } from 'vitest';
 import type { CreatedScriptWithOptions } from '../types/creations.ts';
 import { applyScriptsToSystem, scriptStatus } from './applyScriptsToSystem.ts';
 
-function createStubSystem() {
-  return {
-    display: {
-      item: vi.fn(),
-      log: vi.fn(),
-    },
-    runner: vi.fn(),
-  };
-}
+const createStubSystem = () => ({
+  display: {
+    item: vi.fn(),
+    log: vi.fn(),
+  },
+  runner: vi.fn(),
+});
 
 describe(applyScriptsToSystem, () => {
   it('returns a script suggestion once when any command in the group fails', async () => {

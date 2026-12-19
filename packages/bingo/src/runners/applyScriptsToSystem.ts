@@ -27,7 +27,7 @@ export const applyScriptsToSystem = async (
 
   const phaseKeys = Object.keys(scriptsByPhase).map(Number).toSorted();
 
-  async function runCommand(command: string, hideError?: boolean): Promise<ScriptStatus> {
+  const runCommand = async (command: string, hideError?: boolean): Promise<ScriptStatus> => {
     system.display.item('script', command, { start: Date.now() });
     const result = await system.runner(command);
     system.display.item('script', command, { end: Date.now() });
@@ -43,7 +43,7 @@ export const applyScriptsToSystem = async (
     }
 
     return failed ? scriptStatus.error : scriptStatus.success;
-  }
+  };
 
   const commandsStandaloneTask = Promise.all(
     commandsStandalone.map(async (command) => {

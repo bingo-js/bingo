@@ -27,7 +27,7 @@ export interface ResolvedRepository {
   repositoryType: GitRepositoryType;
 }
 
-export async function resolveLocalRepository<
+export const resolveLocalRepository = async <
   OptionsShape extends AnyShape = AnyShape,
   Refinements = unknown,
 >(
@@ -36,7 +36,7 @@ export async function resolveLocalRepository<
   request: RemoteRepositoryRequest,
   system: BingoSystem,
   template: Template<OptionsShape, Refinements>,
-): Promise<ResolvedRepository> {
+): Promise<ResolvedRepository> => {
   const repositoryType = await getGitRepositoryType(system.runner);
 
   if (request.offline) {
@@ -105,4 +105,4 @@ export async function resolveLocalRepository<
   );
 
   return { remote: creationError ?? creationLocator, repositoryType };
-}
+};

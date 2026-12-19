@@ -2,11 +2,11 @@ import { inspect } from 'node:util';
 
 import hashObject from 'hash-object';
 
-export function mergePropsIfUpdated<T extends object>(
+export const mergePropsIfUpdated = <T extends object>(
   existingProps: T,
   newProps: T,
   path: string[] = [],
-): Error | T | undefined {
+): Error | T | undefined => {
   if (Array.isArray(existingProps)) {
     return Array.isArray(newProps)
       ? (mergePropArraysIfUpdated(existingProps, newProps) as T)
@@ -70,24 +70,23 @@ export function mergePropsIfUpdated<T extends object>(
   }
 
   return updated ? result : undefined;
-}
+};
 
-function createHash(value: unknown) {
-  return typeof value === 'object'
+const createHash = (value: unknown) =>
+  typeof value === 'object'
     ? hashObject(value as Record<string, unknown>)
     : // eslint-disable-next-line @typescript-eslint/no-base-to-string
       String(value);
-}
 
-function createMismatchError(path: string[], existingValue: unknown, newValue: unknown) {
+const createMismatchError = (path: string[], existingValue: unknown, newValue: unknown) => {
   const location = path.length ? ` at '${path.join('.')}'` : '';
   const existing = inspect(existingValue, { breakLength: Infinity });
   const updated = inspect(newValue, { breakLength: Infinity });
 
   return new Error(`Mismatched props${location}: existing ${existing} vs. new ${updated}.`);
-}
+};
 
-function mergePropArraysIfUpdated<T extends object>(existingProps: T[], newProps: T[]) {
+const mergePropArraysIfUpdated = <T extends object>(existingProps: T[], newProps: T[]) => {
   const result = [...existingProps];
   const hashes = new Set(existingProps.map(createHash));
   let updated = false;
@@ -104,4 +103,4 @@ function mergePropArraysIfUpdated<T extends object>(existingProps: T[], newProps
   }
 
   return updated ? result : undefined;
-}
+};

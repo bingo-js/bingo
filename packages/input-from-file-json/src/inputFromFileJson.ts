@@ -13,7 +13,7 @@ export const inputFromFileJson: InputWithProps<
   InputFromFileJsonPropsShape
 > = createInput({
   props: inputFromFile.props,
-  async produce({ props, take }) {
+  produce: async ({ props, take }) => {
     const text = await take(inputFromFile, props);
 
     if (text instanceof Error) {

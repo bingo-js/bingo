@@ -11,11 +11,11 @@ export interface ReadProductionSettingsOptions {
   mode?: ProductionMode;
 }
 
-export async function readProductionSettings({
+export const readProductionSettings = async ({
   directory = '.',
   from,
   mode,
-}: ReadProductionSettingsOptions = {}): Promise<Error | ProductionSettings> {
+}: ReadProductionSettingsOptions = {}): Promise<Error | ProductionSettings> => {
   const items = await tryCatchSafe(fs.readdir(directory));
   let defaultMode: ProductionMode = mode ?? 'setup';
 
@@ -43,4 +43,4 @@ export async function readProductionSettings({
   return {
     mode: defaultMode,
   };
-}
+};

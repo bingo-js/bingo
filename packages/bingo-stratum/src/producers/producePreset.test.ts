@@ -38,13 +38,11 @@ describe(producePreset, () => {
     });
 
     const blockUsingOption = baseWithOption.createBlock({
-      produce({ options }) {
-        return {
-          files: {
-            'value.txt': options.value,
-          },
-        };
-      },
+      produce: ({ options }) => ({
+        files: {
+          'value.txt': options.value,
+        },
+      }),
     });
 
     const preset = baseWithOption.createPreset({
@@ -73,13 +71,11 @@ describe(producePreset, () => {
     });
 
     const blockWithoutOption = baseWithoutOption.createBlock({
-      produce({ offline }) {
-        return {
-          files: {
-            'offline.txt': String(offline),
-          },
-        };
-      },
+      produce: ({ offline }) => ({
+        files: {
+          'offline.txt': String(offline),
+        },
+      }),
     });
 
     const preset = baseWithoutOption.createPreset({
@@ -108,24 +104,20 @@ describe(producePreset, () => {
 
     const blockA = baseWithoutOption.createBlock({
       about: { name: 'A' },
-      produce() {
-        return {
-          files: {
-            'a.txt': 'a',
-          },
-        };
-      },
+      produce: () => ({
+        files: {
+          'a.txt': 'a',
+        },
+      }),
     });
 
     const blockB = baseWithoutOption.createBlock({
       about: { name: 'B' },
-      produce() {
-        return {
-          files: {
-            'b.txt': 'b',
-          },
-        };
-      },
+      produce: () => ({
+        files: {
+          'b.txt': 'b',
+        },
+      }),
     });
 
     const presetA = baseWithoutOption.createPreset({

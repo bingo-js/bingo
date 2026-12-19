@@ -4,10 +4,10 @@ import type { BlockWithProps } from '../types/blocks.ts';
 import type { CreatedBlockExtension } from '../types/creations.ts';
 import { createBlockExtension } from '../utils/createBlockExtension.ts';
 
-export function mergeExtensions<Options extends object | unknown[]>(
+export const mergeExtensions = <Options extends object | unknown[]>(
   first: CreatedBlockExtension<object, Options>[],
   second: CreatedBlockExtension<object, Options>[],
-): CreatedBlockExtension<object, Options>[] {
+): CreatedBlockExtension<object, Options>[] => {
   const byBlock = new Map<BlockWithProps<object, Options>, object | unknown[]>();
 
   for (const { block, props } of [...first, ...second]) {
@@ -21,24 +21,21 @@ export function mergeExtensions<Options extends object | unknown[]>(
   return Array.from(byBlock, ([block, props]) =>
     createBlockExtension(block, props, block.about?.name),
   );
-}
+};
 
-function isNotNullish(value: unknown) {
-  return value != null;
-}
+const isNotNullish = (value: unknown) => value != null;
 
-function isPlainObject(value: unknown): value is Record<string, unknown> {
-  return !!value && typeof value === 'object' && !Array.isArray(value);
-}
+const isPlainObject = (value: unknown): value is Record<string, unknown> =>
+  !!value && typeof value === 'object' && !Array.isArray(value);
 
-function mergeBlockPropArrays(firsts: unknown[], seconds: unknown[]) {
+const mergeBlockPropArrays = (firsts: unknown[], seconds: unknown[]) => {
   const firstNonNullish = firsts.filter(isNotNullish);
   const secondNonNullish = seconds.filter(isNotNullish);
 
   return mergeBlockPropArraysNonNullish(firstNonNullish, secondNonNullish);
-}
+};
 
-function mergeBlockPropArraysNonNullish(firsts: unknown[], seconds: unknown[]) {
+const mergeBlockPropArraysNonNullish = (firsts: unknown[], seconds: unknown[]) => {
   const seen = new Set<unknown>();
 
   return [...firsts, ...seconds].filter((value) => {
@@ -51,9 +48,9 @@ function mergeBlockPropArraysNonNullish(firsts: unknown[], seconds: unknown[]) {
     seen.add(identity);
     return true;
   });
-}
+};
 
-function mergeBlockProps(first: unknown, second: unknown): unknown {
+const mergeBlockProps = (first: unknown, second: unknown): unknown => {
   if (Array.isArray(first) && Array.isArray(second)) {
     return mergeBlockPropArrays(first, second);
   }
@@ -69,4 +66,4 @@ function mergeBlockProps(first: unknown, second: unknown): unknown {
   }
 
   return first ?? second;
-}
+};

@@ -11,13 +11,11 @@ const base = createBase({
 });
 
 const blockStandalone = base.createBlock({
-  produce() {
-    return {
-      files: {
-        'value.txt': 'abc',
-      },
-    };
-  },
+  produce: () => ({
+    files: {
+      'value.txt': 'abc',
+    },
+  }),
 });
 
 describe(testBlock, () => {
@@ -38,13 +36,11 @@ describe(testBlock, () => {
       props: {
         value: z.string().optional(),
       },
-      produce({ props }) {
-        return {
-          files: {
-            'value.txt': props.value ?? 'default',
-          },
-        };
-      },
+      produce: ({ props }) => ({
+        files: {
+          'value.txt': props.value ?? 'default',
+        },
+      }),
     });
 
     it("does not throw an error when props aren't provided and a block has props", () => {
@@ -70,13 +66,11 @@ describe(testBlock, () => {
 
   describe('options', () => {
     const blockUsingOptions = base.createBlock({
-      produce({ options }) {
-        return {
-          files: {
-            'value.txt': `${options.value} (${options.preset})`,
-          },
-        };
-      },
+      produce: ({ options }) => ({
+        files: {
+          'value.txt': `${options.value} (${options.preset})`,
+        },
+      }),
     });
 
     it("throws an error when options isn't provided and a block uses options", () => {

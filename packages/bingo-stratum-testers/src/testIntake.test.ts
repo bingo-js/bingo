@@ -14,9 +14,7 @@ const base = createBase({
 describe(testIntake, () => {
   it("returns undefined when the Block doesn't define an intake", () => {
     const block = base.createBlock({
-      produce() {
-        return {};
-      },
+      produce: () => ({}),
       props: {
         value: z.string().optional(),
       },
@@ -29,14 +27,10 @@ describe(testIntake, () => {
 
   it('returns the intake result when the Block defines an intake', () => {
     const block = base.createBlock({
-      intake({ files }) {
-        return {
-          value: (files['value.txt'] as IntakeFileEntry)[0],
-        };
-      },
-      produce() {
-        return {};
-      },
+      intake: ({ files }) => ({
+        value: (files['value.txt'] as IntakeFileEntry)[0],
+      }),
+      produce: () => ({}),
       props: {
         value: z.string().optional(),
       },
@@ -55,14 +49,10 @@ describe(testIntake, () => {
 
   describe('options', () => {
     const blockUsingOptions = base.createBlock({
-      intake({ options }) {
-        return {
-          extra: options.value + '!',
-        };
-      },
-      produce() {
-        return {};
-      },
+      intake: ({ options }) => ({
+        extra: options.value + '!',
+      }),
+      produce: () => ({}),
       props: {
         extra: z.string().optional(),
       },

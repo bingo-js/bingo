@@ -9,27 +9,21 @@ const template = createTemplate({
   options: {
     title: z.string(),
   },
-  produce({ options }) {
-    return {
-      files: {
-        'README.md': `# ${options.title}`,
-      },
-    };
-  },
-  setup({ options }) {
-    return {
-      files: {
-        'README-setup.md': `# ${options.title}`,
-      },
-    };
-  },
-  transition({ options }) {
-    return {
-      files: {
-        'README-transition.md': `# ${options.title}`,
-      },
-    };
-  },
+  produce: ({ options }) => ({
+    files: {
+      'README.md': `# ${options.title}`,
+    },
+  }),
+  setup: ({ options }) => ({
+    files: {
+      'README-setup.md': `# ${options.title}`,
+    },
+  }),
+  transition: ({ options }) => ({
+    files: {
+      'README-transition.md': `# ${options.title}`,
+    },
+  }),
 });
 
 describe(produceTemplate, () => {

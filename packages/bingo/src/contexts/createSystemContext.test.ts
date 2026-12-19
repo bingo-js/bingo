@@ -35,9 +35,7 @@ const inputDoubler = createInput({
   props: {
     value: z.number(),
   },
-  produce({ props }) {
-    return props.value * 2;
-  },
+  produce: ({ props }) => props.value * 2,
 });
 
 const mockDisplay = {

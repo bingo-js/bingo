@@ -42,9 +42,9 @@ export const promptForDirectory = async <OptionsShape extends AnyShape, Refineme
   return directory;
 };
 
-function createDefaultDirectory(name: string) {
+const createDefaultDirectory = (name: string) => {
   const [, scope = '', base = name] = /^@([^/]+)\/(.*)$/.exec(name) ?? [];
   const words = [scope, base.replace(/^create(?:[^a-z]+|$)/i, '')].filter(Boolean).join('-');
 
   return `my-${slugify(words, { lower: true })}`;
-}
+};
