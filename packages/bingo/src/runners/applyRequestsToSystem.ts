@@ -36,6 +36,5 @@ export const applyRequestsToSystem = async (
     }),
   );
 
-  // Similar requests, such as one per label, often share the same suggestion
   return Array.from(new Set(suggestions.filter((suggestion) => suggestion !== undefined)));
 };
