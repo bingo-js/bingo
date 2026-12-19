@@ -12,7 +12,7 @@ export const createInitialCommit = async (
   for (const command of [
     `git add -A`,
     `git commit --message feat:\\ initialized\\ repo\\ ✨ ${amend ? '--amend ' : ''}--no-gpg-sign`,
-    ...(push ? [`git push -u origin main --force`] : []),
+    ...(push ? [`git push -u origin HEAD:main --force`] : []),
   ]) {
     await runner(command);
   }

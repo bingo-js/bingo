@@ -37,7 +37,7 @@ describe(createInitialCommit, () => {
 		`);
   });
 
-  test('pushes to the remote when push is true', async () => {
+  test('pushes HEAD to main when push is true', async () => {
     const runner = vi.fn();
 
     await createInitialCommit(runner, { push: true });
@@ -51,7 +51,7 @@ describe(createInitialCommit, () => {
 			    "git commit --message feat:\\ initialized\\ repo\\ ✨ --no-gpg-sign",
 			  ],
 			  [
-			    "git push -u origin main --force",
+			    "git push -u origin HEAD:main --force",
 			  ],
 			]
 		`);
