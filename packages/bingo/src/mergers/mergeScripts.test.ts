@@ -460,9 +460,40 @@ describe(mergeScripts, () => {
       [{ commands: ['pnpm build'], onFailSuggestion: 'Build by hand.', phase: 0 }],
       [{ commands: ['pnpm build', 'pnpm run'], onFailSuggestion: 'Build by hand.', phase: 0 }],
     ],
+    [
+      [{ commands: ['pnpm build'], onFailSuggestion: 'Build by hand.', phase: 0 }],
+      [{ commands: ['pnpm build'], phase: 1 }],
+      [
+        { commands: ['pnpm build'], onFailSuggestion: 'Build by hand.', phase: 0 },
+        { commands: ['pnpm build'], phase: 1 },
+      ],
+    ],
   ])('%j and %j', (first, second, expected) => {
     const actual = mergeScripts(first, second);
 
     expect(actual).toEqual(expected);
+  });
+
+  test('does not mutate its inputs', () => {
+    const first = [
+      { commands: ['pnpm build'], phase: 0 },
+      { commands: ['pnpm lint'], phase: 0 },
+    ];
+    const second = [
+      { commands: ['pnpm build', 'pnpm run'], phase: 0 },
+      { commands: ['pnpm lint'], phase: 0 },
+    ];
+
+    mergeScripts(first, second);
+    mergeScripts(second, first);
+
+    expect(first).toEqual([
+      { commands: ['pnpm build'], phase: 0 },
+      { commands: ['pnpm lint'], phase: 0 },
+    ]);
+    expect(second).toEqual([
+      { commands: ['pnpm build', 'pnpm run'], phase: 0 },
+      { commands: ['pnpm lint'], phase: 0 },
+    ]);
   });
 });
