@@ -41,4 +41,4 @@ const escapeGlob = (directory: string) =>
   directory
     .split(path.sep)
     .join('/')
-    .replaceAll(/[*?[\]{}+@]/g, '[$&]');
+    .replaceAll(/[*?[\](){}+@]/g, '[$&]');

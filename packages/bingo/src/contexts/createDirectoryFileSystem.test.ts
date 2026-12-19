@@ -146,6 +146,16 @@ describe(createDirectoryFileSystem, () => {
       expect(await scoped.glob('*.txt')).toEqual(['file.txt']);
     });
 
+    it('globs in a directory whose name looks like a negated pattern', async () => {
+      await fs.mkdir(path.join(temp, 'cwd', 'a!(b)'));
+      await fs.mkdir(path.join(temp, 'cwd', 'axyz'));
+      await fs.writeFile(path.join(temp, 'cwd', 'a!(b)', 'file.txt'), '');
+      await fs.writeFile(path.join(temp, 'cwd', 'axyz', 'file.txt'), '');
+      const scoped = createDirectoryFileSystem(createReadingFileSystem(), 'a!(b)');
+
+      expect(await scoped.glob('*.txt')).toEqual(['file.txt']);
+    });
+
     it('globs in a directory whose name has glob characters', async () => {
       await fs.mkdir(path.join(temp, 'cwd', '[odd] (dir)'));
       await fs.writeFile(path.join(temp, 'cwd', '[odd] (dir)', 'file.txt'), '');
