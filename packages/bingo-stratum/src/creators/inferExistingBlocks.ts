@@ -59,8 +59,7 @@ export const inferExistingBlocks = <OptionsShape extends AnyShape, Refinements>(
       .filter((x) => !!x)
       .reduce(mergeCreations, {});
     const counted = countMatchedFilePaths(files, existingPresetProduction.files);
-    const unmatched = countFilePaths(existingPresetProduction.files) - counted.matched;
-    const percentage = counted.matched / (counted.created + unmatched);
+    const percentage = counted.matched / (counted.created + counted.missed);
 
     if (record) {
       if (percentage > record.percentage) {
@@ -143,16 +142,6 @@ const collectPreviousFilePaths = (
     ]);
   });
 
-const countFilePaths = (entry: CreatedEntry | undefined): number => {
-  if (isCreatedFile(entry)) {
-    return 1;
-  }
-
-  return isCreatedDirectory(entry)
-    ? Object.values(entry).reduce((total, child) => total + countFilePaths(child), 0)
-    : 0;
-};
-
 const countMatchedFilePaths = (
   created: CreatedEntry | undefined,
   produced: CreatedEntry | undefined,
@@ -175,18 +164,19 @@ const countMatchedFilePaths = (
       if (isCreatedFile(currentProduced)) {
         found.matched += 1;
       }
-
-      continue;
     } else if (isCreatedFile(currentProduced)) {
       found.missed += 1;
     }
 
-    if (isCreatedDirectory(currentCreated) && isCreatedDirectory(currentProduced)) {
+    if (isCreatedDirectory(currentProduced)) {
+      // Produced directories that don't exist on disk still need their files counted as missed.
+      const createdDirectory = isCreatedDirectory(currentCreated) ? currentCreated : {};
+
       for (const key of new Set([
-        ...Object.keys(currentCreated),
+        ...Object.keys(createdDirectory),
         ...Object.keys(currentProduced),
       ])) {
-        queue.push([currentCreated[key], currentProduced[key]]);
+        queue.push([createdDirectory[key], currentProduced[key]]);
       }
     }
   }

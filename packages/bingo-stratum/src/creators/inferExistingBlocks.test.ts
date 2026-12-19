@@ -85,6 +85,43 @@ describe('inferPreset', () => {
       expect(actual.blocks).toEqual([]);
     });
 
+    it('returns no blocks when a block outside the inferred preset is missing a whole directory', () => {
+      const blockWithDirectory = base.createBlock({
+        produce: () => ({
+          files: {
+            b: '...',
+            directory: {
+              c: '...',
+            },
+          },
+        }),
+      });
+
+      const presetA = base.createPreset({
+        about: { name: 'A' },
+        blocks: [blockA],
+      });
+
+      const context = {
+        files: {
+          a: '...',
+          b: '...',
+        },
+        options: {
+          name: '...',
+        },
+      };
+
+      const template = base.createStratumTemplate({
+        blocks: [blockWithDirectory],
+        presets: [presetA],
+      });
+
+      const actual = inferExistingBlocks(context, template);
+
+      expect(actual).toEqual({ blocks: [], preset: 'a' });
+    });
+
     it('returns no blocks when one block in the inferred preset matches', () => {
       const presetA = base.createPreset({
         about: { name: 'A' },
