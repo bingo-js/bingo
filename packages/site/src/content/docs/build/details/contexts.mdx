@@ -66,9 +66,6 @@ The `fs` object contains the properties of a [`ReadingFileSystem`](/build/packag
 - `readDirectory`: Given a directory path, returns a Promise for the names of its children
 - `readFile`: Given a file path, returns a Promise for its contents as a `string`
 
-Relative paths are resolved from the `directory` setting (`--directory` in the CLI), or the current working directory if it is not set.
-Absolute paths are used as they are.
-`glob` returns matches for relative patterns relative to that directory.
 
 For example, this input reads the contents of a file from disk as a string:
 
