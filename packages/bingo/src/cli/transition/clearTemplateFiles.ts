@@ -1,5 +1,5 @@
 import * as fs from 'node:fs/promises';
-import * as path from 'node:path';
+import path from 'node:path';
 
 export const clearTemplateFiles = async (directory: string): Promise<void> => {
   const children = await fs.readdir(directory);
