@@ -85,4 +85,41 @@ describe(mergeOctokitRequests, () => {
       },
     ]);
   });
+
+  it.each([
+    [true, true, true],
+    [true, false, undefined],
+    [false, true, undefined],
+    [true, undefined, undefined],
+    [undefined, true, undefined],
+    [false, false, undefined],
+    [undefined, undefined, undefined],
+  ])('merges silent %s and %s into %s', (firstSilent, secondSilent, expected) => {
+    const base = {
+      endpoint: 'POST /repos/{owner}/{repo}/labels',
+      parameters: { name: '...', owner, repo },
+      type: 'octokit',
+    } as const;
+
+    const actual = mergeOctokitRequests([{ ...base, silent: firstSilent }], {
+      ...base,
+      silent: secondSilent,
+    });
+
+    expect(actual).toEqual([{ ...base, ...(expected && { silent: expected }) }]);
+  });
+
+  it('is only silent after three merges when every request is silent', () => {
+    const base = {
+      endpoint: 'POST /repos/{owner}/{repo}/labels',
+      parameters: { name: '...', owner, repo },
+      type: 'octokit',
+    } as const;
+
+    const actual = [{ ...base, silent: true }, { ...base }, { ...base, silent: true }].reduce<
+      CreatedOctokitRequest[] | undefined
+    >(mergeOctokitRequests, undefined);
+
+    expect(actual).toEqual([base]);
+  });
 });

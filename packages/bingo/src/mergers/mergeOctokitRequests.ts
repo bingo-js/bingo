@@ -18,6 +18,7 @@ export const mergeOctokitRequests = (
     const merged: typeof existing = withoutUndefinedProperties({
       ...existing,
       parameters: Object.assign({}, existing.parameters, added.parameters),
+      silent: existing.silent && added.silent ? true : undefined,
     });
 
     allExisting[i] = merged;
