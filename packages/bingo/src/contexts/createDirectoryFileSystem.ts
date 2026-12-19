@@ -24,8 +24,8 @@ export const createDirectoryFileSystem = <FileSystem extends ReadingFileSystem>(
           .map(async (pattern) =>
             path.isAbsolute(pattern)
               ? await base.glob(pattern)
-              : (await base.glob(`${globPrefix}/${pattern}`)).map((match) =>
-                  path.relative(directory, match),
+              : (await base.glob(`${globPrefix}/${pattern}`)).map(
+                  (match) => path.relative(directory, match) || '.',
                 ),
           ),
       );

@@ -45,7 +45,7 @@ describe(runInput, () => {
     const readFile = vi.fn().mockResolvedValue('contents');
 
     const actual = await runInput(({ fs }) => fs.readFile('marker.txt'), {
-      directory: '../target',
+      directory: 'out',
       fs: {
         glob: vi.fn(),
         readDirectory: vi.fn(),
@@ -58,6 +58,6 @@ describe(runInput, () => {
     });
 
     expect(actual).toBe('contents');
-    expect(readFile).toHaveBeenCalledWith(path.join('../target', 'marker.txt'));
+    expect(readFile).toHaveBeenCalledWith(path.join('out', 'marker.txt'));
   });
 });

@@ -104,6 +104,21 @@ describe(createDirectoryFileSystem, () => {
       ]);
     });
 
+    it('globs every pattern', async () => {
+      const scoped = createDirectoryFileSystem(createReadingFileSystem(), '../target');
+
+      expect((await scoped.glob(['sub/*.txt', 'marker.txt'])).sort()).toEqual([
+        'marker.txt',
+        path.join('sub', 'nested.txt'),
+      ]);
+    });
+
+    it('returns . for the directory itself', async () => {
+      const scoped = createDirectoryFileSystem(createReadingFileSystem(), '../target');
+
+      expect(await scoped.glob('.')).toEqual(['.']);
+    });
+
     it('globs absolute patterns as they are', async () => {
       const scoped = createDirectoryFileSystem(createReadingFileSystem(), '../target');
       const pattern = path.join(temp, 'cwd', '*.txt');

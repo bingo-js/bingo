@@ -177,30 +177,28 @@ describe(createSystemContext, () => {
 
     it('reads files for inputs relative to the directory', async () => {
       mockWritingFileSystem.readFile.mockResolvedValueOnce('target');
-      const { take } = createSystemContext({ directory: '../target' });
+      const { take } = createSystemContext({ directory: 'out' });
 
       const actual = await take(({ fs }) => fs.readFile('marker.txt'), undefined as never);
 
       expect(actual).toBe('target');
-      expect(mockWritingFileSystem.readFile).toHaveBeenCalledWith(
-        path.join('../target', 'marker.txt'),
-      );
+      expect(mockWritingFileSystem.readFile).toHaveBeenCalledWith(path.join('out', 'marker.txt'));
     });
 
     it('reads files only once relative to the directory when a context is made from another', async () => {
       mockWritingFileSystem.readFile.mockClear();
-      const first = createSystemContext({ directory: '../target' });
+      const first = createSystemContext({ directory: 'out' });
       const { take } = createSystemContext({ ...first });
 
       await take(({ fs }) => fs.readFile('marker.txt'), undefined as never);
 
       expect(mockWritingFileSystem.readFile).toHaveBeenCalledExactlyOnceWith(
-        path.join('../target', 'marker.txt'),
+        path.join('out', 'marker.txt'),
       );
     });
 
     it('does not change the file system of the context', () => {
-      const { fs } = createSystemContext({ directory: '../target' });
+      const { fs } = createSystemContext({ directory: 'out' });
 
       expect(fs).toBe(mockWritingFileSystem);
     });
