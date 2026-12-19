@@ -46,7 +46,7 @@ await runCration(
     requests: [
       {
         id: 'default-branch',
-        async send({ octokit }) {
+        send: async ({ octokit }) => {
           await octokit.rest.repos.update({
             default_branch: 'main',
             owner: options.owner,

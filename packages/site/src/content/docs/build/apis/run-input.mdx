@@ -18,7 +18,7 @@ For example, this Input production reads data from an existing `data.json` file 
 import { createInput, runInput } from 'bingo';
 
 const inputDataJson = createInput({
-  async produce({ fs }) {
+  produce: async ({ fs }) => {
     return await JSON.parse(await fs.readFile('data.json'));
   },
 });
@@ -41,7 +41,7 @@ const inputJsonFile = createInput({
   props: {
     path: z.string(),
   },
-  async produce({ props, fs }) {
+  produce: async ({ props, fs }) => {
     return await JSON.parse(await fs.readFile(props.path));
   },
 });
@@ -64,7 +64,7 @@ import { createInput, runInput } from 'bingo';
 import { z } from 'zod';
 
 export const inputCatFact = createInput({
-  async produce({ fetchers, offline }) {
+  produce: async ({ fetchers, offline }) => {
     if (offline) {
       return undefined;
     }

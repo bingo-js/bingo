@@ -117,7 +117,7 @@ export const blockWallabyConfig = base.createBlock({
   about: {
     name: 'Wallaby Config',
   },
-  produce() {
+  produce: () => {
     return {
       files: {
         'wallaby.js': `module.exports = function () {
@@ -160,7 +160,7 @@ export const blockLintAreTheTypesWrong = base.createBlock({
   about: {
     name: 'Lint Are The Types Wrong',
   },
-  produce() {
+  produce: () => {
     return {
       extensions: [
         blockPackageJson({

@@ -31,7 +31,7 @@ export default createTemplate({
   options: {
     title: z.string(),
   },
-  produce({ options }) {
+  produce: ({ options }) => {
     return {
       files: {
         'README.md': `# ${options.title}`,

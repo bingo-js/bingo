@@ -30,7 +30,7 @@ import { createTemplate, produceTemplate } from 'bingo';
 import { z } from 'zod';
 
 const template = createTemplate({
-  produce() {
+  produce: () => {
     return {
       files: {
         'README.md': `# Hello, World!`,
@@ -67,7 +67,7 @@ const template = createTemplate({
   options: {
     title: z.string(),
   },
-  produce({ options }) {
+  produce: ({ options }) => {
     return {
       files: {
         'README.md': `# ${options.title}`,
@@ -97,14 +97,14 @@ import { createTemplate, produceTemplate } from "bingo";
 import { z } from "zod";
 
 const template = createTemplate({
-	setup() {
+	setup: () => {
 		return {
 			files: {
 				"index.js": "console.log('Hello, world!');"
 			}
 		}
 	}
-	produce({ options }) {
+	produce: ({ options }) => {
 		return {
 			files: {
 				"README.md": `# My App`,
@@ -137,7 +137,7 @@ import { createTemplate, produceTemplate } from 'bingo';
 import { z } from 'zod';
 
 const template = createTemplate({
-  produce({ offline }) {
+  produce: ({ offline }) => {
     return {
       scripts: [offline ? 'pnpm install --offline' : 'pnpm install'],
     };

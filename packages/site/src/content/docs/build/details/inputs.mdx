@@ -21,7 +21,7 @@ export const inputFromFile = createInput({
   props: {
     path: z.string(),
   },
-  async produce({ props, fs }) {
+  produce: async ({ props, fs }) => {
     return await fs.readFile(props.path);
   },
 });
