@@ -47,7 +47,7 @@ describe(listIgnoredFiles, () => {
     await listIgnoredFiles(runner);
 
     expect(runner).toHaveBeenCalledWith(
-      'git ls-files --others --ignored --exclude-standard -z -- . :(exclude,glob)**/node_modules/** :(exclude,glob)**/.DS_Store',
+      'git ls-files --others --ignored --exclude-standard -z -- . :(exclude,glob)**/node_modules :(exclude,glob)**/node_modules/** :(exclude,glob)**/.DS_Store',
     );
   });
 
@@ -70,6 +70,8 @@ describe(listIgnoredFiles, () => {
         await fs.mkdir(path.dirname(path.join(directory, file)), { recursive: true });
         await fs.writeFile(path.join(directory, file), content);
       }
+      await fs.mkdir(path.join(directory, 'packages/b'));
+      await fs.symlink('../a', path.join(directory, 'packages/b/node_modules'));
       execSync('git init -q', { cwd: directory });
 
       const runner = createSystemRunner(directory);

@@ -3,6 +3,7 @@ import type { SystemRunner } from 'bingo-systems';
 const command = [
   'git ls-files --others --ignored --exclude-standard -z --',
   '.',
+  ':(exclude,glob)**/node_modules',
   ':(exclude,glob)**/node_modules/**',
   ':(exclude,glob)**/.DS_Store',
 ].join(' ');
