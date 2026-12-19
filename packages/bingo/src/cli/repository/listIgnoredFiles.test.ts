@@ -73,12 +73,12 @@ describe(listIgnoredFiles, () => {
         '.DS_Store': '',
         '.env': '',
         '.gitignore': '.env\nnode_modules\n.DS_Store\ncoverage\n*.log\n',
+        'café.log': '',
         'coverage/c.json': '',
         'my file.log': '',
         'node_modules/x/index.js': '',
         'packages/a/.DS_Store': '',
         'packages/a/node_modules/z.js': '',
-        'say "hi".log': '',
       };
       for (const [file, content] of Object.entries(files)) {
         await fs.mkdir(path.dirname(path.join(directory, file)), { recursive: true });
@@ -92,9 +92,9 @@ describe(listIgnoredFiles, () => {
 
       expect((await listIgnoredFiles(runner))?.toSorted()).toEqual([
         '.env',
+        'café.log',
         'coverage/c.json',
         'my file.log',
-        'say "hi".log',
       ]);
     } finally {
       await fs.rm(directory, { force: true, recursive: true });
