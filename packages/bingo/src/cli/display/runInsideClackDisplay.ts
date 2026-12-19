@@ -44,7 +44,7 @@ export const runInsideClackDisplay = async (
     results.error &&
     !display.reported.has(results.error)
   ) {
-    prompts.log.error(formatError(results.error, display));
+    prompts.log.error(formatError(results.error, { from: display.from }));
   }
 
   logOutro(results.outro ?? styleText('yellow', `Operation cancelled. ${cliMessages.exiting}`), {

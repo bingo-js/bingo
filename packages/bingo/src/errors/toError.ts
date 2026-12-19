@@ -9,7 +9,14 @@ export const toError = (value: unknown): Error => {
     return value;
   }
 
-  return isError(value)
-    ? new Error(value.message, { cause: value })
-    : new Error(`Non-error thrown: ${describeNonError(value)}`);
+  if (isError(value)) {
+    return new Error(value.message, { cause: value });
+  }
+
+  const error = new Error(`Non-error thrown: ${describeNonError(value)}`);
+
+  // The stack would be for this function, rather than where the value was thrown.
+  delete error.stack;
+
+  return error;
 };

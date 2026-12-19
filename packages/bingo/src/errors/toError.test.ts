@@ -26,6 +26,9 @@ describe(toError, () => {
     [{ token: 'abc' }, '(object without a message)'],
     [['abc'], '(array without a message)'],
   ])('creates an Error when given %o', (value, expected) => {
-    expect(toError(value)).toEqual(new Error(`Non-error thrown: ${expected}`));
+    const actual = toError(value);
+
+    expect(actual).toEqual(new Error(`Non-error thrown: ${expected}`));
+    expect(actual.stack).toBeUndefined();
   });
 });

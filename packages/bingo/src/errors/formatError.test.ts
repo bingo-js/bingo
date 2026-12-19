@@ -50,7 +50,7 @@ describe(formatError, () => {
     expect(formatError(error)).toBe('Error: Oh no!\n    at a (file:///%E0%A4%A.js:1:2)');
   });
 
-  it('only shows the cause when its message is the same as its parent', () => {
+  it('skips an error that only repeats the message of its cause', () => {
     const error = createError('Oh no!', [], { cause: new TypeError('Oh no!') });
 
     expect(formatError(error)).toMatch(/^TypeError: Oh no!/);
@@ -114,7 +114,7 @@ describe(formatError, () => {
 
     const actual = formatError(create(4));
 
-    expect(actual.split('\n').length).toBeLessThan(50);
+    expect(actual.match(/(?:AggregateError|Error): /g)).toHaveLength(10);
     expect(actual).toContain('more not shown)');
   });
 
@@ -148,7 +148,7 @@ describe(formatError, () => {
     );
   });
 
-  it.each(['bingo', '*', 'other,bingo', 'bingo:*'])(
+  it.each(['bingo', '*', 'other,bingo', 'bingo*', 'bingo:*'])(
     'includes all stack frames when DEBUG is %s',
     (value) => {
       vi.stubEnv('DEBUG', value);

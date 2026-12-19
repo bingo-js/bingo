@@ -16,7 +16,7 @@ export const runSpinnerTask = async <T>(
 
   if (result instanceof Error) {
     display.spinner.cancel(`Error ${start[0].toLowerCase()}${start.slice(1)}:`);
-    prompts.log.error(formatError(result, display));
+    prompts.log.error(formatError(result, { from: display.from }));
     display.reported.add(result);
   } else {
     display.spinner.stop(stop);

@@ -45,7 +45,7 @@ export const formatError = (
   { from, stream = process.stdout }: FormatErrorSettings = {},
 ): string => {
   const context: FormatContext = {
-    debug: /(?:^|[\s,])(?:\*|bingo)(?:$|[\s,:])/.test(process.env.DEBUG ?? ''),
+    debug: /(?:^|[\s,])(?:\*|bingo)(?:$|[\s,:*])/.test(process.env.DEBUG ?? ''),
     from,
     hiddenFrames: 0,
     remainingErrors: maxErrors,

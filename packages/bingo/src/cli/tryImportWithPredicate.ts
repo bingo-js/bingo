@@ -8,9 +8,7 @@ export const tryImportWithPredicate = async <T>(
 ): Promise<Error | T> => {
   const templateModule = await tryCatchError(importer(moduleName));
   if (templateModule instanceof Error) {
-    return new Error(`Could not import ${moduleName}: ${templateModule.message}`, {
-      cause: templateModule,
-    });
+    return templateModule;
   }
 
   if (!('default' in templateModule)) {
