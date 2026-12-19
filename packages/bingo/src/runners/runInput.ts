@@ -1,5 +1,6 @@
 import type { BingoSystem } from 'bingo-systems';
 
+import { createDirectoryFileSystem } from '../contexts/createDirectoryFileSystem.ts';
 import { createSystemContext } from '../contexts/createSystemContext.ts';
 import type {
   Input,
@@ -55,5 +56,6 @@ export function runInput(
   return input({
     props: settings.props,
     ...system,
+    fs: createDirectoryFileSystem(system.fs, system.directory),
   });
 }

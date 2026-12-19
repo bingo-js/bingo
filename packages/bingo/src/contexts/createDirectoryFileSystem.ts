@@ -4,9 +4,9 @@ import type { ReadingFileSystem } from 'bingo-systems';
 
 export const createDirectoryFileSystem = <FileSystem extends ReadingFileSystem>(
   base: FileSystem,
-  directory: string,
+  directory: string | undefined,
 ): FileSystem => {
-  if (path.normalize(directory) === '.') {
+  if (directory === undefined || path.normalize(directory) === '.') {
     return base;
   }
 
@@ -41,4 +41,4 @@ const escapeGlob = (directory: string) =>
   directory
     .split(path.sep)
     .join('/')
-    .replaceAll(/[*?[\]{}!+@]/g, '[$&]');
+    .replaceAll(/[*?[\]{}+@]/g, '[$&]');

@@ -44,6 +44,12 @@ describe(createDirectoryFileSystem, () => {
     expect(base.readDirectory).toHaveBeenCalledWith(path.dirname(absolute));
   });
 
+  it('treats an undefined directory as the current one', () => {
+    const base = createReadingFileSystem();
+
+    expect(createDirectoryFileSystem(base, undefined)).toBe(base);
+  });
+
   describe('with real files', () => {
     let temp: string;
     const originalCwd = process.cwd();
@@ -96,6 +102,33 @@ describe(createDirectoryFileSystem, () => {
       expect(await scoped.glob(['sub/*.txt', 'nothing.txt'])).toEqual([
         path.join('sub', 'nested.txt'),
       ]);
+    });
+
+    it('globs absolute patterns as they are', async () => {
+      const scoped = createDirectoryFileSystem(createReadingFileSystem(), '../target');
+      const pattern = path.join(temp, 'cwd', '*.txt');
+
+      expect((await scoped.glob(pattern)).sort()).toEqual([
+        path.join(temp, 'cwd', 'marker.txt'),
+        path.join(temp, 'cwd', 'other.txt'),
+      ]);
+    });
+
+    it('does not repeat paths matched by more than one pattern', async () => {
+      const scoped = createDirectoryFileSystem(createReadingFileSystem(), '../target');
+
+      expect((await scoped.glob(['**/*.txt', 'sub/*.txt'])).sort()).toEqual([
+        'marker.txt',
+        path.join('sub', 'nested.txt'),
+      ]);
+    });
+
+    it('globs in a directory whose name has an exclamation mark', async () => {
+      await fs.mkdir(path.join(temp, 'cwd', 'a!b'));
+      await fs.writeFile(path.join(temp, 'cwd', 'a!b', 'file.txt'), '');
+      const scoped = createDirectoryFileSystem(createReadingFileSystem(), 'a!b');
+
+      expect(await scoped.glob('*.txt')).toEqual(['file.txt']);
     });
 
     it('globs in a directory whose name has glob characters', async () => {
