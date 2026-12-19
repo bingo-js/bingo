@@ -406,6 +406,53 @@ describe(runModeTransition, () => {
     });
   });
 
+  it('returns an error without running later steps when clearing the existing repository fails', async () => {
+    mockCheckUncommittedChanges.mockResolvedValueOnce('clean');
+    mockGetForkedRepositoryLocator.mockResolvedValueOnce({
+      owner: '',
+      repository: '',
+    });
+    mockClearTemplateFiles.mockRejectedValueOnce(new Error('Oh no!'));
+
+    const actual = await runModeTransition({
+      argv,
+      configFile: undefined,
+      display,
+      from,
+      rerunCommand,
+      template: templateWithRepository,
+    });
+
+    expect(actual).toEqual({ status: cliStatuses.error });
+    expect(mockClearLocalGitTags).not.toHaveBeenCalled();
+    expect(mockPrepareOptions).not.toHaveBeenCalled();
+    expect(mockRunTemplate).not.toHaveBeenCalled();
+    expect(mockCreateInitialCommit).not.toHaveBeenCalled();
+    expect(mockLog.error).toHaveBeenCalledTimes(1);
+  });
+
+  it('returns an error without running later steps when clearing local git tags fails', async () => {
+    mockCheckUncommittedChanges.mockResolvedValueOnce('clean');
+    mockGetForkedRepositoryLocator.mockResolvedValueOnce({
+      owner: '',
+      repository: '',
+    });
+    mockClearLocalGitTags.mockRejectedValueOnce(new Error('Oh no!'));
+
+    const actual = await runModeTransition({
+      argv,
+      configFile: undefined,
+      display,
+      from,
+      rerunCommand,
+      template: templateWithRepository,
+    });
+
+    expect(actual).toEqual({ status: cliStatuses.error });
+    expect(mockRunTemplate).not.toHaveBeenCalled();
+    expect(mockCreateInitialCommit).not.toHaveBeenCalled();
+  });
+
   it('clears the existing repository online when a forked repository locator is available and offline is falsy', async () => {
     mockCheckUncommittedChanges.mockResolvedValueOnce('clean');
     mockPromptForOptionSchemas.mockResolvedValueOnce({

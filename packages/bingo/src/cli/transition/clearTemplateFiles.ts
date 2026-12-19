@@ -1,4 +1,5 @@
 import * as fs from 'node:fs/promises';
+import * as path from 'node:path';
 
 export const clearTemplateFiles = async (directory: string): Promise<void> => {
   const children = await fs.readdir(directory);
@@ -7,7 +8,7 @@ export const clearTemplateFiles = async (directory: string): Promise<void> => {
     children
       .filter((child) => child !== '.git')
       .map(async (child) => {
-        await fs.rm(child, { recursive: true });
+        await fs.rm(path.join(directory, child), { recursive: true });
       }),
   );
 };

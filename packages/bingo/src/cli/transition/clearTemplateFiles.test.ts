@@ -1,4 +1,6 @@
-import { describe, expect, it, vi } from 'vitest';
+import * as path from 'node:path';
+
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { clearTemplateFiles } from './clearTemplateFiles.ts';
 
@@ -25,15 +27,23 @@ vi.mock('./isForkOfTemplate', () => ({
 const directory = 'path/to';
 
 describe(clearTemplateFiles, () => {
+  beforeEach(() => {
+    mockRm.mockReset();
+  });
+
   it('deletes non-.git children', async () => {
     mockIsForkOfTemplate.mockResolvedValueOnce(true);
     mockReaddir.mockResolvedValueOnce(['.git', '.github', 'src', 'package.json']);
 
     await clearTemplateFiles(directory);
 
-    expect(mockRm).not.toHaveBeenCalledWith('.git', expect.any(Object));
-    expect(mockRm).toHaveBeenCalledWith('.github', { recursive: true });
-    expect(mockRm).toHaveBeenCalledWith('src', { recursive: true });
-    expect(mockRm).toHaveBeenCalledWith('package.json', { recursive: true });
+    expect(mockReaddir).toHaveBeenCalledWith(directory);
+    expect(mockRm).toHaveBeenCalledTimes(3);
+    expect(mockRm).not.toHaveBeenCalledWith(path.join(directory, '.git'), expect.any(Object));
+    expect(mockRm).toHaveBeenCalledWith(path.join(directory, '.github'), { recursive: true });
+    expect(mockRm).toHaveBeenCalledWith(path.join(directory, 'src'), { recursive: true });
+    expect(mockRm).toHaveBeenCalledWith(path.join(directory, 'package.json'), {
+      recursive: true,
+    });
   });
 });
