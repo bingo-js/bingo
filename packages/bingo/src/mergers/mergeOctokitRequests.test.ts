@@ -85,4 +85,23 @@ describe(mergeOctokitRequests, () => {
       },
     ]);
   });
+
+  it.each([
+    ['only the first request has one', 'First', undefined, 'First'],
+    ['only the second request has one', undefined, 'Second', 'Second'],
+    ['both requests have one', 'First', 'Second', 'Second'],
+  ])('keeps the latest onFailSuggestion when %s', (_, first, second, expected) => {
+    const request: CreatedOctokitRequest = {
+      endpoint: 'POST /repos/{owner}/{repo}/labels',
+      parameters: { name: '...', owner, repo },
+      type: 'octokit',
+    };
+
+    const actual = mergeOctokitRequests(
+      [{ ...request, ...(first && { onFailSuggestion: first }) }],
+      { ...request, ...(second && { onFailSuggestion: second }) },
+    );
+
+    expect(actual).toEqual([{ ...request, onFailSuggestion: expected }]);
+  });
 });

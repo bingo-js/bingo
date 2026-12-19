@@ -61,6 +61,8 @@ _ Otherwise, requests are merged based on their `type`:
 _ `fetch` requests have `init` merged with `Object.assign()` if they contain the same `url`
 _ `octokit` requests have `parameters` merged with `Object.assign()` if they contain the same `endpoint`
 
+If merged requests have different `onFailSuggestion` values, the last one is used.
+
 For example, the following two `requests` Creations would not be merged, because they have different endpoints:
 
 ```ts

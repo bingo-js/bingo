@@ -20,10 +20,41 @@ All request objects may contain the following properties:
 
 - `id` _(optional)_: Unique ID for logging and to differentiate between requests to the same endpoint
   - See [Merging > `requests`](/build/details/merging#requests) for how requests are merged
+- [`onFailSuggestion`](#onfailsuggestion) _(optional)_: A suggestion to include if the request fails, instead of logging the error
 - `silent` _(optional)_: Whether to skip logging errors if the request fails
 - `type` _(required)_: Which type of request this is, as either:
   - `"fetch"`: A [`CreatedFetchRequest`](#createdfetchrequest)
   - `"octokit"`: A [`CreatedOctokitRequest`](#createdoctokitrequest)
+
+### `onFailSuggestion`
+
+Requests may include an `onFailSuggestion` to show a next step when the request fails.
+The suggestion is added to the creation's [`suggestions`](/build/concepts/creations#suggestions), and the request's error is not logged.
+
+For example, this request suggests creating a ruleset by hand if GitHub rejects it, such as for a private repository on a free plan:
+
+```ts
+import { CreatedOctokitRequest } from 'bingo-requests';
+
+export const request: CreatedOctokitRequest = {
+  endpoint: 'POST /repos/{owner}/{repo}/rulesets',
+  onFailSuggestion: 'Upgrade your GitHub plan or add a main branch ruleset by hand.',
+  parameters: {
+    enforcement: 'active',
+    name: 'Branch protection for main',
+    owner: 'michaelfaith',
+    repo: 'mfaith-create',
+  },
+  type: 'octokit',
+};
+```
+
+If multiple failed requests have the same `onFailSuggestion`, it will only be shown once.
+
+:::note
+Requests with type `"fetch"` only fail if `fetch()` itself rejects, such as from a network error.
+Responses with an error status such as `404` are not considered failures.
+:::
 
 ### `CreatedFetchRequest`
 

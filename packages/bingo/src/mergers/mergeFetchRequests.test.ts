@@ -71,4 +71,22 @@ describe(mergeFetchRequests, () => {
       },
     ]);
   });
+
+  it.each([
+    ['only the first request has one', 'First', undefined, 'First'],
+    ['only the second request has one', undefined, 'Second', 'Second'],
+    ['both requests have one', 'First', 'Second', 'Second'],
+  ])('keeps the latest onFailSuggestion when %s', (_, first, second, expected) => {
+    const request: CreatedFetchRequest = {
+      type: 'fetch',
+      url: 'https://create.bingo',
+    };
+
+    const actual = mergeFetchRequests([{ ...request, ...(first && { onFailSuggestion: first }) }], {
+      ...request,
+      ...(second && { onFailSuggestion: second }),
+    });
+
+    expect(actual).toEqual([{ ...request, onFailSuggestion: expected }]);
+  });
 });

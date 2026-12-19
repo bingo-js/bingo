@@ -17,6 +17,7 @@ export const mergeOctokitRequests = (
 
     const merged: typeof existing = withoutUndefinedProperties({
       ...existing,
+      onFailSuggestion: added.onFailSuggestion ?? existing.onFailSuggestion,
       parameters: Object.assign({}, existing.parameters, added.parameters),
     });
 

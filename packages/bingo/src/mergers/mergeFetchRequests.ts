@@ -17,6 +17,7 @@ export const mergeFetchRequests = (
 
     const merged: typeof existing = withoutUndefinedProperties({
       ...existing,
+      onFailSuggestion: added.onFailSuggestion ?? existing.onFailSuggestion,
       init: added.init || existing.init ? Object.assign({}, existing.init, added.init) : undefined,
     });
 
