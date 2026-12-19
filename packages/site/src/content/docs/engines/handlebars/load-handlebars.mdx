@@ -23,7 +23,7 @@ export default createTemplate({
     owner: z.string(),
     repository: z.string(),
   },
-  async produce({ options }) {
+  produce: async ({ options }) => {
     const handlebars = await loadHandlebars(path.join(import.meta.dirname, '../template'), options);
 
     return {
@@ -55,7 +55,7 @@ export default createTemplate({
     owner: z.string(),
     repository: z.string(),
   },
-  async produce({ options }) {
+  produce: async ({ options }) => {
     const handlebars = await loadHandlebars(path.join(import.meta.dirname, '../template'), options);
 
     return {

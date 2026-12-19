@@ -29,7 +29,7 @@ import { createTemplate, runTemplate } from 'bingo';
 import { z } from 'zod';
 
 const template = createTemplate({
-  produce({ options }) {
+  produce: ({ options }) => {
     return {
       files: {
         'README.md': `# Hello, World!`,
@@ -60,7 +60,7 @@ For example, this produces a template in a child `scratch` directory:
 import { createTemplate, runTemplate } from 'bingo';
 
 const template = createTemplate({
-  produce({ options }) {
+  produce: ({ options }) => {
     return {
       files: {
         'README.md': `# My App`,
@@ -91,14 +91,14 @@ For example, this template creates a starter `index.js` file on setup:
 import { createTemplate, runTemplate } from "bingo";
 
 const template = createTemplate({
-	setup() {
+	setup: () => {
 		return {
 			files: {
 				"index.js": "console.log('Hello, world!');"
 			}
 		}
 	}
-	produce({ options }) {
+	produce: ({ options }) => {
 		return {
 			files: {
 				"README.md": `# My App`,
@@ -135,7 +135,7 @@ const template = createTemplate({
   options: {
     title: z.string(),
   },
-  produce({ options }) {
+  produce: ({ options }) => {
     return {
       files: {
         'README.md': `# ${options.title}`,
@@ -165,14 +165,14 @@ import { createTemplate, runTemplate } from "bingo";
 import { z } from "zod";
 
 const template = createTemplate({
-	setup() {
+	setup: () => {
 		return {
 			files: {
 				"index.js": "console.log('Hello, world!');"
 			}
 		}
 	}
-	produce({ options }) {
+	produce: ({ options }) => {
 		return {
 			files: {
 				"README.md": `# My App`,
@@ -205,7 +205,7 @@ import { createTemplate, runTemplate } from 'bingo';
 import { z } from 'zod';
 
 const template = createTemplate({
-  produce({ offline }) {
+  produce: ({ offline }) => {
     return {
       scripts: [offline ? 'pnpm install --offline' : 'pnpm install'],
     };

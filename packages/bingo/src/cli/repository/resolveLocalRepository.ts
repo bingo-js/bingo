@@ -8,11 +8,12 @@ import { getGitRepositoryType, type GitRepositoryType } from '../getGitRepositor
 import { createRemoteRepository } from '../remotes/createRemoteRepository.ts';
 import { resolveRemoteRepositoryFromOrigin } from '../remotes/resolveRemoteRepositoryFromOrigin.ts';
 import { resolveRemoteRepositoryToCreate } from '../remotes/resolveRemoteRepositoryToCreate.ts';
-import type { PartialRepositoryLocator } from '../remotes/types.ts';
+import type { PartialRepositoryLocator, RepositoryVisibility } from '../remotes/types.ts';
 
 export interface RemoteRepositoryRequest {
   offline?: boolean | undefined;
   remote?: boolean | undefined;
+  repoVisibility?: RepositoryVisibility | undefined;
 }
 
 export interface ResolvedRemoteMessage {
@@ -26,7 +27,7 @@ export interface ResolvedRepository {
   repositoryType: GitRepositoryType;
 }
 
-export async function resolveLocalRepository<
+export const resolveLocalRepository = async <
   OptionsShape extends AnyShape = AnyShape,
   Refinements = unknown,
 >(
@@ -35,7 +36,7 @@ export async function resolveLocalRepository<
   request: RemoteRepositoryRequest,
   system: BingoSystem,
   template: Template<OptionsShape, Refinements>,
-): Promise<ResolvedRepository> {
+): Promise<ResolvedRepository> => {
   const repositoryType = await getGitRepositoryType(system.runner);
 
   if (request.offline) {
@@ -95,7 +96,13 @@ export async function resolveLocalRepository<
     return { remote: creationLocator, repositoryType };
   }
 
-  const creationError = await createRemoteRepository(display, creationLocator, system, template);
+  const creationError = await createRemoteRepository(
+    display,
+    creationLocator,
+    system,
+    template,
+    request.repoVisibility ?? 'public',
+  );
 
   return { remote: creationError ?? creationLocator, repositoryType };
-}
+};

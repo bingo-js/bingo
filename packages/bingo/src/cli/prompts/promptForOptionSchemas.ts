@@ -28,10 +28,10 @@ export interface PromptForOptionsSettings<OptionsShape extends AnyShape> {
   system: SystemContext;
 }
 
-export async function promptForOptionSchemas<OptionsShape extends AnyShape, Refinements>(
+export const promptForOptionSchemas = async <OptionsShape extends AnyShape, Refinements>(
   template: Template<OptionsShape, Refinements>,
   { existing, system }: PromptForOptionsSettings<OptionsShape>,
-): Promise<PromptedOptions<InferredObject<OptionsShape>>> {
+): Promise<PromptedOptions<InferredObject<OptionsShape>>> => {
   type Options = InferredObject<OptionsShape>;
 
   const { directory } = system;
@@ -68,8 +68,6 @@ export async function promptForOptionSchemas<OptionsShape extends AnyShape, Refi
     } as Options,
     prompted,
   };
-}
+};
 
-function isOptionalSchema(schema: z.ZodType) {
-  return schema.safeParse(undefined).success;
-}
+const isOptionalSchema = (schema: z.ZodType) => schema.safeParse(undefined).success;

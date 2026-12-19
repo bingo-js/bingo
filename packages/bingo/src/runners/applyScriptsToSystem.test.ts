@@ -1,18 +1,38 @@
 import { describe, expect, it, test, vi } from 'vitest';
 
-import { applyScriptsToSystem } from './applyScriptsToSystem.ts';
+import type { CreatedScriptWithOptions } from '../types/creations.ts';
+import { applyScriptsToSystem, scriptStatus } from './applyScriptsToSystem.ts';
 
-function createStubSystem() {
-  return {
-    display: {
-      item: vi.fn(),
-      log: vi.fn(),
-    },
-    runner: vi.fn(),
-  };
-}
+const createStubSystem = () => ({
+  display: {
+    item: vi.fn(),
+    log: vi.fn(),
+  },
+  runner: vi.fn(),
+});
 
 describe(applyScriptsToSystem, () => {
+  it('returns a script suggestion once when any command in the group fails', async () => {
+    const system = createStubSystem();
+    system.runner.mockReturnValueOnce(new Error('Oh no!')).mockReturnValueOnce(undefined);
+    const script = {
+      commands: ['first', 'second'],
+      onFailSuggestion: 'Run the setup command again.',
+    } satisfies CreatedScriptWithOptions;
+
+    await expect(applyScriptsToSystem([script], system)).resolves.toEqual([
+      { status: scriptStatus.error, suggestion: 'Run the setup command again.' },
+    ]);
+
+    expect(system.runner.mock.calls).toEqual([['first'], ['second']]);
+    expect(system.display.item.mock.calls).toEqual([
+      ['script', 'first', { start: expect.any(Number) }],
+      ['script', 'first', { end: expect.any(Number) }],
+      ['script', 'second', { start: expect.any(Number) }],
+      ['script', 'second', { end: expect.any(Number) }],
+    ]);
+  });
+
   it('displays the error when a standalone command results in an error', async () => {
     const command = 'abc';
     const error = new Error('Oh no!');
@@ -20,7 +40,9 @@ describe(applyScriptsToSystem, () => {
     const system = createStubSystem();
     system.runner.mockReturnValueOnce(error);
 
-    await applyScriptsToSystem([command], system);
+    await expect(applyScriptsToSystem([command], system)).resolves.toEqual([
+      { status: scriptStatus.error },
+    ]);
 
     expect(system.display.item.mock.calls).toEqual([
       ['script', command, { start: expect.any(Number) }],
@@ -33,14 +55,16 @@ describe(applyScriptsToSystem, () => {
     const command = 'abc';
     const error = Object.assign(new Error('Oh no!'), {
       shortMessage: 'Command failed with exit code 1: abc',
-      stderr: '\u001b[31moh\u001b[39m',
-      stdout: '\u001b[32mno\u001b[39m',
+      stderr: '\u{1B}[31moh\u{1B}[39m',
+      stdout: '\u{1B}[32mno\u{1B}[39m',
     });
 
     const system = createStubSystem();
     system.runner.mockReturnValueOnce(error);
 
-    await applyScriptsToSystem([command], system);
+    await expect(applyScriptsToSystem([command], system)).resolves.toEqual([
+      { status: scriptStatus.error },
+    ]);
 
     expect(system.display.item.mock.calls).toEqual([
       ['script', command, { start: expect.any(Number) }],
@@ -50,7 +74,7 @@ describe(applyScriptsToSystem, () => {
         command,
         {
           error:
-            'Command failed with exit code 1: abc\n\n\u001b[31moh\u001b[39m\n\n\u001b[32mno\u001b[39m',
+            'Command failed with exit code 1: abc\n\n\u{1B}[31moh\u{1B}[39m\n\n\u{1B}[32mno\u{1B}[39m',
         },
       ],
     ]);
@@ -63,7 +87,9 @@ describe(applyScriptsToSystem, () => {
     const system = createStubSystem();
     system.runner.mockReturnValueOnce(error);
 
-    await applyScriptsToSystem([{ commands: [command], phase: 0 }], system);
+    await expect(
+      applyScriptsToSystem([{ commands: [command], phase: 0 }], system),
+    ).resolves.toEqual([{ status: scriptStatus.error }]);
 
     expect(system.display.item.mock.calls).toEqual([
       ['script', command, { start: expect.any(Number) }],
@@ -79,7 +105,9 @@ describe(applyScriptsToSystem, () => {
     const system = createStubSystem();
     system.runner.mockReturnValueOnce(error);
 
-    await applyScriptsToSystem([{ commands: [command], phase: 0, silent: true }], system);
+    await expect(
+      applyScriptsToSystem([{ commands: [command], phase: 0, silent: true }], system),
+    ).resolves.toEqual([{ status: scriptStatus.error }]);
 
     expect(system.display.item.mock.calls).toEqual([
       ['script', command, { start: expect.any(Number) }],
@@ -94,7 +122,10 @@ describe(applyScriptsToSystem, () => {
     ];
     const system = createStubSystem();
 
-    await applyScriptsToSystem(scripts, system);
+    await expect(applyScriptsToSystem(scripts, system)).resolves.toEqual([
+      { status: scriptStatus.success },
+      { status: scriptStatus.success },
+    ]);
 
     expect(system.runner.mock.calls).toEqual([['a'], ['b'], ['c'], ['d']]);
   });
@@ -106,7 +137,10 @@ describe(applyScriptsToSystem, () => {
     ];
     const system = createStubSystem();
 
-    await applyScriptsToSystem(scripts, system);
+    await expect(applyScriptsToSystem(scripts, system)).resolves.toEqual([
+      { status: scriptStatus.success },
+      { status: scriptStatus.success },
+    ]);
 
     expect(system.runner.mock.calls).toEqual([['a'], ['c'], ['b'], ['d']]);
   });
@@ -115,7 +149,11 @@ describe(applyScriptsToSystem, () => {
     const scripts = ['a', { commands: ['b', 'd'], phase: 0 }, 'd'];
     const system = createStubSystem();
 
-    await applyScriptsToSystem(scripts, system);
+    await expect(applyScriptsToSystem(scripts, system)).resolves.toEqual([
+      { status: scriptStatus.success },
+      { status: scriptStatus.success },
+      { status: scriptStatus.success },
+    ]);
 
     expect(system.runner.mock.calls).toEqual([['a'], ['d'], ['b'], ['d']]);
   });
@@ -129,7 +167,12 @@ describe(applyScriptsToSystem, () => {
     ];
     const system = createStubSystem();
 
-    await applyScriptsToSystem(scripts, system);
+    await expect(applyScriptsToSystem(scripts, system)).resolves.toEqual([
+      { status: scriptStatus.success },
+      { status: scriptStatus.success },
+      { status: scriptStatus.success },
+      { status: scriptStatus.success },
+    ]);
 
     expect(system.runner.mock.calls).toEqual([
       ['h'],

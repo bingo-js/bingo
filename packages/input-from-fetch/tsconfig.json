@@ -3,7 +3,8 @@
   "compilerOptions": {
     "rootDir": "src",
     "outDir": "lib",
-    "tsBuildInfoFile": "node_modules/.cache/tsbuild/info.src.json"
+    "tsBuildInfoFile": "node_modules/.cache/tsbuild/info.src.json",
+    "types": ["node"]
   },
   "include": ["src"],
   "references": [{ "path": "../bingo" }, { "path": "../bingo-testers" }]

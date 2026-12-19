@@ -3,7 +3,7 @@ import type { z } from 'zod';
 /**
  * Unwraps any schema wrappers, such as defaults and optionals, from a schema.
  */
-export function getSchemaInner(schema: z.ZodType): z.ZodType {
+export const getSchemaInner = (schema: z.ZodType): z.ZodType => {
   const def = schema.def;
 
   switch (def.type) {
@@ -18,4 +18,4 @@ export function getSchemaInner(schema: z.ZodType): z.ZodType {
     default:
       return schema;
   }
-}
+};

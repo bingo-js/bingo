@@ -2,7 +2,7 @@ import hashObject from 'hash-object';
 
 import type { CreatedScript, CreatedScriptWithOptions } from '../types/creations.ts';
 
-export function mergeScripts(first: CreatedScript[], second: CreatedScript[]): CreatedScript[] {
+export const mergeScripts = (first: CreatedScript[], second: CreatedScript[]): CreatedScript[] => {
   const commandsByPhase = new Map<number | undefined, string[][]>();
   const commandsWithoutPhase: string[] = [];
   const nonSilentPhaseScripts = new Set<string>();
@@ -60,12 +60,10 @@ export function mergeScripts(first: CreatedScript[], second: CreatedScript[]): C
     ),
     ...new Set(commandsWithoutPhase),
   ];
-}
+};
 
-function firstHasSameStart(first: string[], second: string[]) {
-  return first.every((entry, i) => entry === second[i]);
-}
+const firstHasSameStart = (first: string[], second: string[]) =>
+  first.every((entry, i) => entry === second[i]);
 
-function makeSilenceHash(command: CreatedScriptWithOptions) {
-  return hashObject([command.phase, command.commands]);
-}
+const makeSilenceHash = (command: CreatedScriptWithOptions) =>
+  hashObject([command.phase, command.commands]);

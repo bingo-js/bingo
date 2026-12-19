@@ -1,4 +1,4 @@
-import type { AnyShape, InferredObject, InputWithArgs, TakeInput } from 'bingo';
+import type { AnyShape, InferredObject, InputWithProps, TakeInput } from 'bingo';
 import type { BingoSystem } from 'bingo-systems';
 
 import { createMockFetchers } from './createMockFetchers.ts';
@@ -11,7 +11,7 @@ export interface MockSystems {
   take: TakeInput;
 }
 
-export function createMockSystems(settings: MockSystemOptions = {}): MockSystems {
+export const createMockSystems = (settings: MockSystemOptions = {}): MockSystems => {
   const fetchers = settings.fetchers ?? createMockFetchers(fetch);
   const fs = createMockFileSystem(settings.fs);
   const runner = settings.runner ?? createFailingFunction('runner', 'an input');
@@ -20,8 +20,8 @@ export function createMockSystems(settings: MockSystemOptions = {}): MockSystems
 
   const take =
     settings.take ??
-    (((input: InputWithArgs<unknown, AnyShape>, args: InferredObject<AnyShape>) =>
-      input({ args, take, ...system })) as TakeInput);
+    (((input: InputWithProps<unknown, AnyShape>, props: InferredObject<AnyShape>) =>
+      input({ props, take, ...system })) as TakeInput);
 
   return { system, take };
-}
+};

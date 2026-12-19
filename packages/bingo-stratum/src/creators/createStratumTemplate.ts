@@ -20,10 +20,10 @@ import { slugifyName } from '../utils/slugifyName.ts';
 import { inferExistingBlocks } from './inferExistingBlocks.ts';
 import { isBlockWithName } from './utils.ts';
 
-export function createStratumTemplate<OptionsShape extends AnyShape>(
+export const createStratumTemplate = <OptionsShape extends AnyShape>(
   base: Base<OptionsShape>,
   templateDefinition: StratumTemplateDefinition<OptionsShape>,
-): StratumTemplate<OptionsShape> {
+): StratumTemplate<OptionsShape> => {
   type Options = InferredObject<OptionsShape>;
   type TemplateOptions = InferredObject<StratumTemplateOptionsShapeFor<OptionsShape>>;
 
@@ -76,7 +76,7 @@ export function createStratumTemplate<OptionsShape extends AnyShape>(
                 z.boolean().describe(`whether to add the ${blockName} block`).optional(),
               ] as const,
           )
-          .sort(([a], [b]) => a.localeCompare(b)),
+          .toSorted(([a], [b]) => a.localeCompare(b)),
       ),
       ...Object.fromEntries(
         namedBlocks
@@ -87,10 +87,10 @@ export function createStratumTemplate<OptionsShape extends AnyShape>(
                 z.boolean().describe(`whether to exclude the ${blockName} block`).optional(),
               ] as const,
           )
-          .sort(([a], [b]) => a.localeCompare(b)),
+          .toSorted(([a], [b]) => a.localeCompare(b)),
       ),
     },
-    prepare(context): LazyOptionalOptions<Partial<TemplateOptions>> {
+    prepare: (context): LazyOptionalOptions<Partial<TemplateOptions>> => {
       const baseContext = context as TemplatePrepareContext<
         Partial<Options>,
         StratumRefinements<Options>
@@ -137,13 +137,9 @@ export function createStratumTemplate<OptionsShape extends AnyShape>(
         },
       } as LazyOptionalOptions<Partial<TemplateOptions>>;
     },
-    produce(context) {
-      return produceStratumTemplate(
-        template,
-        context as ProduceStratumTemplateSettings<OptionsShape>,
-      );
-    },
+    produce: (context) =>
+      produceStratumTemplate(template, context as ProduceStratumTemplateSettings<OptionsShape>),
   };
 
   return template;
-}
+};

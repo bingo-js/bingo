@@ -10,11 +10,11 @@ import type { ModeResults } from '../types.ts';
 import { logHelpOptions } from './logHelpOptions.ts';
 import { logSchemasHelpOptions } from './logSchemasHelpOptions.ts';
 
-export function logHelpText<OptionsShape extends AnyShape, Refinements>(
+export const logHelpText = <OptionsShape extends AnyShape, Refinements>(
   mode: string,
   from: string,
   template: Template<OptionsShape, Refinements>,
-): ModeResults {
+): ModeResults => {
   const packageName = template.about?.name ?? from;
 
   prompts.log.info(
@@ -65,6 +65,12 @@ export function logHelpText<OptionsShape extends AnyShape, Refinements>(
       type: 'boolean',
     },
     {
+      examples: ['--repo-visibility private'],
+      flag: '--repo-visibility',
+      text: 'Whether a newly created remote repository should be public, private, or internal. Requires --remote.',
+      type: '"public" | "private" | "internal"',
+    },
+    {
       examples: ['--repository my-fancy-project'],
       flag: '--repository',
       text: 'What the repository will be named.',
@@ -102,4 +108,4 @@ export function logHelpText<OptionsShape extends AnyShape, Refinements>(
     outro: cliMessages.ok,
     status: cliStatuses.success,
   };
-}
+};

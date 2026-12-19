@@ -6,10 +6,10 @@ export interface RequestSender {
   send: () => Promise<void>;
 }
 
-export function getRequestSender(
+export const getRequestSender = (
   fetchers: SystemFetchers,
   request: CreatedRequest,
-): RequestSender | undefined {
+): RequestSender | undefined => {
   switch (request.type) {
     case 'fetch':
       return {
@@ -31,4 +31,4 @@ export function getRequestSender(
       );
     }
   }
-}
+};

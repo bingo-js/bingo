@@ -1,8 +1,7 @@
 import { styleText } from 'node:util';
 
 import * as prompts from '@clack/prompts';
-import type { BingoSystem, SystemRunner } from 'bingo-systems';
-import type { Octokit } from 'octokit';
+import type { BingoSystem, GitHubFetcher, SystemRunner } from 'bingo-systems';
 
 import type { AnyShape } from '../../types/shapes.ts';
 import type { RepositoryLocator, Template } from '../../types/templates.ts';
@@ -11,16 +10,16 @@ import { isStringLikeSchema } from '../schemas/isStringLikeSchema.ts';
 import { hasAccessToOwner } from './hasAccessToOwner.ts';
 import type { PartialRepositoryLocator } from './types.ts';
 
-export async function resolveRemoteRepositoryToCreate<
+export const resolveRemoteRepositoryToCreate = async <
   OptionsShape extends AnyShape = AnyShape,
   Refinements = unknown,
 >(
   locator: PartialRepositoryLocator,
   system: BingoSystem,
   template: Template<OptionsShape, Refinements>,
-): Promise<Error | RepositoryLocator> {
+): Promise<Error | RepositoryLocator> => {
   if (locator.owner) {
-    return (await ownerIsAccessible(system.fetchers.octokit, locator.owner))
+    return (await isOwnerAccessible(system.fetchers.octokit, locator.owner))
       ? { owner: locator.owner, repository: locator.repository }
       : new Error(
           `--remote requested, but the authenticated GitHub user does not have access to the ${locator.owner} owner.`,
@@ -58,7 +57,7 @@ export async function resolveRemoteRepositoryToCreate<
       return new Error('--remote requested, but no owner was provided.');
     }
 
-    if (await ownerIsAccessible(system.fetchers.octokit, prompted)) {
+    if (await isOwnerAccessible(system.fetchers.octokit, prompted)) {
       return { owner: prompted, repository: locator.repository };
     }
 
@@ -66,13 +65,14 @@ export async function resolveRemoteRepositoryToCreate<
       `The authenticated GitHub user does not have access to the ${styleText('green', prompted)} owner.`,
     );
   }
-}
+};
 
-async function getUsername(runner: SystemRunner) {
+const getUsername = async (runner: SystemRunner) => {
   const value = await runner('gh config get user -h github.com');
   return value instanceof Error ? undefined : value.stdout?.toString();
-}
+};
 
-async function ownerIsAccessible(octokit: Octokit | undefined, owner: string) {
-  return !octokit || (await hasAccessToOwner(octokit, owner));
-}
+const isOwnerAccessible = async (
+  ghFetcher: GitHubFetcher | undefined,
+  owner: string,
+): Promise<boolean> => !ghFetcher || (await hasAccessToOwner(ghFetcher, owner));

@@ -94,6 +94,5 @@ export const promptForOptionSchema = async (
   return value;
 };
 
-function cancelOrParse(schema: z.ZodType, text: unknown): unknown {
-  return prompts.isCancel(text) ? text : schema.parse(text);
-}
+const cancelOrParse = (schema: z.ZodType, text: unknown): unknown =>
+  prompts.isCancel(text) ? text : schema.parse(text);

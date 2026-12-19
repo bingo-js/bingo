@@ -45,7 +45,7 @@ For example, this template generates a `.github/CODE_OF_CONDUCT.md` file:
 import { createTemplate } from 'bingo';
 
 export default createTemplate({
-  produce() {
+  produce: () => {
     return {
       files: {
         '.github': {
@@ -82,7 +82,7 @@ export default createTemplate({
     owner: z.string(),
     repository: z.string(),
   },
-  produce({ options }) {
+  produce: ({ options }) => {
     return {
       requests: [
         {
@@ -113,6 +113,7 @@ Each script may be specified as either a string or an object with:
 - `commands` (`string[]`): Shell scripts to run within the phase, in order
 - `phase` (`number`) _(optional)_: What order, relative to any other command groups, to run in
 - `silent` (`boolean`) _(optional)_: Whether to skip logging errors if the script fails
+- `onFailSuggestion` (`string`) _(optional)_: A suggestion to include if any command in the script fails; cannot be combined with `silent`
 
 Commands provided as strings are assumed to not be order-dependent.
 They are run all at the same time.
@@ -123,7 +124,7 @@ For example, this template runs pnpm package installation:
 import { createTemplate } from 'bingo';
 
 export default createTemplate({
-  produce() {
+  produce: () => {
     return {
       scripts: 'pnpm install',
     };
@@ -144,7 +145,7 @@ For example, this template runs pnpm package installation and duplication in ser
 import { createTemplate } from 'bingo';
 
 export default createTemplate({
-  produce() {
+  produce: () => {
     return {
       scripts: [
         {
@@ -203,7 +204,7 @@ For example, this template a `.github/CONTRIBUTING.md` and deletes a root-level 
 import { createTemplate } from 'bingo';
 
 export default createTemplate({
-  produce() {
+  produce: () => {
     return {
       files: {
         '.github': {
@@ -212,7 +213,7 @@ export default createTemplate({
       },
     };
   },
-  transition() {
+  transition: () => {
     return {
       scripts: [
         {
@@ -223,6 +224,23 @@ export default createTemplate({
     };
   },
 });
+```
+
+#### `onFailSuggestion` {#scripts-on-fail-suggestion}
+
+Command-group scripts may include an `onFailSuggestion` to show a next step when any command in that group fails.
+The suggestion is added to the creation's `suggestions` in the returned creation.
+A script with `onFailSuggestion` cannot also set `silent: true`.
+
+```ts
+{
+  scripts: [
+    {
+      commands: ['pnpm install'],
+      onFailSuggestion: 'Check your network connection, then run pnpm install again.',
+    },
+  ],
+}
 ```
 
 ## Indirect Creations
@@ -242,7 +260,7 @@ For example, this template directs the user to create an automation token:
 import { base } from './base';
 
 export default createTemplate({
-  produce() {
+  produce: () => {
     return {
       suggestions: ['Set an NPM_TOKEN secret to an npm access token with automation permissions'],
     };

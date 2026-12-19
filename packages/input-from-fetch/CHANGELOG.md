@@ -1,5 +1,27 @@
 # input-from-fetch
 
+## 0.11.0
+
+### Minor Changes
+
+- [#787](https://github.com/bingo-js/bingo/pull/787) [`60b1b9f`](https://github.com/bingo-js/bingo/commit/60b1b9fbacef46b5a6180c34f092d6937dd539b4) Thanks [@michaelfaith](https://github.com/michaelfaith)! - Input "Args" are now referred to as "Props". All input-related types with "Args" in the name have been changed to use "Props", including:
+  
+  - `InputFromFetchProps`
+  - `InputFromFetchPropsShape`
+
+### Patch Changes
+
+- Updated dependencies [[`60b1b9f`](https://github.com/bingo-js/bingo/commit/60b1b9fbacef46b5a6180c34f092d6937dd539b4)]:
+  - bingo@0.18.0
+
+## 0.10.1
+
+### Patch Changes
+
+- [#675](https://github.com/bingo-js/bingo/pull/675) [`1fc3157`](https://github.com/bingo-js/bingo/commit/1fc31575653fb781e65aac8dac35a2cca36abf64) Thanks [@michaelfaith](https://github.com/michaelfaith)! - Exported explicit type for the input's args as `InputFromFetchArgs`.
+- Updated dependencies [[`1fc3157`](https://github.com/bingo-js/bingo/commit/1fc31575653fb781e65aac8dac35a2cca36abf64)]:
+  - bingo@0.17.1
+
 ## 0.10.0
 
 ### Minor Changes

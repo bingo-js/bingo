@@ -58,9 +58,7 @@ const intakeFile = async (filePath: string, mode?: number): Promise<IntakeEntry>
   // Windows file modes don't include executable bits, so there's no way to
   // know whether a file is executable: leave the metadata unspecified.
   // https://github.com/bingo-js/bingo/issues/419
-  if (process.platform === 'win32') {
-    return [contents];
-  }
-
-  return [contents, { executable: isModeExecutable(mode ?? (await fs.stat(filePath)).mode) }];
+  return process.platform === 'win32'
+    ? [contents]
+    : [contents, { executable: isModeExecutable(mode ?? (await fs.stat(filePath)).mode) }];
 };

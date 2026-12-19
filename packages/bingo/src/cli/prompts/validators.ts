@@ -3,15 +3,13 @@ import * as fs from 'node:fs';
 import type { z } from 'zod';
 
 export const validateNewDirectory = (value?: string): string | undefined => {
-  if (value && fs.existsSync(value)) {
-    return `That directory already exists. Please choose another one.`;
-  }
-
-  return validateText(value);
+  return value && fs.existsSync(value)
+    ? `That directory already exists. Please choose another one.`
+    : validateText(value);
 };
 
 export const validateNumber = (value?: string): string | undefined => {
-  if (value !== undefined && isNaN(parseFloat(value))) {
+  if (value !== undefined && Number.isNaN(Number(value))) {
     return 'Please enter a numeric value.';
   }
 };

@@ -36,7 +36,7 @@ export default createTemplate({
     z.object({ a: z.string(), b: z.number() }),
     z.object({ c: z.number(), d: z.string() }),
   ]),
-  produce({ options }) {
+  produce: ({ options }) => {
     // ...
   },
 });
@@ -62,7 +62,7 @@ export default createTemplate({
       z.object({ c: z.number(), d: z.string() }),
     ]),
   },
-  produce({ options }) {
+  produce: ({ options }) => {
     // ...
   },
 });
@@ -169,23 +169,21 @@ import { createTemplate } from 'bingo';
 
 export default createTemplate({
   about: { name: 'My Template' },
-  produce() {
-    return {
-      files: {
-        'README.md': `# Hello, world!`,
-        'index.js': `console.log("Hello, world!");`,
-        'package.json': JSON.stringify({
-          devDependencies: {
-            prettier: '3',
-          },
-          scripts: {
-            format: 'prettier .',
-          },
-        }),
-      },
-      scripts: ['npm run format -- --write'],
-    };
-  },
+  produce: () => ({
+    files: {
+      'README.md': `# Hello, world!`,
+      'index.js': `console.log("Hello, world!");`,
+      'package.json': JSON.stringify({
+        devDependencies: {
+          prettier: '3',
+        },
+        scripts: {
+          format: 'prettier .',
+        },
+      }),
+    },
+    scripts: ['npm run format -- --write'],
+  }),
 });
 ```
 
@@ -198,19 +196,17 @@ import { createTemplate } from 'bingo';
 
 export default createTemplate({
   about: { name: 'My Template' },
-  produce() {
-    return {
-      files: {
-        'README.md': format(`# Hello, world!`, { parser: 'md' }),
-        'index.js': format(`console.log("Hello, world!");`, { parser: 'js' }),
-        'package.json': format(
-          JSON.stringify({
-            // ...
-          }),
-          { parser: 'json' },
-        ),
-      },
-    };
-  },
+  produce: () => ({
+    files: {
+      'README.md': format(`# Hello, world!`, { parser: 'md' }),
+      'index.js': format(`console.log("Hello, world!");`, { parser: 'js' }),
+      'package.json': format(
+        JSON.stringify({
+          // ...
+        }),
+        { parser: 'json' },
+      ),
+    },
+  }),
 });
 ```

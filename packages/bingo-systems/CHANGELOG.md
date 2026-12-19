@@ -1,5 +1,17 @@
 # bingo-systems
 
+## 0.10.2
+
+### Patch Changes
+
+- [#768](https://github.com/bingo-js/bingo/pull/768) [`2ebe826`](https://github.com/bingo-js/bingo/commit/2ebe82632a8b1c42476af17e1530824ebcee2d21) Thanks [@michaelfaith](https://github.com/michaelfaith)! - Export new `GitHubFetcher` and `GitHubRequestError` symbols representing `Octokit` and `RequestError` from `octokit` that are used by `SystemFetchers`
+
+## 0.10.1
+
+### Patch Changes
+
+- [#675](https://github.com/bingo-js/bingo/pull/675) [`1fc3157`](https://github.com/bingo-js/bingo/commit/1fc31575653fb781e65aac8dac35a2cca36abf64) Thanks [@michaelfaith](https://github.com/michaelfaith)! - Export explicit return type for a `SystemRunner` function as `SystemRunnerResult`.
+
 ## 0.10.0
 
 ### Minor Changes

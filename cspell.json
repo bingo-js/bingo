@@ -13,5 +13,14 @@
     "packages/site/src/content",
     "pnpm-lock.yaml"
   ],
-  "words": ["bunx", "joshuakgoldberg", "mfaith", "Rajlich", "rumpl", "tinyrainbow", "unstub"]
+  "words": [
+    "bunx",
+    "joshuakgoldberg",
+    "mfaith",
+    "npmx",
+    "Rajlich",
+    "rumpl",
+    "tinyrainbow",
+    "unstub"
+  ]
 }

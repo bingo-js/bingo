@@ -4,11 +4,9 @@ import { Octokit } from 'octokit';
 import type { Fetch } from './types.ts';
 import { createFailingFunction } from './utils.ts';
 
-export function createMockFetchers(
+export const createMockFetchers = (
   fetch: Fetch = createFailingFunction('fetch', 'an input'),
-): SystemFetchers {
-  return {
-    fetch,
-    octokit: new Octokit({ request: { fetch } }),
-  };
-}
+): SystemFetchers => ({
+  fetch,
+  octokit: new Octokit({ request: { fetch } }),
+});

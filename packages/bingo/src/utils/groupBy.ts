@@ -13,6 +13,6 @@ export const groupBy = <T, K extends number | string>(
   }
 
   return Object.fromEntries(
-    Object.entries(grouped).sort(([a], [b]) => a.localeCompare(b)),
+    Object.entries(grouped).toSorted(([a], [b]) => a.localeCompare(b)),
   ) as typeof grouped;
 };

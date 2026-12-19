@@ -10,35 +10,29 @@ const base = createBase({
 
 const blockA = base.createBlock({
   about: { name: 'A' },
-  produce() {
-    return {
-      files: {
-        a: '...',
-      },
-    };
-  },
+  produce: () => ({
+    files: {
+      a: '...',
+    },
+  }),
 });
 
 const blockB = base.createBlock({
   about: { name: 'B' },
-  produce() {
-    return {
-      files: {
-        b: '...',
-      },
-    };
-  },
+  produce: () => ({
+    files: {
+      b: '...',
+    },
+  }),
 });
 
 const blockAB = base.createBlock({
-  produce() {
-    return {
-      files: {
-        a: '...',
-        b: '...',
-      },
-    };
-  },
+  produce: () => ({
+    files: {
+      a: '...',
+      b: '...',
+    },
+  }),
 });
 
 describe('inferPreset', () => {
@@ -163,7 +157,7 @@ describe('inferPreset', () => {
       about: { name: 'Errors' },
       blocks: [
         base.createBlock({
-          produce() {
+          produce: () => {
             throw new Error('Oh no!');
           },
         }),
@@ -217,15 +211,13 @@ describe('inferPreset', () => {
 
     describe('presets that include other presets', () => {
       const blockCDE = base.createBlock({
-        produce() {
-          return {
-            files: {
-              c: '...',
-              d: '...',
-              e: '...',
-            },
-          };
-        },
+        produce: () => ({
+          files: {
+            c: '...',
+            d: '...',
+            e: '...',
+          },
+        }),
       });
 
       const presetSmaller = base.createPreset({
@@ -256,17 +248,15 @@ describe('inferPreset', () => {
 
       it('infers the smaller preset when the larger preset is missing a whole directory', () => {
         const blockDirectory = base.createBlock({
-          produce() {
-            return {
-              files: {
-                directory: {
-                  c: '...',
-                  d: '...',
-                  e: '...',
-                },
+          produce: () => ({
+            files: {
+              directory: {
+                c: '...',
+                d: '...',
+                e: '...',
               },
-            };
-          },
+            },
+          }),
         });
 
         const actual = inferExistingBlocks(
@@ -299,15 +289,13 @@ describe('inferPreset', () => {
   describe('previous file paths', () => {
     const blockRenamed = base.createBlock({
       about: { name: 'Renamed' },
-      produce() {
-        return {
-          files: {
-            directory: {
-              'renamed.yaml': ['...', { previously: ['renamed.yml'] }],
-            },
+      produce: () => ({
+        files: {
+          directory: {
+            'renamed.yaml': ['...', { previously: ['renamed.yml'] }],
           },
-        };
-      },
+        },
+      }),
     });
 
     const presetRenamed = base.createPreset({

@@ -1,5 +1,11 @@
 # bingo-handlebars
 
+## 0.5.1
+
+### Patch Changes
+
+- [#765](https://github.com/bingo-js/bingo/pull/765) [`bea251f`](https://github.com/bingo-js/bingo/commit/bea251f7eba8c06897d7c2c21d5aebb14c1408e0) Thanks [@michaelfaith](https://github.com/michaelfaith)! - Properly export `handlebarsDirectory` and `handlebarsFile` functions.
+
 ## 0.5.0
 
 ### Minor Changes

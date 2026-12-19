@@ -2,57 +2,57 @@ import type {
   AnyShape,
   InferredObject,
   Input,
-  InputContextWithArgs,
-  InputContextWithoutArgs,
-  InputProducerWithArgs,
-  ProvidedInputArgs,
+  InputContextWithoutProps,
+  InputContextWithProps,
+  InputProducerWithProps,
+  ProvidedInputProps,
   TakeInput,
 } from 'bingo';
 
 import { createMockSystems } from './createMockSystems.ts';
 import type { MockSystemOptions } from './types.ts';
 
-export interface InputContextSettingsWithArgs<
-  Args extends object,
-> extends InputContextSettingsWithoutArgs {
-  args: Args;
+export interface InputContextSettingsWithProps<
+  Props extends object,
+> extends InputContextSettingsWithoutProps {
+  props: Props;
 }
 
-export interface InputContextSettingsWithoutArgs extends MockSystemOptions {
+export interface InputContextSettingsWithoutProps extends MockSystemOptions {
   take?: TakeInput;
 }
 
 /**
- * Runs the produce() of an Input whose result type depends on its args with mock systems.
- * @param input Input whose result type depends on its args.
- * @param settings Settings including values corresponding to the Input's args.
+ * Runs the produce() of an Input whose result type depends on its props with mock systems.
+ * @param input Input whose result type depends on its props.
+ * @param settings Settings including values corresponding to the Input's props.
  */
 export function testInput<
-  const Args extends object,
+  const Props extends object,
   Result,
-  Context extends InputContextWithoutArgs = InputContextWithArgs<Args>,
+  Context extends InputContextWithoutProps = InputContextWithProps<Props>,
 >(
   input: (context: Context) => Result,
-  settings: InputContextSettingsWithArgs<ProvidedInputArgs<Args, Context>>,
+  settings: InputContextSettingsWithProps<ProvidedInputProps<Props, Context>>,
 ): Result;
 
 /**
  * Runs the produce() of an Input with mock systems.
- * @param input Input that may define an args schema.
- * @param settings Settings including any values corresponding to the Input's args schema.
+ * @param input Input that may define a props schema.
+ * @param settings Settings including any values corresponding to the Input's props schema.
  */
-export function testInput<Result, ArgsShape extends AnyShape>(
-  input: Input<Result, ArgsShape>,
-  settings?: Partial<InputContextSettingsWithArgs<InferredObject<ArgsShape>>>,
+export function testInput<Result, PropsShape extends AnyShape>(
+  input: Input<Result, PropsShape>,
+  settings?: Partial<InputContextSettingsWithProps<InferredObject<PropsShape>>>,
 ): Result;
 export function testInput(
-  input: InputProducerWithArgs<unknown, AnyShape>,
-  settings: Partial<InputContextSettingsWithArgs<InferredObject<AnyShape>>> = {},
+  input: InputProducerWithProps<unknown, AnyShape>,
+  settings: Partial<InputContextSettingsWithProps<InferredObject<AnyShape>>> = {},
 ): unknown {
   const { system, take } = createMockSystems(settings);
 
   return input({
-    ...(settings as InputContextSettingsWithArgs<InferredObject<AnyShape>>),
+    ...(settings as InputContextSettingsWithProps<InferredObject<AnyShape>>),
     ...system,
     take,
   });

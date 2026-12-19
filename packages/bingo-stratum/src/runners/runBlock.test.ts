@@ -11,38 +11,32 @@ const base = createBase({
   },
 });
 
-function createSystem() {
-  return {
-    fetchers: {
-      fetch: noop('fetch'),
-      octokit: {} as Octokit,
-    },
-    fs: {
-      glob: noop('glob'),
-      readDirectory: noop('readDirectory'),
-      readFile: noop('readFile'),
-      removeFile: vi.fn(),
-      writeDirectory: vi.fn(),
-      writeFile: vi.fn(),
-    },
-    runner: noop('runner'),
-  };
-}
+const createSystem = () => ({
+  fetchers: {
+    fetch: noop('fetch'),
+    octokit: {} as Octokit,
+  },
+  fs: {
+    glob: noop('glob'),
+    readDirectory: noop('readDirectory'),
+    readFile: noop('readFile'),
+    removeFile: vi.fn(),
+    writeDirectory: vi.fn(),
+    writeFile: vi.fn(),
+  },
+  runner: noop('runner'),
+});
 
-function noop(label: string) {
-  return vi.fn().mockReturnValue(`Not implemented: ${label}`);
-}
+const noop = (label: string) => vi.fn().mockReturnValue(`Not implemented: ${label}`);
 
 describe(runBlock, () => {
   test('Block without Props', async () => {
     const block = base.createBlock({
-      produce({ options }) {
-        return {
-          files: {
-            'README.md': `# ${options.title}`,
-          },
-        };
-      },
+      produce: ({ options }) => ({
+        files: {
+          'README.md': `# ${options.title}`,
+        },
+      }),
     });
 
     const system = createSystem();
@@ -77,13 +71,11 @@ describe(runBlock, () => {
       props: {
         descriptions: z.array(z.string()).default([]),
       },
-      produce({ options, props }) {
-        return {
-          files: {
-            'README.md': `# ${options.title}\n${props.descriptions.join('\n')}`,
-          },
-        };
-      },
+      produce: ({ options, props }) => ({
+        files: {
+          'README.md': `# ${options.title}\n${props.descriptions.join('\n')}`,
+        },
+      }),
     });
 
     test('default Prop value', async () => {

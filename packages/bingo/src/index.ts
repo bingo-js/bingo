@@ -7,8 +7,8 @@ export type { CliStatus } from './cli/status.ts';
 export {
   createInput,
   type InputDefinition,
-  type InputDefinitionWithArgs,
-  type InputDefinitionWithoutArgs,
+  type InputDefinitionWithoutProps,
+  type InputDefinitionWithProps,
 } from './creators/createInput.ts';
 export { createTemplate } from './creators/createTemplate.ts';
 
@@ -43,12 +43,12 @@ export type {
 export type { CreatedScript, CreatedScriptWithOptions, Creation } from './types/creations.ts';
 export type {
   Input,
-  InputContextWithArgs,
-  InputContextWithoutArgs,
-  InputProducerWithArgs,
-  InputWithArgs,
-  InputWithoutArgs,
-  ProvidedInputArgs,
+  InputContextWithoutProps,
+  InputContextWithProps,
+  InputProducerWithProps,
+  InputWithoutProps,
+  InputWithProps,
+  ProvidedInputProps,
   TakeInput,
 } from './types/inputs.ts';
 export type { ProductionMode } from './types/modes.ts';
@@ -67,3 +67,6 @@ export type {
   TemplatePrepareContext,
   TemplateProduce,
 } from './types/templates.ts';
+
+// Re-exports
+export type { SystemRunner, SystemRunnerResult } from 'bingo-systems';

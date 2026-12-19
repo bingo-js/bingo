@@ -94,7 +94,7 @@ export const blockESLint = base.createBlock({
   about: {
     name: 'ESLint',
   },
-  produce() {
+  produce: () => {
     return {
       files: {
         'eslint.config.js': '...',

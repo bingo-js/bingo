@@ -7,17 +7,17 @@ export interface SystemFetchersSettings {
   fetch?: typeof fetch;
 }
 
-export function createSystemFetchers({
+export const createSystemFetchers = ({
   auth,
   fetch = globalThis.fetch,
-}: SystemFetchersSettings): SystemFetchers {
-  return {
-    fetch,
-    octokit: auth
-      ? new Octokit({
-          auth,
-          request: { fetch },
-        })
-      : undefined,
-  };
-}
+}: SystemFetchersSettings): SystemFetchers => ({
+  fetch,
+  octokit: auth
+    ? new Octokit({
+        auth,
+        request: { fetch },
+      })
+    : undefined,
+});
+
+export { RequestError as GitHubRequestError } from 'octokit';

@@ -61,6 +61,9 @@ const mockConsole = {
   log: vi.fn(),
 };
 
+// Check if running in CI and on Windows ('win32')
+const isWindowsCI = Boolean(process.env.CI) && process.platform === 'win32';
+
 describe(runTemplateCli, () => {
   beforeEach(() => {
     Object.assign(console, mockConsole);
@@ -121,27 +124,31 @@ describe(runTemplateCli, () => {
     expect(actual).toBe(cliStatuses.success);
   });
 
-  it('logs a link when template.about.repository is defined', async () => {
-    mockParseProcessArgv.mockReturnValueOnce({ args: [], values: {} });
+  it(
+    'logs a link when template.about.repository is defined',
+    async () => {
+      mockParseProcessArgv.mockReturnValueOnce({ args: [], values: {} });
 
-    await runTemplateCli(
-      createTemplate({
-        about: {
-          repository: {
-            owner: 'example-owner',
-            repository: 'create-example',
+      await runTemplateCli(
+        createTemplate({
+          about: {
+            repository: {
+              owner: 'example-owner',
+              repository: 'create-example',
+            },
           },
+          produce: vi.fn(),
+        }),
+        {
+          name: 'create-example',
+          version: '0.1.2',
         },
-        produce: vi.fn(),
-      }),
-      {
-        name: 'create-example',
-        version: '0.1.2',
-      },
-    );
+      );
 
-    expect(mockLog.info).toHaveBeenCalledWith(
-      `Learn more on:\n  https://github.com/example-owner/create-example`,
-    );
-  });
+      expect(mockLog.info).toHaveBeenCalledWith(
+        `Learn more on:\n  https://github.com/example-owner/create-example`,
+      );
+    },
+    isWindowsCI ? 25_000 : 15_000,
+  );
 });

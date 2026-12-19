@@ -17,6 +17,4 @@ export const logUnknownFlags = (unknownFlags: UnknownFlag[]): void => {
   );
 };
 
-function formatFlagAsWritten(flag: string) {
-  return flag.length === 1 ? `-${flag}` : `--${flag}`;
-}
+const formatFlagAsWritten = (flag: string) => (flag.length === 1 ? `-${flag}` : `--${flag}`);

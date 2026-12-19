@@ -27,16 +27,17 @@ export interface RunPresetSettings<OptionsShape extends AnyShape> extends RunTem
  * @template OptionsShape Schemas of options the Preset's Base takes in.
  * @see {@link https://www.create.bingo/engines/stratum/apis/runners#runTemplate}
  */
-export async function runPreset<OptionsShape extends AnyShape>(
+export const runPreset = async <OptionsShape extends AnyShape>(
   preset: Preset<OptionsShape>,
   settings: RunPresetSettings<OptionsShape>,
-): Promise<BlockCreation<InferredObject<OptionsShape>>> {
-  const { directory = '.', offline } = settings;
+): Promise<BlockCreation<InferredObject<OptionsShape>>> => {
+  const { directory = '.', offline, skips = {} } = settings;
   const system = await createSystemContextWithAuth({ directory, ...settings });
 
   const creation = producePreset(preset, settings);
 
-  await runCreation(creation, { offline, system });
+  const result = await runCreation(creation, { offline, skips, system });
 
-  return creation;
-}
+  // Add new suggestions generated as part of the creation run
+  return { ...creation, suggestions: [...creation.suggestions, ...result.newSuggestions] };
+};

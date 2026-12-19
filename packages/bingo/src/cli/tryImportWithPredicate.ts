@@ -1,11 +1,11 @@
 import { tryCatchError } from '../utils/tryCatch.ts';
 
-export async function tryImportWithPredicate<T>(
+export const tryImportWithPredicate = async <T>(
   importer: (moduleName: string) => Promise<object>,
   moduleName: string,
   predicate: (value: unknown) => value is T,
   typeName: string,
-): Promise<Error | T> {
+): Promise<Error | T> => {
   const templateModule = await tryCatchError(importer(moduleName));
   if (templateModule instanceof Error) {
     return templateModule;
@@ -16,9 +16,7 @@ export async function tryImportWithPredicate<T>(
   }
 
   const value = templateModule.default;
-  if (!predicate(value)) {
-    return new Error(`The default export of ${moduleName} should be a ${typeName}.`);
-  }
-
-  return value;
-}
+  return predicate(value)
+    ? value
+    : new Error(`The default export of ${moduleName} should be a ${typeName}.`);
+};

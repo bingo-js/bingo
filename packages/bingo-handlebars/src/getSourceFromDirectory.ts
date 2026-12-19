@@ -1,10 +1,10 @@
 import type { IntakeDirectory, IntakeEntry } from 'bingo-fs';
 
-export function getSourceFromDirectory(
+export const getSourceFromDirectory = (
   directoryPath: string,
   directory: IntakeDirectory,
   filePath: string,
-): IntakeEntry {
+): IntakeEntry => {
   const source = getSourceFromPathArray(directory, filePath.split(/[/\\]/));
 
   if (!source) {
@@ -12,21 +12,17 @@ export function getSourceFromDirectory(
   }
 
   return source;
-}
+};
 
-function getSourceFromPathArray(
+const getSourceFromPathArray = (
   directory: IntakeDirectory,
   filePath: string[],
-): IntakeDirectory | IntakeEntry | undefined {
+): IntakeDirectory | IntakeEntry | undefined => {
   if (!filePath.length) {
     return directory;
   }
 
   const child = directory[filePath[0]];
 
-  if (Array.isArray(child) || !child) {
-    return child;
-  }
-
-  return getSourceFromPathArray(child, filePath.slice(1));
-}
+  return Array.isArray(child) || !child ? child : getSourceFromPathArray(child, filePath.slice(1));
+};

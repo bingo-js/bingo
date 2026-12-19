@@ -5,7 +5,7 @@ import * as prompts from '@clack/prompts';
 
 import { tryCatchError } from '../../utils/tryCatch.ts';
 
-export async function tryImport(from: string): Promise<Error | object> {
+export const tryImport = async (from: string): Promise<Error | object> => {
   const spinner = prompts.spinner();
 
   spinner.start(`Importing ${styleText('blue', from)}`);
@@ -18,4 +18,4 @@ export async function tryImport(from: string): Promise<Error | object> {
   }
 
   return imported;
-}
+};

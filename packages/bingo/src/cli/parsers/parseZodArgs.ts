@@ -11,10 +11,10 @@ import type { z } from 'zod';
 
 import type { AnyShape, InferredObject } from '../../types/shapes.ts';
 
-export function parseZodArgs<OptionsShape extends AnyShape>(
+export const parseZodArgs = <OptionsShape extends AnyShape>(
   args: string[],
   options: OptionsShape,
-): InferredObject<OptionsShape> {
+): InferredObject<OptionsShape> => {
   const argsOptions: ParseArgsOptionsConfig = {};
 
   for (const [key, value] of Object.entries(options)) {
@@ -30,9 +30,12 @@ export function parseZodArgs<OptionsShape extends AnyShape>(
     options: argsOptions,
     strict: false,
   }).values as InferredObject<OptionsShape>;
-}
+};
 
-function zodValueToArgsOption(key: string, zodValue: z.ZodType): Error | ParseArgsOptionDescriptor {
+const zodValueToArgsOption = (
+  key: string,
+  zodValue: z.ZodType,
+): Error | ParseArgsOptionDescriptor => {
   const def = zodValue.def;
 
   switch (def.type) {
@@ -63,9 +66,9 @@ function zodValueToArgsOption(key: string, zodValue: z.ZodType): Error | ParseAr
   }
 
   return new Error(`create does not know how to parse --${key}'s Zod type on the CLI: ${def.type}`);
-}
+};
 
-function zodValueTypeToArgsOptionType(def: z.core.$ZodTypeDef): ParseArgsOptionsType {
+const zodValueTypeToArgsOptionType = (def: z.core.$ZodTypeDef): ParseArgsOptionsType => {
   if (def.type === 'boolean') {
     return 'boolean';
   }
@@ -84,4 +87,4 @@ function zodValueTypeToArgsOptionType(def: z.core.$ZodTypeDef): ParseArgsOptions
   }
 
   return 'string';
-}
+};

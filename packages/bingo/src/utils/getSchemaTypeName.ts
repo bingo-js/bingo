@@ -4,7 +4,7 @@ import type { z } from 'zod';
 
 import { getSchemaInner } from './getSchemaInner.ts';
 
-export function getSchemaTypeName(schema: z.ZodType): string {
+export const getSchemaTypeName = (schema: z.ZodType): string => {
   const schemaInner = getSchemaInner(schema);
   const def = schemaInner.def;
 
@@ -30,4 +30,4 @@ export function getSchemaTypeName(schema: z.ZodType): string {
     default:
       return def.type;
   }
-}
+};

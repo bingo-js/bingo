@@ -1,6 +1,6 @@
 import type { ParseArgsOptionsConfig } from 'node:util';
 
-export const cliArgsOptions = {
+export const cliArgsOptions: ParseArgsOptionsConfig = {
   directory: {
     type: 'string',
   },
@@ -19,6 +19,9 @@ export const cliArgsOptions = {
   remote: {
     type: 'boolean',
   },
+  'repo-visibility': {
+    type: 'string',
+  },
   repository: {
     type: 'string',
   },
@@ -34,4 +37,4 @@ export const cliArgsOptions = {
   version: {
     type: 'boolean',
   },
-} satisfies ParseArgsOptionsConfig;
+};

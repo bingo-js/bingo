@@ -1,10 +1,10 @@
 import type { CreatedFetchRequest } from 'bingo-requests';
 import { withoutUndefinedProperties } from 'without-undefined-properties';
 
-export function mergeFetchRequests(
+export const mergeFetchRequests = (
   allExisting: CreatedFetchRequest[] | undefined,
   added: CreatedFetchRequest,
-): CreatedFetchRequest[] {
+): CreatedFetchRequest[] => {
   if (!allExisting) {
     return [added];
   }
@@ -26,4 +26,4 @@ export function mergeFetchRequests(
   }
 
   return [...allExisting, added];
-}
+};

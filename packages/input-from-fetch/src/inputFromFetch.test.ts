@@ -10,7 +10,7 @@ describe(inputFromFetch, () => {
     const fetch = vi.fn().mockResolvedValue(expected);
 
     const actual = await testInput(inputFromFetch, {
-      args: { resource },
+      props: { resource },
       fetchers: createMockFetchers(fetch),
     });
 
@@ -26,7 +26,7 @@ describe(inputFromFetch, () => {
 
     const actual = await inputFromFetch({
       ...system,
-      args: { resource: 'https://example.com' },
+      props: { resource: 'https://example.com' },
       offline: true,
       take,
     });
@@ -40,7 +40,7 @@ describe(inputFromFetch, () => {
     const fetch = vi.fn().mockRejectedValue(expected);
 
     const actual = await testInput(inputFromFetch, {
-      args: { resource: 'https://example.com' },
+      props: { resource: 'https://example.com' },
       fetchers: createMockFetchers(fetch),
     });
 
@@ -53,7 +53,7 @@ describe(inputFromFetch, () => {
     const fetch = vi.fn().mockResolvedValue({});
 
     await testInput(inputFromFetch, {
-      args: { init, resource },
+      props: { init, resource },
       fetchers: createMockFetchers(fetch),
     });
 
@@ -70,7 +70,7 @@ describe(inputFromFetch, () => {
     const fetch = vi.fn().mockResolvedValue({});
 
     await testInput(inputFromFetch, {
-      args: { init, resource },
+      props: { init, resource },
       fetchers: createMockFetchers(fetch),
     });
 
@@ -83,7 +83,7 @@ describe(inputFromFetch, () => {
     const fetch = vi.fn().mockResolvedValue({});
 
     await testInput(inputFromFetch, {
-      args: { init, resource },
+      props: { init, resource },
       fetchers: createMockFetchers(fetch),
     });
 
@@ -100,7 +100,7 @@ describe(inputFromFetch, () => {
     const fetch = vi.fn().mockResolvedValue({});
 
     await testInput(inputFromFetch, {
-      args: { init, resource },
+      props: { init, resource },
       fetchers: createMockFetchers(fetch),
     });
 
@@ -114,7 +114,7 @@ describe(inputFromFetch, () => {
     const fetch = vi.fn().mockResolvedValue(expected);
 
     const actual = await testInput(inputFromFetch, {
-      args: { init, resource },
+      props: { init, resource },
       fetchers: createMockFetchers(fetch),
     });
 

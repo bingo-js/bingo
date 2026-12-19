@@ -2,7 +2,7 @@ import type { z } from 'zod';
 
 import { type PromptFriendlyZodDef } from './types.ts';
 
-export function isStringLikeSchema(schema: z.ZodType): boolean {
+export const isStringLikeSchema = (schema: z.ZodType): boolean => {
   const def = schema.def as unknown as PromptFriendlyZodDef;
 
   switch (def.type) {
@@ -23,4 +23,4 @@ export function isStringLikeSchema(schema: z.ZodType): boolean {
     default:
       return false;
   }
-}
+};

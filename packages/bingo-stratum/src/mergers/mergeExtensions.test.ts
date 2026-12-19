@@ -1,7 +1,7 @@
 import { describe, expect, it, test, vi } from 'vitest';
 
 import type { BlockWithProps } from '../types/blocks.ts';
-import { mergeExtensions } from './mergeProps.ts';
+import { mergeExtensions } from './mergeExtensions.ts';
 
 const blockFirst: BlockWithProps<object, object> = Object.assign(vi.fn(), {
   about: { name: 'Block First' },

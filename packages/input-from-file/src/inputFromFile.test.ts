@@ -8,7 +8,7 @@ describe(inputFromFile, () => {
     const text = 'abc123';
 
     const actual = await testInput(inputFromFile, {
-      args: {
+      props: {
         filePath: 'file.txt',
       },
       fs: {
@@ -22,7 +22,7 @@ describe(inputFromFile, () => {
   it('returns an error when reading the file rejects with an error', async () => {
     const error = new Error('Oh no!');
     const actual = await testInput(inputFromFile, {
-      args: {
+      props: {
         filePath: 'file.txt',
       },
       fs: {
@@ -36,7 +36,7 @@ describe(inputFromFile, () => {
   it('returns an error when reading the file rejects with a string', async () => {
     const error = new Error('Oh no!');
     const actual = await testInput(inputFromFile, {
-      args: {
+      props: {
         filePath: 'file.txt',
       },
       fs: {

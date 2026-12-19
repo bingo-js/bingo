@@ -1,6 +1,6 @@
 ---
-description: 'Options and shared helpers made available to inputs and templates.'
 title: Contexts
+description: 'Options and shared helpers made available to inputs and templates.'
 ---
 
 _Context_ objects are provided to methods of [Inputs](/build/concepts/templates) and [Templates](/build/concepts/templates).
@@ -14,9 +14,9 @@ Each contains shared helper functions and information.
 
 This context object is provided to [`runInput`](/build/apis/run-input).
 
-### `args` {#input-args}
+### `props` {#input-props}
 
-Any manually provided values as described by the [Input's `args`](/build/apis/create-input#args).
+Any manually provided values as described by the [Input's `props`](/build/apis/create-input#props).
 
 For example, this input takes in an `roundTo` number that defaults to `1000`:
 
@@ -25,11 +25,11 @@ import { createInput } from 'bingo';
 import { z } from 'zod';
 
 export const inputCurrentTime = createInput({
-  args: {
+  props: {
     roundTo: z.boolean().default(1000),
   },
-  produce({ args }) {
-    return Math.floor(+new Date() * args.roundTo) / args.roundTo;
+  produce: ({ props }) => {
+    return Math.floor(+new Date() * props.roundTo) / props.roundTo;
   },
 });
 ```
@@ -47,7 +47,7 @@ For example, this input retrieves a random Cat fact:
 import { createInput } from 'bingo';
 
 export const inputCatFact = createInput({
-  async produce({ fetchers }) {
+  produce: async ({ fetchers }) => {
     const response = await fetchers.fetch('https://catfact.ninja/fact');
     const data = (await response.json()) as { fact: string };
 
@@ -73,11 +73,11 @@ import { createInput } from 'bingo';
 import { z } from 'zod';
 
 export const inputFromFile = createInput({
-  args: {
+  props: {
     fileName: z.string(),
   },
-  async produce({ args, fs }) {
-    return (await fs.readFile(args.fileName)).toString();
+  produce: async ({ props, fs }) => {
+    return (await fs.readFile(props.fileName)).toString();
   },
 });
 ```
@@ -95,11 +95,11 @@ For example, this input resolves with `undefined` instead of sending a request w
 import { createInput } from 'bingo';
 
 export const inputFromFetch = createInput({
-  args: {
+  props: {
     resource: z.string(),
   },
-  async produce({ fetchers, offline }) {
-    return offline ? undefined : await fetchers.fetch(args.resource);
+  produce: async ({ fetchers, offline, props }) => {
+    return offline ? undefined : await fetchers.fetch(props.resource);
   },
 });
 ```
@@ -116,7 +116,7 @@ For example, this input retrieves the current Git user's email:
 import { createInput } from 'bingo';
 
 export const inputGitUserEmail = createInput({
-  async produce({ runner }) {
+  produce: async ({ runner }) => {
     return (await runner('git config user.email')).stdout;
   },
 });
@@ -129,9 +129,9 @@ Produces another [Input](/build/details/inputs) using the current context.
 `take` takes in:
 
 - `input` _(required)_: another input to produce
-- `args` _(optional)_: any arguments for the input
+- `props` _(optional)_: any arguments for the input
 
-It returns the result of calling the `input` with the `args`.
+It returns the result of calling the `input` with the `props`.
 
 For example, this input uses `take` to read in data from a file from another input:
 
@@ -140,11 +140,11 @@ import { createInput } from 'bingo';
 import { inputFromFile } from 'input-from-file';
 
 export const inputFromFileJson = createInput({
-  args: {
+  props: {
     filePath: z.string(),
   },
-  async produce({ args, take }) {
-    const text = await take(inputFromFile, args);
+  produce: async ({ props, take }) => {
+    const text = await take(inputFromFile, props);
 
     if (text instanceof Error) {
       return text;
@@ -193,7 +193,7 @@ export default createTemplate({
   options: {
     name: z.string().optional(),
   },
-  prepare({ log, options }) {
+  prepare: ({ log, options }) => {
     if (!options.name) {
       log(`Defaulting to --name "(anonymous)".`);
     }
@@ -201,7 +201,7 @@ export default createTemplate({
       name: '(anonymous)',
     };
   },
-  produce() {
+  produce: () => {
     // ...
   },
 });
@@ -240,12 +240,12 @@ export default createTemplate({
     name: z.string().optional(),
     title: z.string(),
   },
-  prepare({ options }) {
+  prepare: ({ options }) => {
     return {
       name: options.title.toLowerCase().replaceAll(' ', '-'),
     };
   },
-  produce() {
+  produce: () => {
     // ...
   },
 });
@@ -258,9 +258,9 @@ Produces an [Input](/build/details/inputs) using the current context.
 `take` takes in:
 
 - `input` _(required)_: another input to produce
-- `args` _(optional)_: any arguments for the input
+- `props` _(optional)_: any arguments for the input
 
-It returns the result of calling the `input` with the `args`.
+It returns the result of calling the `input` with the `props`.
 
 For example, this template uses `take` to default an option to the contents of a file:
 
@@ -272,12 +272,12 @@ export default createTemplate({
   options: {
     nvm: z.string(),
   },
-  prepare({ take }) {
+  prepare: ({ take }) => {
     return {
       nvm: async () => await take(inputFromFile, { filePath: '.nvmrc' }),
     };
   },
-  produce() {
+  produce: () => {
     // ...
   },
 });
@@ -306,7 +306,7 @@ import { createTemplate, take } from 'bingo';
 import { z } from 'zod';
 
 export default createTemplate({
-  produce({ offline }) {
+  produce: ({ offline }) => {
     return {
       scripts: [offline ? 'pnpm install --offline' : 'pnpm install'],
     };
@@ -327,7 +327,7 @@ export default createTemplate({
   options: {
     title: z.string(),
   },
-  produce({ options }) {
+  produce: ({ options }) => {
     return {
       files: {
         'README.md': `# ${options.title}`,

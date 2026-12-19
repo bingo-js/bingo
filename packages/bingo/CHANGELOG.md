@@ -1,5 +1,62 @@
 # bingo
 
+## 0.18.0
+
+### Minor Changes
+
+- [#787](https://github.com/bingo-js/bingo/pull/787) [`60b1b9f`](https://github.com/bingo-js/bingo/commit/60b1b9fbacef46b5a6180c34f092d6937dd539b4) Thanks [@michaelfaith](https://github.com/michaelfaith)! - Input "Args" are now referred to as "Props". All input-related types with "Args" in the name have been changed to use "Props", including:
+  
+  - `InputWithProps`
+  - `InputWithoutProps`
+  - `InputContextWithProps`
+  - `InputContextWithoutProps`
+  - `InputProducerWithProps`
+  - `ProvidedInputProps`
+  - `InputDefinitionWithProps`
+  - `InputDefinitionWithoutProps`
+  
+  Additionally, `createInput` now accepts a `props` property in place of `args` for defining the input's schema, and the context object passed to `produce` includes the passed in values as `props` instead of `args`.
+  
+  ```diff
+  const inputDoubler = createInput({
+  - args: {
+  + props: {
+      value: z.number(),
+    },
+  - produce({ args }) {
+  -   return args.value * 2;
+  + produce({ props }) {
+  +   return props.value * 2;
+    },
+  });
+  ```
+
+## 0.17.3
+
+### Patch Changes
+
+- [#745](https://github.com/bingo-js/bingo/pull/745) [`f5da411`](https://github.com/bingo-js/bingo/commit/f5da41143b14fff4506a114acbd00e9469fc6973) Thanks [@michaelfaith](https://github.com/michaelfaith)! - Added a new cli flag that can be used in conjunction with `--remote` to control the visibility setting for the created GitHub repo. The options are `public`, `private`, and `internal`, with `public` being the default.
+  
+  | Value    | Access Level                                                                                                  | Availability & Use Case                                                                                                            |
+  | -------- | ------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+  | public   | Visible to anyone on the internet (including unauthenticated users). Anyone can view and fork the repository. | Available on all accounts. Ideal for open-source projects, public documentation, and portfolios.                                   |
+  | private  | Restricted exclusively to the repository owner and explicitly invited collaborators or teams.                 | Available on all accounts. Best for proprietary code, pre-release work, and personal projects.                                     |
+  | internal | Visible to all members of the same GitHub Enterprise account, but hidden from the public internet.            | Only available for organizations owned by a GitHub Enterprise account. Used for InnerSource practices and shared internal tooling. |
+
+## 0.17.2
+
+### Patch Changes
+
+- [#711](https://github.com/bingo-js/bingo/pull/711) [`30aa9ae`](https://github.com/bingo-js/bingo/commit/30aa9aecf3ecb65f14b44c26785d7981afc4355d) Thanks [@michaelfaith](https://github.com/michaelfaith)! - You can now specify an `onFailSuggestion` for any `scripts` that you defined. If a script fails and has an `onFailSuggestion`, that suggestion will be added to the rest of the `suggestions` resulting from the Creation run. This is useful for providing fallback guidance to users if their environment doesn't support a particular script.
+
+## 0.17.1
+
+### Patch Changes
+
+- [#675](https://github.com/bingo-js/bingo/pull/675) [`1fc3157`](https://github.com/bingo-js/bingo/commit/1fc31575653fb781e65aac8dac35a2cca36abf64) Thanks [@michaelfaith](https://github.com/michaelfaith)! - Re-exported `SystemRunner` and `SystemRunnerResult` from `bingo-systems`, since these are constituents of `InputWithArgs`.
+- Updated dependencies [[`1fc3157`](https://github.com/bingo-js/bingo/commit/1fc31575653fb781e65aac8dac35a2cca36abf64)]:
+  - bingo-systems@0.10.1
+
 ## 0.17.0
 
 ### Minor Changes

@@ -35,10 +35,10 @@ export interface PrepareOptionsSettings<
  * if the base's prepare exists. Returns the existing settings otherwise.
  * @see {@link http://create.bingo/build/apis/prepare-options}
  */
-export async function prepareOptions<OptionsShape extends AnyShape>(
+export const prepareOptions = async <OptionsShape extends AnyShape>(
   base: HasOptionsAndMaybePrepare<OptionsShape>,
   settings: PrepareOptionsSettings<OptionsShape> = {},
-): Promise<Partial<InferredObject<OptionsShape>>> {
+): Promise<Partial<InferredObject<OptionsShape>>> => {
   const { existing = {} } = settings;
   if (!base.prepare) {
     return existing;
@@ -65,4 +65,4 @@ export async function prepareOptions<OptionsShape extends AnyShape>(
     }),
     ...existing,
   })) as Partial<InferredObject<OptionsShape>>;
-}
+};

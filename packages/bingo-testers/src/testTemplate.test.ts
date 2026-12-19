@@ -10,13 +10,11 @@ describe(testTemplate, () => {
       options: {
         value: z.string(),
       },
-      produce({ options }) {
-        return {
-          files: {
-            'value.txt': options.value,
-          },
-        };
-      },
+      produce: ({ options }) => ({
+        files: {
+          'value.txt': options.value,
+        },
+      }),
     });
 
     it('passes options to the block when provided via options', async () => {

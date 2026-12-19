@@ -9,8 +9,9 @@ import type { Template } from '../../types/templates.ts';
 import type { ClackDisplay } from '../display/createClackDisplay.ts';
 import { runSpinnerTask } from '../display/runSpinnerTask.ts';
 import { prepareGitRepository } from '../repository/prepareGitRepository.ts';
+import type { RepositoryVisibility } from './types.ts';
 
-export async function createRemoteRepository<
+export const createRemoteRepository = async <
   OptionsShape extends AnyShape = AnyShape,
   Refinements = unknown,
 >(
@@ -18,7 +19,8 @@ export async function createRemoteRepository<
   locator: RepositoryLocator,
   system: BingoSystem,
   template: Template<OptionsShape, Refinements>,
-): Promise<Error | undefined> {
+  repoVisibility: RepositoryVisibility = 'public',
+): Promise<Error | undefined> => {
   const remoteDescriptor = `${locator.owner}/${locator.repository}`;
   const creationResult = await runSpinnerTask(
     display,
@@ -26,6 +28,7 @@ export async function createRemoteRepository<
     `Created repository on GitHub`,
     async (): Promise<undefined> => {
       await newGitHubRepository({
+        access: repoVisibility,
         octokit: system.fetchers.octokit,
         owner: locator.owner,
         repository: locator.repository,
@@ -45,4 +48,4 @@ export async function createRemoteRepository<
       `  ${styleText('green', `https://github.com/${remoteDescriptor}`)}`,
     ].join('\n'),
   );
-}
+};

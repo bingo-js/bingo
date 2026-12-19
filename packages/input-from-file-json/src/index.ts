@@ -1,1 +1,5 @@
-export { inputFromFileJson } from './inputFromFileJson.ts';
+export {
+  inputFromFileJson,
+  type InputFromFileJsonProps,
+  type InputFromFileJsonPropsShape,
+} from './inputFromFileJson.ts';

@@ -24,6 +24,7 @@ const valuesSchema = z.object({
   offline: z.boolean().optional(),
   owner: z.string().optional(),
   remote: z.boolean().optional(),
+  'repo-visibility': z.enum(['public', 'private', 'internal']).optional(),
   repository: z.string().optional(),
   'skip-files': z.boolean().optional(),
   'skip-requests': z.boolean().optional(),
@@ -39,14 +40,14 @@ export interface RunCliSettings<OptionsShape extends AnyShape = AnyShape, Refine
   values: RunCliRawValues;
 }
 
-export async function runCli<OptionsShape extends AnyShape = AnyShape, Refinements = unknown>({
+export const runCli = async <OptionsShape extends AnyShape = AnyShape, Refinements = unknown>({
   argv,
   display,
   from,
   rerunFrom = from,
   template,
   values,
-}: RunCliSettings<OptionsShape, Refinements>): Promise<typeof cliStatuses.error | ModeResults> {
+}: RunCliSettings<OptionsShape, Refinements>): Promise<typeof cliStatuses.error | ModeResults> => {
   const unknownFlags = getUnknownFlags(values, template.options);
   if (unknownFlags.length) {
     logUnknownFlags(unknownFlags);
@@ -54,6 +55,11 @@ export async function runCli<OptionsShape extends AnyShape = AnyShape, Refinemen
   }
 
   const validatedValues = valuesSchema.parse(values);
+  if (validatedValues['repo-visibility'] && !validatedValues.remote) {
+    logOutro(styleText('red', '--repo-visibility can only be used alongside --remote.'));
+    return cliStatuses.error;
+  }
+
   const productionSettings = await readProductionSettings({
     from,
     ...validatedValues,
@@ -72,6 +78,7 @@ export async function runCli<OptionsShape extends AnyShape = AnyShape, Refinemen
     display,
     from,
     remote: validatedValues.remote,
+    repoVisibility: validatedValues['repo-visibility'] ?? 'public',
     rerunCommand: getRerunCommand(rerunFrom),
     skips: {
       files: validatedValues['skip-files'],
@@ -87,4 +94,4 @@ export async function runCli<OptionsShape extends AnyShape = AnyShape, Refinemen
         ...sharedSettings,
         configFile: productionSettings.configFile,
       });
-}
+};

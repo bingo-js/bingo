@@ -6,12 +6,14 @@ import jsdoc from 'eslint-plugin-jsdoc';
 import jsonc from 'eslint-plugin-jsonc';
 import packageJson from 'eslint-plugin-package-json';
 import perfectionist from 'eslint-plugin-perfectionist';
+import preferArrowFunctions from 'eslint-plugin-prefer-arrow-functions';
 import * as regexp from 'eslint-plugin-regexp';
+import unicorn from 'eslint-plugin-unicorn';
 import yml from 'eslint-plugin-yml';
-import { defineConfig } from 'eslint/config';
+import { type ConfigObject, defineConfig } from 'eslint/config';
 import tseslint from 'typescript-eslint';
 
-export default defineConfig(
+const config: ConfigObject[] = defineConfig(
   {
     ignores: [
       '**/*.snap',
@@ -20,8 +22,7 @@ export default defineConfig(
       'packages/*/.astro',
       'packages/*/dist',
       'packages/*/lib',
-      // Remove after https://github.com/bingo-js/bingo/issues/527
-      'packages/*/bin/*.js',
+      'packages/create/bin/index.js',
       'packages/site/src/content',
       'packages/site/src/env.d.ts',
       'pnpm-lock.yaml',
@@ -35,9 +36,11 @@ export default defineConfig(
       jsdoc.configs['flat/contents-typescript-error'],
       jsdoc.configs['flat/logical-typescript-error'],
       jsdoc.configs['flat/stylistic-typescript-error'],
+      preferArrowFunctions.configs.all,
       regexp.configs['flat/recommended'],
       tseslint.configs.strictTypeChecked,
       tseslint.configs.stylisticTypeChecked,
+      unicorn.configs.unopinionated,
     ],
     files: ['**/*.js', '**/*.ts'],
     languageOptions: {
@@ -71,6 +74,18 @@ export default defineConfig(
       'no-useless-rename': 'error',
       'object-shorthand': 'error',
       'operator-assignment': 'error',
+
+      // conflicts with typescript's noImplicitReturns
+      'unicorn/no-useless-undefined': 'off',
+
+      // Overly strict
+      'unicorn/prefer-string-raw': 'off',
+      'unicorn/require-array-sort-compare': 'off',
+
+      // Redundant or unnecessary
+      '@typescript-eslint/no-unsafe-enum-assignment': 'off',
+      'unicorn/better-dom-traversing': 'off',
+      'unicorn/no-unnecessary-polyfills': 'off',
     },
     settings: { perfectionist: { partitionByComment: true, type: 'natural' } },
   },
@@ -99,6 +114,7 @@ export default defineConfig(
       '@typescript-eslint/no-unsafe-assignment': 'off',
       '@typescript-eslint/no-unsafe-class-instance-assignment': 'off',
       'vitest/prefer-describe-function-title': 'error',
+      'vitest/require-top-level-describe': 'error',
     },
     settings: { vitest: { typecheck: true } },
   },
@@ -124,3 +140,5 @@ export default defineConfig(
     },
   },
 );
+
+export default config;

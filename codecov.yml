@@ -1,0 +1,41 @@
+component_management:
+  individual_components:
+    - component_id: bingo
+      paths:
+        - packages/bingo/**
+    - component_id: bingo-fs
+      paths:
+        - packages/bingo-fs/**
+    - component_id: bingo-handlebars
+      paths:
+        - packages/bingo-handlebars/**
+    - component_id: bingo-requests
+      paths:
+        - packages/bingo-requests/**
+    - component_id: bingo-stratum
+      paths:
+        - packages/bingo-stratum/**
+    - component_id: bingo-stratum-testers
+      paths:
+        - packages/bingo-stratum-testers/**
+    - component_id: bingo-systems
+      paths:
+        - packages/bingo-systems/**
+    - component_id: bingo-testers
+      paths:
+        - packages/bingo-testers/**
+    - component_id: input-from-fetch
+      paths:
+        - packages/input-from-fetch/**
+    - component_id: input-from-file
+      paths:
+        - packages/input-from-file/**
+    - component_id: input-from-file-json
+      paths:
+        - packages/input-from-file-json/**
+    - component_id: input-from-octokit
+      paths:
+        - packages/input-from-octokit/**
+    - component_id: input-from-script
+      paths:
+        - packages/input-from-script/**

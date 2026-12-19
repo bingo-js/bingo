@@ -2,7 +2,7 @@ import type { SystemRunner } from 'bingo-systems';
 
 export type GitRepositoryType = 'none' | 'root' | 'subdirectory';
 
-export async function getGitRepositoryType(runner: SystemRunner): Promise<GitRepositoryType> {
+export const getGitRepositoryType = async (runner: SystemRunner): Promise<GitRepositoryType> => {
   const result = await runner('git rev-parse --git-dir');
   const message = result.stdout?.toString();
 
@@ -15,4 +15,4 @@ export async function getGitRepositoryType(runner: SystemRunner): Promise<GitRep
   }
 
   return 'subdirectory';
-}
+};

@@ -12,22 +12,20 @@ vi.mock('./getRequestSender.js', () => ({
   },
 }));
 
-function createStubSystem() {
-  return {
-    directory: '',
-    display: {
-      item: vi.fn(),
-      log: vi.fn(),
-    },
-    fetchers: {
-      fetch: vi.fn(),
-      octokit: {} as Octokit,
-    },
-    fs: {} as WritingFileSystem,
-    runner: vi.fn(),
-    take: vi.fn(),
-  };
-}
+const createStubSystem = () => ({
+  directory: '',
+  display: {
+    item: vi.fn(),
+    log: vi.fn(),
+  },
+  fetchers: {
+    fetch: vi.fn(),
+    octokit: {} as Octokit,
+  },
+  fs: {} as WritingFileSystem,
+  runner: vi.fn(),
+  take: vi.fn(),
+});
 
 describe(applyRequestsToSystem, () => {
   it('does not do anything when getRequestSender returns undefined', async () => {
@@ -96,7 +94,7 @@ describe(applyRequestsToSystem, () => {
   });
 
   it('displays the error when a request rejects', async () => {
-    const error = new Error();
+    const error = new Error('Oh no!');
     const id = 'abc';
     const send = vi.fn().mockRejectedValueOnce(error);
     const system = createStubSystem();

@@ -20,9 +20,13 @@ vi.mock('./applyRequestsToSystem', () => ({
   },
 }));
 
-const mockApplyScriptsToSystem = vi.fn();
+const mockApplyScriptsToSystem = vi.fn().mockResolvedValue([]);
 
 vi.mock('./applyScriptsToSystem', () => ({
+  scriptStatus: {
+    success: 0,
+    error: 1,
+  },
   get applyScriptsToSystem() {
     return mockApplyScriptsToSystem;
   },
@@ -116,6 +120,40 @@ describe(runCreation, () => {
     });
 
     expect(mockApplyScriptsToSystem).toHaveBeenCalledWith(creation.scripts, mockSystem);
+  });
+
+  it('returns new suggestions suggestions without mutating the creation', async () => {
+    const creation = {
+      scripts: ['echo Hello, world'],
+      suggestions: ['Existing suggestion'],
+    };
+    mockApplyScriptsToSystem.mockResolvedValueOnce([
+      { status: 0 },
+      { status: 1, suggestion: 'Script suggestion' },
+      { status: 1 },
+    ]);
+
+    await expect(
+      runCreation(creation, {
+        system: mockSystem,
+      }),
+    ).resolves.toEqual({ newSuggestions: ['Script suggestion'] });
+
+    expect(creation.suggestions).toEqual(['Existing suggestion']);
+  });
+
+  it('returns no new suggestions when none are returned from the script run', async () => {
+    const creation = {
+      scripts: ['echo Hello, world'],
+      suggestions: ['Existing suggestion'],
+    };
+    mockApplyScriptsToSystem.mockResolvedValueOnce([{ status: 0 }, { status: 1 }, { status: 1 }]);
+
+    await expect(
+      runCreation(creation, {
+        system: mockSystem,
+      }),
+    ).resolves.toEqual({ newSuggestions: [] });
   });
 
   it("doesn't apply requests to system when no requests are provided", async () => {

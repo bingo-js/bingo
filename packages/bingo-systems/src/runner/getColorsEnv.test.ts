@@ -2,12 +2,10 @@ import { describe, expect, it } from 'vitest';
 
 import { getColorsEnv } from './getColorsEnv.ts';
 
-function createStdout(isTTY: boolean, maxColors = 0) {
-  return {
-    hasColors: (count: number) => count <= maxColors,
-    isTTY,
-  };
-}
+const createStdout = (isTTY: boolean, maxColors = 0) => ({
+  hasColors: (count: number) => count <= maxColors,
+  isTTY,
+});
 
 describe(getColorsEnv, () => {
   it('returns undefined when stdout is not a TTY', () => {

@@ -32,12 +32,10 @@ vi.mock('bingo-systems', () => ({
 }));
 
 const inputDoubler = createInput({
-  args: {
+  props: {
     value: z.number(),
   },
-  produce({ args }) {
-    return args.value * 2;
-  },
+  produce: ({ props }) => props.value * 2,
 });
 
 const mockDisplay = {
@@ -175,7 +173,7 @@ describe(createSystemContext, () => {
       );
     });
 
-    it('passes args to an input with an args schema', () => {
+    it('passes props to an input with a props schema', () => {
       const { take } = createSystemContext({ directory: '.' });
 
       const actual = take(inputDoubler, { value: 2 });

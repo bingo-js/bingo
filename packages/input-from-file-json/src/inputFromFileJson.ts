@@ -1,10 +1,20 @@
-import { createInput } from 'bingo';
-import { inputFromFile } from 'input-from-file';
+import { createInput, type InputWithProps } from 'bingo';
+import {
+  inputFromFile,
+  type InputFromFileProps,
+  type InputFromFilePropsShape,
+} from 'input-from-file';
 
-export const inputFromFileJson = createInput({
-  args: inputFromFile.args,
-  async produce({ args, take }) {
-    const text = await take(inputFromFile, args);
+export type InputFromFileJsonProps = InputFromFileProps;
+export type InputFromFileJsonPropsShape = InputFromFilePropsShape;
+
+export const inputFromFileJson: InputWithProps<
+  Promise<unknown>,
+  InputFromFileJsonPropsShape
+> = createInput({
+  props: inputFromFile.props,
+  produce: async ({ props, take }) => {
+    const text = await take(inputFromFile, props);
 
     if (text instanceof Error) {
       return text;

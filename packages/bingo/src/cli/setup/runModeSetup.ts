@@ -17,6 +17,7 @@ import { cliMessages } from '../messages.ts';
 import { parseZodArgs } from '../parsers/parseZodArgs.ts';
 import { promptForDirectory } from '../prompts/promptForDirectory.ts';
 import { promptForOptionSchemas } from '../prompts/promptForOptionSchemas.ts';
+import type { RepositoryVisibility } from '../remotes/types.ts';
 import { prepareGitRepository } from '../repository/prepareGitRepository.ts';
 import { resolveLocalRepository } from '../repository/resolveLocalRepository.ts';
 import { cliStatuses } from '../status.ts';
@@ -33,13 +34,14 @@ export interface RunModeSetupSettings<
   from: string;
   offline?: boolean;
   remote?: boolean;
+  repoVisibility?: RepositoryVisibility;
   repository?: string;
   rerunCommand: string;
   skips?: RequestedSkips;
   template: Template<OptionsShape, Refinements>;
 }
 
-export async function runModeSetup<
+export const runModeSetup = async <
   OptionsShape extends AnyShape = AnyShape,
   Refinements = unknown,
 >({
@@ -50,10 +52,11 @@ export async function runModeSetup<
   from,
   offline = false,
   remote: requestedRemote,
+  repoVisibility = 'public',
   rerunCommand,
   skips = {},
   template,
-}: RunModeSetupSettings<OptionsShape, Refinements>): Promise<ModeResults> {
+}: RunModeSetupSettings<OptionsShape, Refinements>): Promise<ModeResults> => {
   logStartText('setup', offline);
 
   const directory = await promptForDirectory({
@@ -81,6 +84,12 @@ export async function runModeSetup<
     ...providedTemplateOptions,
   };
 
+  const rerunOptions = {
+    ...providedOptions,
+    ...(requestedRemote ? { remote: true } : {}),
+    ...(repoVisibility === 'public' ? {} : { 'repo-visibility': repoVisibility }),
+  };
+
   const preparedOptions = await runSpinnerTask(
     display,
     'Inferring default options from system',
@@ -94,7 +103,7 @@ export async function runModeSetup<
     },
   );
   if (preparedOptions instanceof Error) {
-    logRerunSuggestion(rerunCommand, providedOptions);
+    logRerunSuggestion(rerunCommand, rerunOptions);
     return { status: cliStatuses.error };
   }
 
@@ -116,7 +125,7 @@ export async function runModeSetup<
   const { message, remote, repositoryType } = await resolveLocalRepository(
     display,
     { repository, ...baseOptions.completed },
-    { offline, remote: requestedRemote },
+    { offline, remote: requestedRemote, repoVisibility },
     system,
     template,
   );
@@ -191,4 +200,4 @@ export async function runModeSetup<
     status: cliStatuses.success,
     suggestions: creation.suggestions,
   };
-}
+};

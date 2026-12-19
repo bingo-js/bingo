@@ -15,13 +15,13 @@ import { type CliStatus, cliStatuses } from './status.ts';
  * Runs an interactive CLI to generate and apply a template's output.
  * @see {@link https://create.bingo/build/apis/run-template-cli}
  */
-export async function runTemplateCli<
+export const runTemplateCli = async <
   OptionsShape extends AnyShape = AnyShape,
   Refinements = unknown,
 >(
   template: Template<OptionsShape, Refinements>,
   providedTemplatePackageData?: DisplayPackageData,
-): Promise<CliStatus> {
+): Promise<CliStatus> => {
   const templatePackageData = providedTemplatePackageData ?? (await getTemplatePackageData());
 
   if (templatePackageData instanceof Error) {
@@ -51,4 +51,4 @@ export async function runTemplateCli<
       values,
     });
   });
-}
+};

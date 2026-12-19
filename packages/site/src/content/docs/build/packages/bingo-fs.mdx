@@ -72,7 +72,7 @@ For example, this Bingo template produces an executable `.husky/pre-commit` file
 import { createTemplate } from 'bingo';
 
 export default createTemplate({
-  produce() {
+  produce: () => {
     return {
       '.husky': {
         'pre-commit': ['npx lint-staged\n', { executable: true }],
@@ -89,7 +89,7 @@ For example, this Bingo template produces a `.github/FUNDING.yaml` file that use
 import { createTemplate } from 'bingo';
 
 export default createTemplate({
-  produce() {
+  produce: () => {
     return {
       '.github': {
         'FUNDING.yaml': ['github: abc', { previously: ['FUNDING.yml'] }],

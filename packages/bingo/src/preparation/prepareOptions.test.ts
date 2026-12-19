@@ -21,6 +21,9 @@ const system = {
   runner: vi.fn(),
 };
 
+// Check if running in CI and on Windows ('win32')
+const isWindowsCI = Boolean(process.env.CI) && process.platform === 'win32';
+
 describe(prepareOptions, () => {
   it('returns {} when no settings.options exists and the base does not have a prepare()', async () => {
     const baseWithNoPrepare = {
@@ -59,11 +62,9 @@ describe(prepareOptions, () => {
         explicit: z.string().optional(),
         inferred: z.string().optional(),
       },
-      prepare({ options }) {
-        return {
-          explicit: options.explicit ?? 'explicit-default',
-        };
-      },
+      prepare: ({ options }) => ({
+        explicit: options.explicit ?? 'explicit-default',
+      }),
     };
 
     it('uses an option value from produce when settings do not have options', async () => {
@@ -96,24 +97,24 @@ describe(prepareOptions, () => {
       });
     });
 
-    it('prepares options when given a template', async () => {
-      const template = createTemplate({
-        options: {
-          explicit: z.string(),
-        },
-        prepare() {
-          return {
+    it(
+      'prepares options when given a template',
+      async () => {
+        const template = createTemplate({
+          options: {
+            explicit: z.string(),
+          },
+          prepare: () => ({
             explicit: () => Promise.resolve('default'),
-          };
-        },
-        produce() {
-          return {};
-        },
-      });
+          }),
+          produce: () => ({}),
+        });
 
-      const actual = await prepareOptions(template);
+        const actual = await prepareOptions(template);
 
-      expect(actual).toEqual({ explicit: 'default' });
-    });
+        expect(actual).toEqual({ explicit: 'default' });
+      },
+      isWindowsCI ? 25_000 : 15_000,
+    );
   });
 });

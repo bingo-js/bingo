@@ -1,5 +1,5 @@
 {
-  "badgeTemplate": "\t<a href=\"#contributors\" target=\"_blank\"><img alt=\"👪 All Contributors: <%= contributors.length %>\" src=\"https://img.shields.io/badge/%F0%9F%91%AA_all_contributors-<%= contributors.length %>-21bb42.svg\" /></a>",
+  "badgeTemplate": "\t<a href=\"#contributors\" target=\"_blank\"><img alt=\"All Contributors: <%= contributors.length %>\" src=\"https://img.shields.io/github/all-contributors/bingo-js/bingo?style=flat-square&color=cba6f7\" /></a>",
   "commit": false,
   "commitConvention": "angular",
   "commitType": "docs",
@@ -100,7 +100,8 @@
         "bug",
         "doc",
         "content",
-        "tool"
+        "tool",
+        "test"
       ]
     },
     {
@@ -163,6 +164,15 @@
       "name": "cisheengai",
       "avatar_url": "https://avatars.githubusercontent.com/u/359751265?v=4",
       "profile": "https://github.com/cisheengai",
+      "contributions": [
+        "code"
+      ]
+    },
+    {
+      "login": "jatinprajapati7869",
+      "name": "Jatin",
+      "avatar_url": "https://avatars.githubusercontent.com/u/99117056?v=4",
+      "profile": "http://tsuzuri.xyz",
       "contributions": [
         "code"
       ]

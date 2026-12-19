@@ -33,18 +33,18 @@ export const promptForDirectory = async <OptionsShape extends AnyShape, Refineme
     validate: validateNewDirectory,
   });
 
-  if (!prompts.isCancel(directory)) {
-    await fs.mkdir(directory, { recursive: true });
-  } else {
+  if (prompts.isCancel(directory)) {
     return undefined;
+  } else {
+    await fs.mkdir(directory, { recursive: true });
   }
 
   return directory;
 };
 
-function createDefaultDirectory(name: string) {
+const createDefaultDirectory = (name: string) => {
   const [, scope = '', base = name] = /^@([^/]+)\/(.*)$/.exec(name) ?? [];
   const words = [scope, base.replace(/^create(?:[^a-z]+|$)/i, '')].filter(Boolean).join('-');
 
   return `my-${slugify(words, { lower: true })}`;
-}
+};

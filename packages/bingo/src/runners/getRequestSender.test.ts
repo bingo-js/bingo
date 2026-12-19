@@ -4,12 +4,10 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { getRequestSender } from './getRequestSender.ts';
 
-function createMockSystemFetchers() {
-  return {
-    fetch: vi.fn(),
-    octokit: { request: vi.fn() },
-  };
-}
+const createMockSystemFetchers = () => ({
+  fetch: vi.fn(),
+  octokit: { request: vi.fn() },
+});
 
 const owner = 'test-owner';
 const repo = 'test-repo';

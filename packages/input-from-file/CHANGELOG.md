@@ -1,5 +1,35 @@
 # input-from-file
 
+## 0.10.0
+
+### Minor Changes
+
+- [#787](https://github.com/bingo-js/bingo/pull/787) [`60b1b9f`](https://github.com/bingo-js/bingo/commit/60b1b9fbacef46b5a6180c34f092d6937dd539b4) Thanks [@michaelfaith](https://github.com/michaelfaith)! - Input "Args" are now referred to as "Props". All input-related types with "Args" in the name have been changed to use "Props", including:
+  
+  - `InputFromFileProps`
+  - `InputFromFilePropsShape`
+  - `InputFromFilesProps`
+  - `InputFromFilesPropsShape`
+
+### Patch Changes
+
+- Updated dependencies [[`60b1b9f`](https://github.com/bingo-js/bingo/commit/60b1b9fbacef46b5a6180c34f092d6937dd539b4)]:
+  - bingo@0.18.0
+
+## 0.9.2
+
+### Patch Changes
+
+- [#758](https://github.com/bingo-js/bingo/pull/758) [`16aecd1`](https://github.com/bingo-js/bingo/commit/16aecd1d8fad85acc9978f0c6b76a1a6f8c77035) Thanks [@michaelfaith](https://github.com/michaelfaith)! - Added new `inputFromFiles` input that allows you to define an array of multiple `filePaths` or an array of `globPatterns` and return the contents of all files matched.
+
+## 0.9.1
+
+### Patch Changes
+
+- [#675](https://github.com/bingo-js/bingo/pull/675) [`1fc3157`](https://github.com/bingo-js/bingo/commit/1fc31575653fb781e65aac8dac35a2cca36abf64) Thanks [@michaelfaith](https://github.com/michaelfaith)! - Exported explicit type for this input's args as `InputFromFileArgs`.
+- Updated dependencies [[`1fc3157`](https://github.com/bingo-js/bingo/commit/1fc31575653fb781e65aac8dac35a2cca36abf64)]:
+  - bingo@0.17.1
+
 ## 0.9.0
 
 ### Minor Changes

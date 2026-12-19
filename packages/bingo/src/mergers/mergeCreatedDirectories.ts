@@ -9,11 +9,11 @@ export const mergeCreatedDirectories = (
   return mergeCreatedDirectoriesWorker(firsts, seconds, []);
 };
 
-function mergeCreatedDirectoriesWorker(
+const mergeCreatedDirectoriesWorker = (
   firsts: CreatedDirectory,
   seconds: CreatedDirectory,
   path: string[],
-) {
+) => {
   const result: CreatedDirectory = { ...firsts };
 
   for (const i in seconds) {
@@ -39,4 +39,4 @@ function mergeCreatedDirectoriesWorker(
   }
 
   return result;
-}
+};

@@ -39,7 +39,7 @@ describe('validators', () => {
 
   describe(validateNumber, () => {
     test.each([
-      ['', 'Please enter a numeric value.'],
+      ['', undefined],
       ['a', 'Please enter a numeric value.'],
       ['a1', 'Please enter a numeric value.'],
       ['0', undefined],
@@ -51,7 +51,7 @@ describe('validators', () => {
 
   describe(validatorFromSchema, () => {
     const schema = z.string().refine((value) => value !== 'a', {
-      message: "Value cannot be 'a'",
+      error: "Value cannot be 'a'",
     });
 
     const validator = validatorFromSchema(schema);

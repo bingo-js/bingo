@@ -3,9 +3,5 @@ export const applyMerger = <T>(
   second: T | undefined,
   merger: (first: T, second: T) => T,
 ): T | undefined => {
-  if (first == null || second == null) {
-    return second ?? first ?? undefined;
-  }
-
-  return merger(first, second);
+  return first == null || second == null ? (second ?? first ?? undefined) : merger(first, second);
 };

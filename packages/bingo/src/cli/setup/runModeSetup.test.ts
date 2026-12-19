@@ -5,6 +5,7 @@ import { z } from 'zod';
 
 import { createTemplate } from '../../creators/createTemplate.ts';
 import type { ClackDisplay } from '../display/createClackDisplay.ts';
+import { logRerunSuggestion } from '../loggers/logRerunSuggestion.ts';
 import { cliMessages } from '../messages.ts';
 import { cliStatuses } from '../status.ts';
 import { runModeSetup } from './runModeSetup.ts';
@@ -176,6 +177,27 @@ describe(runModeSetup, () => {
 
     expect(actual).toEqual({
       status: cliStatuses.cancelled,
+    });
+  });
+
+  it('preserves private remote options in rerun suggestions', async () => {
+    vi.mocked(logRerunSuggestion).mockClear();
+    mockPromptForDirectory.mockResolvedValueOnce('test-directory');
+    mockPrepareOptions.mockResolvedValueOnce(new Error('Oh no!'));
+
+    await runModeSetup({
+      argv,
+      display,
+      from,
+      remote: true,
+      repoVisibility: 'private',
+      rerunCommand,
+      template,
+    });
+
+    expect(logRerunSuggestion).toHaveBeenCalledWith(rerunCommand, {
+      remote: true,
+      'repo-visibility': 'private',
     });
   });
 

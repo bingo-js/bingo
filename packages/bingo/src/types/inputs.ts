@@ -3,30 +3,30 @@ import type { ReadingFileSystem, SystemFetchers, SystemRunner } from 'bingo-syst
 import type { AnyShape, InferredObject } from './shapes.ts';
 
 /**
- * An Input that might have args schema defined.
+ * An Input that might have props schema defined.
  * @template Result Return type from the Input's produce().
- * @template ArgsShape Arguments schema, if the Input defines them.
+ * @template PropsShape Props schema, if the Input defines them.
  * @see {@link https://create.bingo/build/details/inputs}
  */
 export type Input<
   Result,
-  ArgsShape extends AnyShape | undefined = undefined,
-> = ArgsShape extends AnyShape ? InputWithArgs<Result, ArgsShape> : InputWithoutArgs<Result>;
+  PropsShape extends AnyShape | undefined = undefined,
+> = PropsShape extends AnyShape ? InputWithProps<Result, PropsShape> : InputWithoutProps<Result>;
 
 /**
- * Shared helper functions and information passed to Inputs, including args.
- * @template Args Values as defined by the Input's args schema.
+ * Shared helper functions and information passed to Inputs, including props.
+ * @template Props Values as defined by the Input's props schema.
  * @see {@link https://create.bingo/build/details/contexts#input-contexts}
  */
-export interface InputContextWithArgs<Args extends object> extends InputContextWithoutArgs {
-  args: Args;
+export interface InputContextWithProps<Props extends object> extends InputContextWithoutProps {
+  props: Props;
 }
 
 /**
  * Shared helper functions and information passed to Inputs.
  * @see {@link https://create.bingo/build/details/contexts#input-contexts}
  */
-export interface InputContextWithoutArgs {
+export interface InputContextWithoutProps {
   fetchers: SystemFetchers;
 
   /**
@@ -44,42 +44,42 @@ export interface InputContextWithoutArgs {
 }
 
 /**
- * Producer function for an Input that defines an args schema.
+ * Producer function for an Input that defines a props schema.
  */
-export type InputProducerWithArgs<Result, ArgsSchema extends AnyShape> = (
-  context: InputContextWithArgs<InferredObject<ArgsSchema>>,
+export type InputProducerWithProps<Result, PropsSchema extends AnyShape> = (
+  context: InputContextWithProps<InferredObject<PropsSchema>>,
 ) => Result;
 
 /**
- * Producer function for an Input that does not define an args schema.
+ * Producer function for an Input that does not define a props schema.
  */
-export type InputProducerWithoutArgs<Result> = (context: InputContextWithoutArgs) => Result;
+export type InputProducerWithoutProps<Result> = (context: InputContextWithoutProps) => Result;
 
 /**
- * An Input that defines an args schema.
+ * An Input that defines a props schema.
  * @see {@link https://create.bingo/build/details/inputs}
  */
-export interface InputWithArgs<Result, ArgsSchema extends AnyShape> {
-  (context: InputContextWithArgs<InferredObject<ArgsSchema>>): Result;
-  args: ArgsSchema;
+export interface InputWithProps<Result, PropsSchema extends AnyShape> {
+  (context: InputContextWithProps<InferredObject<PropsSchema>>): Result;
+  props: PropsSchema;
 }
 
 /**
- * An Input that does not define an args schema.
+ * An Input that does not define a props schema.
  * @see {@link https://create.bingo/build/details/inputs}
  */
-export type InputWithoutArgs<Result> = (context: InputContextWithoutArgs) => Result;
+export type InputWithoutProps<Result> = (context: InputContextWithoutProps) => Result;
 
 /**
- * Args provided to an Input, checked against the args expected by its context.
- * Resolves to never on mismatch so calls fall through to the args schema overload.
- * @template Args Values provided for the Input's args.
+ * Props provided to an Input, checked against the props expected by its context.
+ * Resolves to never on mismatch so calls fall through to the props schema overload.
+ * @template Props Values provided for the Input's props.
  * @template Context Input context expected by the Input.
  */
-export type ProvidedInputArgs<Args extends object, Context> =
-  Context extends InputContextWithArgs<infer Expected>
-    ? Expected extends Args
-      ? Args
+export type ProvidedInputProps<Props extends object, Context> =
+  Context extends InputContextWithProps<infer Expected>
+    ? Expected extends Props
+      ? Props
       : never
     : never;
 
@@ -89,32 +89,32 @@ export type ProvidedInputArgs<Args extends object, Context> =
  */
 export interface TakeInput {
   /**
-   * Runs the produce() of an Input whose result type depends on its args.
-   * @param input Input whose result type depends on its args.
-   * @param args Values corresponding to the Input's args.
+   * Runs the produce() of an Input whose result type depends on its props.
+   * @param input Input whose result type depends on its props.
+   * @param props Values corresponding to the Input's props.
    */
   <
-    const Args extends object,
+    const Props extends object,
     Result,
-    Context extends InputContextWithoutArgs = InputContextWithArgs<Args>,
+    Context extends InputContextWithoutProps = InputContextWithProps<Props>,
   >(
     input: (context: Context) => Result,
-    args: ProvidedInputArgs<Args, Context>,
+    props: ProvidedInputProps<Props, Context>,
   ): Result;
 
   /**
-   * Runs the produce() of an Input with args schema.
-   * @param input Input that defines an args schema.
-   * @param args Values corresponding to the Input's args schema.
+   * Runs the produce() of an Input with props schema.
+   * @param input Input that defines a props schema.
+   * @param props Values corresponding to the Input's props schema.
    */
-  <Result, ArgsShape extends AnyShape>(
-    input: InputWithArgs<Result, ArgsShape>,
-    args: InferredObject<ArgsShape>,
+  <Result, PropsShape extends AnyShape>(
+    input: InputWithProps<Result, PropsShape>,
+    props: InferredObject<PropsShape>,
   ): Result;
 
   /**
-   * Runs the produce() of an Input without an args schema.
-   * @param input Input that does not define an args schema.
+   * Runs the produce() of an Input without a props schema.
+   * @param input Input that does not define a props schema.
    */
-  <Result>(input: InputWithoutArgs<Result>): Result;
+  <Result>(input: InputWithoutProps<Result>): Result;
 }

@@ -1,1 +1,5 @@
-export { inputFromFetch } from './inputFromFetch.ts';
+export {
+  inputFromFetch,
+  type InputFromFetchProps,
+  type InputFromFetchPropsShape,
+} from './inputFromFetch.ts';
