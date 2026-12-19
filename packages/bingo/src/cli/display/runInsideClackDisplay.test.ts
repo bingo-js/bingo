@@ -60,6 +60,20 @@ describe(runInsideClackDisplay, () => {
     expect(mockLogOutro).toHaveBeenCalledWith('Bye!', expect.objectContaining({ items: {} }));
   });
 
+  it('passes item errors and the template package name to the outro', async () => {
+    const error = createError();
+
+    await runInsideClackDisplay(templatePackageData, (display) => {
+      display.item('request', 'abc', { error });
+      return Promise.resolve({ outro: 'Bye!', status: cliStatuses.success });
+    });
+
+    expect(mockLogOutro).toHaveBeenCalledWith(
+      'Bye!',
+      expect.objectContaining({ from: 'create-example', items: { request: { abc: { error } } } }),
+    );
+  });
+
   it('logs the error when the runner resolves with one', async () => {
     const actual = await runInsideClackDisplay(templatePackageData, () =>
       Promise.resolve({ error: createError(), status: cliStatuses.error }),

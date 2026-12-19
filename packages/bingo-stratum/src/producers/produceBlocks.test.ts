@@ -340,5 +340,21 @@ describe(produceBlocks, () => {
         expect.objectContaining({ cause, message }),
       );
     });
+
+    it('names the Block when its intake throws', () => {
+      const cause = new Error('Oh no!');
+      const block = base.createBlock({
+        about: { name: 'Example' },
+        intake: () => {
+          throw cause;
+        },
+        produce: () => ({}),
+        props: {},
+      });
+
+      expect(() => produceBlocks([block], { options: {} })).toThrow(
+        expect.objectContaining({ cause, message: 'Block Example failed: Oh no!' }),
+      );
+    });
   });
 });

@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -121,7 +122,7 @@ describe(formatError, () => {
   it('only includes stack frames from outside node_modules or the running template', () => {
     const error = createError('Oh no!', [
       'at read (/repo/node_modules/dependency/index.js:1:2)',
-      'at local (file:///repo/config.js:1:2)',
+      'at local (/repo/config.js:1:2)',
       'at pnpm (/repo/node_modules/.pnpm/a@1/node_modules/@scope/create-a/index.js:1:2)',
       String.raw`at windows (C:\repo\node_modules\@scope\create-a\index.js:1:2)`,
       'at engine (/repo/node_modules/bingo/index.js:1:2)',
@@ -137,6 +138,22 @@ describe(formatError, () => {
         String.raw`    at windows (@scope\create-a\index.js:1:2)`,
         hint,
       ].join('\n'),
+    );
+  });
+
+  it('converts file URLs in stack frames to paths', () => {
+    const error = createError('Oh no!', [`at local (${import.meta.url}:1:2)`]);
+
+    expect(formatError(error)).toBe(
+      `Error: Oh no!\n    at local (${fileURLToPath(import.meta.url)}:1:2)`,
+    );
+  });
+
+  it('includes up to three stack frames', () => {
+    const frames = [1, 2, 3, 4, 5].map((line) => `at run (/repo/config.js:${line.toString()}:1)`);
+
+    expect(formatError(createError('Oh no!', frames))).toBe(
+      ['Error: Oh no!', ...frames.slice(0, 3).map((frame) => `    ${frame}`), hint].join('\n'),
     );
   });
 
