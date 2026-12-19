@@ -55,11 +55,11 @@ export const mergeScripts = (first: CreatedScript[], second: CreatedScript[]): C
           return {
             commands,
             phase,
-            ...(onFailSuggestion !== undefined
-              ? { onFailSuggestion }
-              : !nonSilentPhaseScripts.has(makeSilenceHash({ commands, phase })) && {
+            ...(onFailSuggestion === undefined
+              ? !nonSilentPhaseScripts.has(makeSilenceHash({ commands, phase })) && {
                   silent: true,
-                }),
+                }
+              : { onFailSuggestion }),
           };
         })
         .filter((phaseCommand) => {
