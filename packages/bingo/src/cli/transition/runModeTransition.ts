@@ -18,12 +18,15 @@ import type { RepositoryVisibility } from '../remotes/types.ts';
 import { checkUncommittedChanges } from '../repository/checkUncommittedChanges.ts';
 import { clearLocalGitTags } from '../repository/clearLocalGitTags.ts';
 import { createInitialCommit } from '../repository/createInitialCommit.ts';
+import { listIgnoredFiles } from '../repository/listIgnoredFiles.ts';
 import { resolveLocalRepository } from '../repository/resolveLocalRepository.ts';
 import { cliStatuses } from '../status.ts';
 import type { ModeResults } from '../types.ts';
 import { clearTemplateFiles } from './clearTemplateFiles.ts';
 import { getForkedRepositoryLocator } from './getForkedRepositoryLocator.ts';
 import { readConfigSettings } from './readConfigSettings.ts';
+
+const maxListedIgnoredFiles = 10;
 
 export interface RunModeTransitionSettings<
   OptionsShape extends AnyShape = AnyShape,
@@ -95,6 +98,24 @@ export const runModeTransition = async <
           uncommittedChanges === 'changes'
             ? `Transitioning a repository cloned from ${repositoryLocator} clears all of its files, but this one has uncommitted changes. Commit or stash them, then re-run.`
             : `Transitioning a repository cloned from ${repositoryLocator} clears all of its files, but it couldn't be determined whether this one has uncommitted changes. Make sure git is installed and this is a git repository, then re-run.`,
+        ),
+        status: cliStatuses.error,
+      };
+    }
+
+    const ignoredFiles = await listIgnoredFiles(system.runner);
+    if (ignoredFiles?.length !== 0) {
+      logRerunSuggestion(rerunCommand, rerunOptions);
+      return {
+        error: new Error(
+          ignoredFiles
+            ? `Transitioning a repository cloned from ${repositoryLocator} clears all of its files, but this one has files ignored by Git that would be deleted:\n${ignoredFiles
+                .slice(0, maxListedIgnoredFiles)
+                .map((file) => `- ${file}`)
+                .join(
+                  '\n',
+                )}${ignoredFiles.length > maxListedIgnoredFiles ? `\n- ...and ${ignoredFiles.length - maxListedIgnoredFiles} more` : ''}\nMove or delete them, then re-run.`
+            : `Transitioning a repository cloned from ${repositoryLocator} clears all of its files, but it couldn't be determined whether this one has files ignored by Git. Make sure git is installed and this is a git repository, then re-run.`,
         ),
         status: cliStatuses.error,
       };
