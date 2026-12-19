@@ -53,7 +53,7 @@ export const base = createBase({
   options: {
     value: z.string().optional(),
   },
-  prepare() {
+  prepare: () => {
     return {
       value: 'default',
     };

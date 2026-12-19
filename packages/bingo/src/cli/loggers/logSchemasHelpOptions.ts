@@ -19,6 +19,5 @@ export const logSchemasHelpOptions = (packageName: string, schemas: AnyShape): v
   );
 };
 
-function asSentence(text: string | undefined) {
-  return text && text[0].toUpperCase() + text.slice(1) + '.';
-}
+const asSentence = (text: string | undefined) =>
+  text && text[0].toUpperCase() + text.slice(1) + '.';

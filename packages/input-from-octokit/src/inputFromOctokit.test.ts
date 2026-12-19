@@ -7,12 +7,10 @@ import { inputFromOctokit } from './inputFromOctokit.ts';
 const endpoint = 'GET /repos/{owner}/{repo}/labels';
 const options = { owner: 'TestOwner', repo: 'test-repo' };
 
-function createMockOctokitFetchers(request: Mock) {
-  return {
-    fetch: vi.fn(),
-    octokit: { request } as unknown as Octokit,
-  };
-}
+const createMockOctokitFetchers = (request: Mock) => ({
+  fetch: vi.fn(),
+  octokit: { request } as unknown as Octokit,
+});
 
 describe(inputFromOctokit, () => {
   it('returns undefined when there is no octokit', async () => {

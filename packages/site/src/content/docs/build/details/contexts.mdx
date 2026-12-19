@@ -28,7 +28,7 @@ export const inputCurrentTime = createInput({
   props: {
     roundTo: z.boolean().default(1000),
   },
-  produce({ props }) {
+  produce: ({ props }) => {
     return Math.floor(+new Date() * props.roundTo) / props.roundTo;
   },
 });
@@ -47,7 +47,7 @@ For example, this input retrieves a random Cat fact:
 import { createInput } from 'bingo';
 
 export const inputCatFact = createInput({
-  async produce({ fetchers }) {
+  produce: async ({ fetchers }) => {
     const response = await fetchers.fetch('https://catfact.ninja/fact');
     const data = (await response.json()) as { fact: string };
 
@@ -76,7 +76,7 @@ export const inputFromFile = createInput({
   props: {
     fileName: z.string(),
   },
-  async produce({ props, fs }) {
+  produce: async ({ props, fs }) => {
     return (await fs.readFile(props.fileName)).toString();
   },
 });
@@ -98,7 +98,7 @@ export const inputFromFetch = createInput({
   props: {
     resource: z.string(),
   },
-  async produce({ fetchers, offline, props }) {
+  produce: async ({ fetchers, offline, props }) => {
     return offline ? undefined : await fetchers.fetch(props.resource);
   },
 });
@@ -116,7 +116,7 @@ For example, this input retrieves the current Git user's email:
 import { createInput } from 'bingo';
 
 export const inputGitUserEmail = createInput({
-  async produce({ runner }) {
+  produce: async ({ runner }) => {
     return (await runner('git config user.email')).stdout;
   },
 });
@@ -143,7 +143,7 @@ export const inputFromFileJson = createInput({
   props: {
     filePath: z.string(),
   },
-  async produce({ props, take }) {
+  produce: async ({ props, take }) => {
     const text = await take(inputFromFile, props);
 
     if (text instanceof Error) {
@@ -193,7 +193,7 @@ export default createTemplate({
   options: {
     name: z.string().optional(),
   },
-  prepare({ log, options }) {
+  prepare: ({ log, options }) => {
     if (!options.name) {
       log(`Defaulting to --name "(anonymous)".`);
     }
@@ -201,7 +201,7 @@ export default createTemplate({
       name: '(anonymous)',
     };
   },
-  produce() {
+  produce: () => {
     // ...
   },
 });
@@ -240,12 +240,12 @@ export default createTemplate({
     name: z.string().optional(),
     title: z.string(),
   },
-  prepare({ options }) {
+  prepare: ({ options }) => {
     return {
       name: options.title.toLowerCase().replaceAll(' ', '-'),
     };
   },
-  produce() {
+  produce: () => {
     // ...
   },
 });
@@ -272,12 +272,12 @@ export default createTemplate({
   options: {
     nvm: z.string(),
   },
-  prepare({ take }) {
+  prepare: ({ take }) => {
     return {
       nvm: async () => await take(inputFromFile, { filePath: '.nvmrc' }),
     };
   },
-  produce() {
+  produce: () => {
     // ...
   },
 });
@@ -306,7 +306,7 @@ import { createTemplate, take } from 'bingo';
 import { z } from 'zod';
 
 export default createTemplate({
-  produce({ offline }) {
+  produce: ({ offline }) => {
     return {
       scripts: [offline ? 'pnpm install --offline' : 'pnpm install'],
     };
@@ -327,7 +327,7 @@ export default createTemplate({
   options: {
     title: z.string(),
   },
-  produce({ options }) {
+  produce: ({ options }) => {
     return {
       files: {
         'README.md': `# ${options.title}`,

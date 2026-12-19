@@ -16,7 +16,7 @@ export const inputFromFile: InputWithProps<
   props: {
     filePath: z.string(),
   },
-  async produce({ props, fs }) {
+  produce: async ({ props, fs }) => {
     try {
       return await fs.readFile(props.filePath);
     } catch (error) {

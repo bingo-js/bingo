@@ -62,11 +62,9 @@ describe(prepareOptions, () => {
         explicit: z.string().optional(),
         inferred: z.string().optional(),
       },
-      prepare({ options }) {
-        return {
-          explicit: options.explicit ?? 'explicit-default',
-        };
-      },
+      prepare: ({ options }) => ({
+        explicit: options.explicit ?? 'explicit-default',
+      }),
     };
 
     it('uses an option value from produce when settings do not have options', async () => {
@@ -106,14 +104,10 @@ describe(prepareOptions, () => {
           options: {
             explicit: z.string(),
           },
-          prepare() {
-            return {
-              explicit: () => Promise.resolve('default'),
-            };
-          },
-          produce() {
-            return {};
-          },
+          prepare: () => ({
+            explicit: () => Promise.resolve('default'),
+          }),
+          produce: () => ({}),
         });
 
         const actual = await prepareOptions(template);

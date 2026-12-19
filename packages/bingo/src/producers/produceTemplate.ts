@@ -51,10 +51,10 @@ export interface ProduceTemplateSettings<
  * @template Refinements Any optional customizations from a template-specific config file.
  * @see {@link http://create.bingo/build/apis/produce-template}
  */
-export async function produceTemplate<OptionsShape extends AnyShape, Refinements>(
+export const produceTemplate = async <OptionsShape extends AnyShape, Refinements>(
   template: Template<OptionsShape, Refinements>,
   settings: ProduceTemplateSettings<OptionsShape, Refinements>,
-): Promise<Partial<Creation>> {
+): Promise<Partial<Creation>> => {
   const system = createSystemContext({
     directory: '.',
     ...settings,
@@ -69,4 +69,4 @@ export async function produceTemplate<OptionsShape extends AnyShape, Refinements
   }
 
   return creation;
-}
+};

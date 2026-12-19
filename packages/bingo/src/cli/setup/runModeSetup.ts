@@ -41,7 +41,7 @@ export interface RunModeSetupSettings<
   template: Template<OptionsShape, Refinements>;
 }
 
-export async function runModeSetup<
+export const runModeSetup = async <
   OptionsShape extends AnyShape = AnyShape,
   Refinements = unknown,
 >({
@@ -56,7 +56,7 @@ export async function runModeSetup<
   rerunCommand,
   skips = {},
   template,
-}: RunModeSetupSettings<OptionsShape, Refinements>): Promise<ModeResults> {
+}: RunModeSetupSettings<OptionsShape, Refinements>): Promise<ModeResults> => {
   logStartText('setup', offline);
 
   const directory = await promptForDirectory({
@@ -200,4 +200,4 @@ export async function runModeSetup<
     status: cliStatuses.success,
     suggestions: creation.suggestions,
   };
-}
+};

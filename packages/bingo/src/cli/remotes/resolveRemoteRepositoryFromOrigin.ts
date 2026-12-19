@@ -4,9 +4,9 @@ import type { RepositoryLocator } from 'new-github-repository';
 
 import { tryCatchSafeSync } from '../../utils/tryCatch.ts';
 
-export async function resolveRemoteRepositoryFromOrigin(
+export const resolveRemoteRepositoryFromOrigin = async (
   runner: SystemRunner,
-): Promise<RepositoryLocator | undefined> {
+): Promise<RepositoryLocator | undefined> => {
   const { stdout } = await runner('git remote get-url origin');
   if (!stdout) {
     return undefined;
@@ -20,4 +20,4 @@ export async function resolveRemoteRepositoryFromOrigin(
       repository: parsed.name,
     }
   );
-}
+};

@@ -96,10 +96,10 @@ export const inferExistingBlocks = <OptionsShape extends AnyShape, Refinements>(
  * Moves any files on disk at produced files' `previously` paths to their current paths,
  * so they're treated as matches for the files Blocks now produce.
  */
-function applyPreviousFilePaths(
+const applyPreviousFilePaths = (
   files: CreatedDirectory | undefined,
   productions: { files?: CreatedDirectory }[],
-) {
+) => {
   if (!files) {
     return files;
   }
@@ -119,13 +119,13 @@ function applyPreviousFilePaths(
   }
 
   return result;
-}
+};
 
-function collectPreviousFilePaths(
+const collectPreviousFilePaths = (
   directory: CreatedDirectory | undefined = {},
   basePath: string[] = [],
-): [string, string][] {
-  return Object.entries(directory).flatMap(([name, entry]) => {
+): [string, string][] =>
+  Object.entries(directory).flatMap(([name, entry]) => {
     const entryPath = [...basePath, name];
 
     if (isCreatedDirectory(entry)) {
@@ -141,12 +141,11 @@ function collectPreviousFilePaths(
       entryPath.join('/'),
     ]);
   });
-}
 
-function countMatchedFilePaths(
+const countMatchedFilePaths = (
   created: CreatedEntry | undefined,
   produced: CreatedEntry | undefined,
-) {
+) => {
   const found = {
     created: 0,
     matched: 0,
@@ -182,9 +181,9 @@ function countMatchedFilePaths(
   }
 
   return found;
-}
+};
 
-function getEntry(directory: CreatedDirectory, filePath: string) {
+const getEntry = (directory: CreatedDirectory, filePath: string) => {
   let entry: CreatedEntry | undefined = directory;
 
   for (const part of filePath.split('/')) {
@@ -196,21 +195,19 @@ function getEntry(directory: CreatedDirectory, filePath: string) {
   }
 
   return entry;
-}
+};
 
-function isCreatedDirectory(entry: CreatedEntry | undefined): entry is CreatedDirectory {
-  return !!entry && typeof entry === 'object' && !Array.isArray(entry);
-}
+const isCreatedDirectory = (entry: CreatedEntry | undefined): entry is CreatedDirectory =>
+  !!entry && typeof entry === 'object' && !Array.isArray(entry);
 
-function isCreatedFile(entry: CreatedEntry | undefined) {
-  return typeof entry === 'string' || Array.isArray(entry);
-}
+const isCreatedFile = (entry: CreatedEntry | undefined) =>
+  typeof entry === 'string' || Array.isArray(entry);
 
-function setEntry(
+const setEntry = (
   directory: CreatedDirectory,
   filePath: string,
   value: CreatedEntry | undefined,
-): CreatedDirectory {
+): CreatedDirectory => {
   const [part, ...rest] = filePath.split('/');
 
   if (!rest.length) {
@@ -223,4 +220,4 @@ function setEntry(
     ...directory,
     [part]: setEntry(isCreatedDirectory(child) ? child : {}, rest.join('/'), value),
   };
-}
+};

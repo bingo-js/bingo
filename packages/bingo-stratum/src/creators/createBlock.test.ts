@@ -7,9 +7,7 @@ describe(createBlock, () => {
   describe('without Props', () => {
     it('produces nothing when the Block has no produce', () => {
       const block = createBlock<{ name: string }>({
-        setup() {
-          return { files: { 'setup.txt': 'setup' } };
-        },
+        setup: () => ({ files: { 'setup.txt': 'setup' } }),
       });
 
       const production = block.produce({
@@ -21,13 +19,11 @@ describe(createBlock, () => {
 
     it('produces without Props', () => {
       const block = createBlock<{ name: string }>({
-        produce({ options }) {
-          return {
-            files: {
-              'name.txt': `${options.name} (${options.preset})`,
-            },
-          };
-        },
+        produce: ({ options }) => ({
+          files: {
+            'name.txt': `${options.name} (${options.preset})`,
+          },
+        }),
       });
 
       expect(block()).toBe(block);
@@ -51,9 +47,7 @@ describe(createBlock, () => {
           props: {
             names: z.array(z.string()).default([]),
           },
-          setup() {
-            return { files: { 'setup.txt': 'setup' } };
-          },
+          setup: () => ({ files: { 'setup.txt': 'setup' } }),
         },
       );
 
@@ -116,7 +110,7 @@ describe(createBlock, () => {
           props: {
             names: z.array(z.string()).default([]),
           },
-          produce({ options, props }) {
+          produce: ({ options, props }) => {
             const { names } = props;
 
             return {
@@ -183,16 +177,12 @@ describe(createBlock, () => {
         props: {
           names: z.array(z.string()).default([]),
         },
-        produce() {
-          return {};
-        },
+        produce: () => ({}),
       });
       const blockProviding = createBlock<{ name: string }>({
-        produce() {
-          return {
-            extensions: [blockReceiving({ names: ['def'] })],
-          };
-        },
+        produce: () => ({
+          extensions: [blockReceiving({ names: ['def'] })],
+        }),
       });
 
       const production = blockProviding.produce({

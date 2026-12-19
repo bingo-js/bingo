@@ -42,11 +42,11 @@ export function executeTemplatesRecursive(
   );
 }
 
-function simplifyMetadata({
+const simplifyMetadata = ({
   executable,
   ...rest
-}: CreatedFileMetadata): CreatedFileMetadata | undefined {
+}: CreatedFileMetadata): CreatedFileMetadata | undefined => {
   const simplified = executable ? { ...rest, executable } : rest;
 
   return Object.keys(simplified).length ? simplified : undefined;
-}
+};

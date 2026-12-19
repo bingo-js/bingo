@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 
 import { diffCreatedDirectory, type DiffedCreatedDirectory } from './diffCreatedDirectory.ts';
 
-function withoutColors(value: unknown): unknown {
+const withoutColors = (value: unknown): unknown => {
   if (typeof value === 'string') {
     return stripVTControlCharacters(value);
   }
@@ -22,7 +22,7 @@ function withoutColors(value: unknown): unknown {
   }
 
   return value;
-}
+};
 
 describe(diffCreatedDirectory, () => {
   it.each([

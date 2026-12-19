@@ -38,7 +38,7 @@ export interface ProducePresetSettings<
  * @template OptionsShape Schemas of options defined by the Preset's Base.
  * @see {@link https://www.create.bingo/engines/stratum/apis/producers#producetemplate}
  */
-export function producePreset<OptionsShape extends AnyShape>(
+export const producePreset = <OptionsShape extends AnyShape>(
   preset: Preset<OptionsShape>,
   {
     files,
@@ -48,7 +48,7 @@ export function producePreset<OptionsShape extends AnyShape>(
     refinements = {},
     template,
   }: ProducePresetSettings<OptionsShape>,
-): BlockCreation<InferredObject<OptionsShape>> {
+): BlockCreation<InferredObject<OptionsShape>> => {
   const blocks = applyBlockRefinements(
     template?.blocks ?? preset.blocks,
     preset.blocks,
@@ -72,4 +72,4 @@ export function producePreset<OptionsShape extends AnyShape>(
     suggestions: [],
     ...creation,
   };
-}
+};

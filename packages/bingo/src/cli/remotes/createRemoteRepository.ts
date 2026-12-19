@@ -11,7 +11,7 @@ import { runSpinnerTask } from '../display/runSpinnerTask.ts';
 import { prepareGitRepository } from '../repository/prepareGitRepository.ts';
 import type { RepositoryVisibility } from './types.ts';
 
-export async function createRemoteRepository<
+export const createRemoteRepository = async <
   OptionsShape extends AnyShape = AnyShape,
   Refinements = unknown,
 >(
@@ -20,7 +20,7 @@ export async function createRemoteRepository<
   system: BingoSystem,
   template: Template<OptionsShape, Refinements>,
   repoVisibility: RepositoryVisibility = 'public',
-): Promise<Error | undefined> {
+): Promise<Error | undefined> => {
   const remoteDescriptor = `${locator.owner}/${locator.repository}`;
   const creationResult = await runSpinnerTask(
     display,
@@ -48,4 +48,4 @@ export async function createRemoteRepository<
       `  ${styleText('green', `https://github.com/${remoteDescriptor}`)}`,
     ].join('\n'),
   );
-}
+};

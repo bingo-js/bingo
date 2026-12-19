@@ -59,7 +59,7 @@ export const base = createBase({
   options: {
     name: z.string(),
   },
-  prepare({ take }) {
+  prepare: ({ take }) => {
     return {
       name: async () => (await take(inputFromFileJson, { fileName: 'package.json' })).name,
     };
@@ -100,7 +100,7 @@ base.createBlock({
     description: 'TSConfigs and build tasks for a monorepo.',
     name: 'TypeScript Builds',
   },
-  produce() {
+  produce: () => {
     // ...
   },
 });
@@ -122,7 +122,7 @@ export const blockPrettier = base.createBlock({
   props: {
     plugins: z.array(z.string()).optional(),
   },
-  async produce({ props }) {
+  produce: async ({ props }) => {
     return {
       files: {
         '.prettierrc.json':
@@ -157,14 +157,14 @@ export const blockPrettier = base.createBlock({
   props: {
     plugins: z.array(z.string()).optional(),
   },
-  intake({ files }) {
+  intake: ({ files }) => {
     const existingConfig = files['.prettierrc.json']?.[0];
 
     return {
       plugins: existingConfig && JSON.parse(existingConfig).plugins,
     };
   },
-  async produce({ props }) {
+  produce: async ({ props }) => {
     // ...
   },
 });
@@ -181,7 +181,7 @@ For example, this Block creates a starter `index.js` file when first run:
 import { base } from './base';
 
 export const blockStarterFile = createBlock({
-  setup() {
+  setup: () => {
     return {
       files: {
         'index.js': `console.log("Hello, world!");`,
@@ -202,7 +202,7 @@ For example, this Block deletes any already-existing test config files when run 
 import { base } from './base';
 
 export const blockConfigFiles = createBlock({
-  transition() {
+  transition: () => {
     return {
       commands: ['rm .mocha* jest.config.* vitest.config.*'],
     };
@@ -223,7 +223,7 @@ For example, this Block defines a [`files` Creation](/build/concepts/creations#f
 import { base } from './base';
 
 export const blockKnip = base.createBlock({
-  produce() {
+  produce: () => {
     return {
       files: {
         'knip.json': JSON.stringify({
@@ -352,12 +352,12 @@ export default createTemplate({
   options: {
     value: z.string().optional(),
   },
-  prepare() {
+  prepare: () => {
     return {
       value: 'default',
     };
   },
-  produce() {
+  produce: () => {
     // ...
   },
 });

@@ -10,14 +10,14 @@ import { isStringLikeSchema } from '../schemas/isStringLikeSchema.ts';
 import { hasAccessToOwner } from './hasAccessToOwner.ts';
 import type { PartialRepositoryLocator } from './types.ts';
 
-export async function resolveRemoteRepositoryToCreate<
+export const resolveRemoteRepositoryToCreate = async <
   OptionsShape extends AnyShape = AnyShape,
   Refinements = unknown,
 >(
   locator: PartialRepositoryLocator,
   system: BingoSystem,
   template: Template<OptionsShape, Refinements>,
-): Promise<Error | RepositoryLocator> {
+): Promise<Error | RepositoryLocator> => {
   if (locator.owner) {
     return (await isOwnerAccessible(system.fetchers.octokit, locator.owner))
       ? { owner: locator.owner, repository: locator.repository }
@@ -65,16 +65,14 @@ export async function resolveRemoteRepositoryToCreate<
       `The authenticated GitHub user does not have access to the ${styleText('green', prompted)} owner.`,
     );
   }
-}
+};
 
-async function getUsername(runner: SystemRunner) {
+const getUsername = async (runner: SystemRunner) => {
   const value = await runner('gh config get user -h github.com');
   return value instanceof Error ? undefined : value.stdout?.toString();
-}
+};
 
-async function isOwnerAccessible(
+const isOwnerAccessible = async (
   ghFetcher: GitHubFetcher | undefined,
   owner: string,
-): Promise<boolean> {
-  return !ghFetcher || (await hasAccessToOwner(ghFetcher, owner));
-}
+): Promise<boolean> => !ghFetcher || (await hasAccessToOwner(ghFetcher, owner));

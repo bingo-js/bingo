@@ -21,7 +21,7 @@ export const inputFromFetch: InputWithProps<
     init: fetchInit.optional(),
     resource: z.string(),
   },
-  async produce({ props, fetchers, offline }) {
+  produce: async ({ props, fetchers, offline }) => {
     if (offline) {
       return undefined;
     }

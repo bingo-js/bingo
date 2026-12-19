@@ -17,11 +17,9 @@ describe(produceBlocks, () => {
       about: {
         name: 'Example Block',
       },
-      produce({ options }) {
-        return {
-          files: { 'README.md': options.value },
-        };
-      },
+      produce: ({ options }) => ({
+        files: { 'README.md': options.value },
+      }),
     });
 
     const result = produceBlocks([block], {
@@ -43,11 +41,9 @@ describe(produceBlocks, () => {
       props: {
         extra: z.string().optional(),
       },
-      produce({ options, props }) {
-        return {
-          files: { 'README.md': [options.value, props.extra].join('\n') },
-        };
-      },
+      produce: ({ options, props }) => ({
+        files: { 'README.md': [options.value, props.extra].join('\n') },
+      }),
     });
 
     const result = produceBlocks([block], {
@@ -70,16 +66,12 @@ describe(produceBlocks, () => {
       props: {
         extra: z.string().optional(),
       },
-      intake({ files }) {
-        return {
-          extra: (files['README.md'] as IntakeFileEntry)[0].split('\n').at(-1),
-        };
-      },
-      produce({ options, props }) {
-        return {
-          files: { 'README.md': [options.value, props.extra].join('\n') },
-        };
-      },
+      intake: ({ files }) => ({
+        extra: (files['README.md'] as IntakeFileEntry)[0].split('\n').at(-1),
+      }),
+      produce: ({ options, props }) => ({
+        files: { 'README.md': [options.value, props.extra].join('\n') },
+      }),
     });
 
     const result = produceBlocks([block], {
@@ -108,19 +100,15 @@ describe(produceBlocks, () => {
         name: 'Example Block',
       },
       props: propsSchema,
-      intake() {
-        return {
-          a: 'intake a',
-          b: 'intake b',
-        };
-      },
-      produce({ options, props }) {
-        return {
-          files: {
-            'README.md': [options.value, props.a, props.b, props.c].join('\n'),
-          },
-        };
-      },
+      intake: () => ({
+        a: 'intake a',
+        b: 'intake b',
+      }),
+      produce: ({ options, props }) => ({
+        files: {
+          'README.md': [options.value, props.a, props.b, props.c].join('\n'),
+        },
+      }),
     });
 
     const result = produceBlocks([block], {
@@ -145,12 +133,10 @@ describe(produceBlocks, () => {
       about: {
         name: 'Known Block',
       },
-      produce({ options }) {
-        return {
-          extensions: [blockUnknown({ extra: 'line' })],
-          files: { 'README.md': options.value },
-        };
-      },
+      produce: ({ options }) => ({
+        extensions: [blockUnknown({ extra: 'line' })],
+        files: { 'README.md': options.value },
+      }),
     });
 
     const blockUnknown = base.createBlock({
@@ -183,22 +169,18 @@ describe(produceBlocks, () => {
       props: {
         lines: z.array(z.string()).default([]),
       },
-      produce({ props }) {
-        return {
-          files: { 'README.md': props.lines.join('\n') },
-        };
-      },
+      produce: ({ props }) => ({
+        files: { 'README.md': props.lines.join('\n') },
+      }),
     });
 
     const blockProducing = base.createBlock({
       about: {
         name: 'Producing Block',
       },
-      produce() {
-        return {
-          extensions: [blockReceiving({ lines: ['b', 'c'] })],
-        };
-      },
+      produce: () => ({
+        extensions: [blockReceiving({ lines: ['b', 'c'] })],
+      }),
     });
 
     const result = produceBlocks([blockReceiving, blockProducing], {
@@ -222,33 +204,27 @@ describe(produceBlocks, () => {
       props: {
         nested: z.object({ value: z.string() }).optional(),
       },
-      produce({ props }) {
-        return {
-          files: { 'README.md': props.nested?.value },
-        };
-      },
+      produce: ({ props }) => ({
+        files: { 'README.md': props.nested?.value },
+      }),
     });
 
     const blockProducingFirst = base.createBlock({
       about: {
         name: 'First Producing Block',
       },
-      produce() {
-        return {
-          extensions: [blockReceiving({ nested: { value: 'a' } })],
-        };
-      },
+      produce: () => ({
+        extensions: [blockReceiving({ nested: { value: 'a' } })],
+      }),
     });
 
     const blockProducingSecond = base.createBlock({
       about: {
         name: 'Second Producing Block',
       },
-      produce() {
-        return {
-          extensions: [blockReceiving({ nested: { value: 'b' } })],
-        };
-      },
+      produce: () => ({
+        extensions: [blockReceiving({ nested: { value: 'b' } })],
+      }),
     });
 
     expect(() =>
@@ -265,19 +241,15 @@ describe(produceBlocks, () => {
       props: {
         value: z.string().optional(),
       },
-      produce({ props }) {
-        return {
-          files: { 'README.md': props.value },
-        };
-      },
+      produce: ({ props }) => ({
+        files: { 'README.md': props.value },
+      }),
     });
 
     const blockProducing = base.createBlock({
-      produce() {
-        return {
-          extensions: [blockReceiving({ value: 'b' })],
-        };
-      },
+      produce: () => ({
+        extensions: [blockReceiving({ value: 'b' })],
+      }),
     });
 
     expect(() =>
@@ -295,23 +267,17 @@ describe(produceBlocks, () => {
       about: {
         name: 'Example Block',
       },
-      produce({ options }) {
-        return {
-          files: { 'README.md': options.value },
-        };
-      },
-      setup({ options }) {
-        return {
-          files: {
-            'data.txt': options.value,
-          },
-        };
-      },
-      transition() {
-        return {
-          scripts: ['rm old.txt'],
-        };
-      },
+      produce: ({ options }) => ({
+        files: { 'README.md': options.value },
+      }),
+      setup: ({ options }) => ({
+        files: {
+          'data.txt': options.value,
+        },
+      }),
+      transition: () => ({
+        scripts: ['rm old.txt'],
+      }),
     });
 
     it("does not augment creations with a Block's setup() or transition() when mode is undefined", () => {

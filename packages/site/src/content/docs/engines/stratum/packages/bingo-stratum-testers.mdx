@@ -80,7 +80,7 @@ const blockPrettier = base.createBlock({
   props: {
     useTabs: z.boolean(),
   },
-  produce({ props }) {
+  produce: ({ props }) => {
     return {
       files: {
         '.prettierrc.json': JSON.stringify({
@@ -127,7 +127,7 @@ import { describe, expect, it } from 'vitest';
 import { base } from './base';
 
 const blockReadme = base.createBlock({
-  produce({ options }) {
+  produce: ({ options }) => {
     return {
       files: {
         'README.md': `# ${options.title} (${options.preset})`,

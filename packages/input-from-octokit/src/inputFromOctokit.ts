@@ -55,7 +55,7 @@ export interface InputFromOctokit {
 
 export const inputFromOctokit = createInput({
   props: inputFromOctokitProps,
-  async produce({ props, fetchers, offline }): Promise<unknown> {
+  produce: async ({ props, fetchers, offline }): Promise<unknown> => {
     if (offline || !fetchers.octokit) {
       return undefined;
     }

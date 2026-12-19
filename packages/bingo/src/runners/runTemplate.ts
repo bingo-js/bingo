@@ -65,10 +65,10 @@ export interface RunTemplateSettings<
  * @template Refinements Any optional customizations from a template-specific config file.
  * @see {@link https://www.create.bingo/build/apis/run-template}
  */
-export async function runTemplate<OptionsShape extends AnyShape, Refinements>(
+export const runTemplate = async <OptionsShape extends AnyShape, Refinements>(
   template: Template<OptionsShape, Refinements>,
   settings: RunTemplateSettings<OptionsShape, Refinements>,
-): Promise<Partial<Creation>> {
+): Promise<Partial<Creation>> => {
   const { directory = '.', offline, skips = {} } = settings;
 
   if (!skips.files) {
@@ -87,4 +87,4 @@ export async function runTemplate<OptionsShape extends AnyShape, Refinements>(
   // Add new suggestions generated as part of the creation run
   const suggestions = [...(creation.suggestions ?? []), ...result.newSuggestions];
   return suggestions.length ? { ...creation, suggestions } : creation;
-}
+};

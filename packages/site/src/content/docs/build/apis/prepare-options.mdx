@@ -22,12 +22,12 @@ const template = createTemplate({
   options: {
     value: z.string().optional(),
   },
-  prepare() {
+  prepare: () => {
     return {
       value: 'default',
     };
   },
-  produce() {
+  produce: () => {
     // ...
   },
 });
@@ -60,7 +60,7 @@ const template = createTemplate({
   options: {
     fact: z.string().optional(),
   },
-  prepare({ take }) {
+  prepare: ({ take }) => {
     return {
       fact: async () =>
         await take(inputFromFetch, {
@@ -68,7 +68,7 @@ const template = createTemplate({
         }),
     };
   },
-  produce() {
+  produce: () => {
     // ...
   },
 });
@@ -103,12 +103,12 @@ const template = createTemplate({
   options: {
     value: z.string().optional(),
   },
-  prepare() {
+  prepare: () => {
     return {
       value: 'default',
     };
   },
-  produce() {
+  produce: () => {
     // ...
   },
 });
@@ -139,7 +139,7 @@ const template = createTemplate({
   options: {
     apiKey: z.string(),
   },
-  prepare() {
+  prepare: () => {
     return {
       apiKey: async () =>
         await take(inputFromFetch, {
@@ -147,7 +147,7 @@ const template = createTemplate({
         }),
     };
   },
-  produce() {
+  produce: () => {
     //
   },
 });
@@ -189,7 +189,7 @@ const base = createBase({
   options: {
     value: z.string().optional(),
   },
-  prepare(options) {
+  prepare: (options) => {
     return {
       value: 'default',
     };

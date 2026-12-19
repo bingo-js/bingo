@@ -412,7 +412,7 @@ const base = createBase({
   options: {
     value: z.string().optional(),
   },
-  prepare(options) {
+  prepare: (options) => {
     return {
       value: 'default',
     };

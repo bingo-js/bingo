@@ -27,7 +27,7 @@ For example, this Block describes creating a `.nvmrc` file:
 import { base } from './base';
 
 export const blockNvmrc = base.createBlock({
-  produce() {
+  produce: () => {
     return {
       files: {
         '.nvmrc': '20.12.2',
@@ -67,7 +67,7 @@ For example, a Base with a `name` option could create a Block that generates par
 import { base } from './base';
 
 export const blockREADME = base.createBlock({
-  produce({ options }) {
+  produce: ({ options }) => {
     return {
       files: {
         'README.md': `# ${options.name}`,
@@ -99,7 +99,7 @@ export const blockNames = base.createBlock({
   props: {
     names: z.array(z.string()).default([]),
   },
-  async produce({ props }) {
+  produce: async ({ props }) => {
     return {
       files: {
         'names.txt': props.names.join('\n'),
@@ -125,7 +125,7 @@ export const blockNames = base.createBlock({
   props: {
     names: z.array(z.string()).default([]),
   },
-  async produce({ props }) {
+  produce: async ({ props }) => {
     return {
       files: {
         'names.txt': props.names.join('\n'),
@@ -135,7 +135,7 @@ export const blockNames = base.createBlock({
 });
 
 export const blockFruitNames = base.createBlock({
-  async produce() {
+  produce: async () => {
     return {
       extensions: [
         blockNames({

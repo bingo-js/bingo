@@ -26,7 +26,7 @@ export const blockGitignore = base.createBlock({
   props: {
     ignores: z.array(z.string()).default([]),
   },
-  produce({ props }) {
+  produce: ({ props }) => {
     return {
       files: {
         '.gitignore': [...props.ignores, '/node_modules'].join('\n'),
@@ -36,7 +36,7 @@ export const blockGitignore = base.createBlock({
 });
 
 export const blockTypeScript = base.createBlock({
-  produce() {
+  produce: () => {
     return {
       extensions: [
         blockGitignore({

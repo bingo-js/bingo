@@ -40,7 +40,7 @@ import { Base, createBlock } from 'bingo-stratum';
 declare const base: Base<{ title: string }>;
 
 const blockReadme = base.createBlock({
-  produce({ options }) {
+  produce: ({ options }) => {
     return {
       files: {
         'README.md': `# ${options.title}`,
@@ -68,7 +68,7 @@ const blockPrefixedReadme = base.createBlock({
   props: {
     prefix: z.string().default('My'),
   },
-  produce({ props, options }) {
+  produce: ({ props, options }) => {
     return {
       files: {
         'README.md': `# ${props.prefix} ${options.title}`,
@@ -103,7 +103,7 @@ import { runBlock } from 'bingo';
 import { base } from './base';
 
 const blockInstallDependencies = base.createBlock({
-  produce({ offline }) {
+  produce: ({ offline }) => {
     return {
       scripts: [offline ? 'pnpm install --offline' : 'pnpm install'],
     };
@@ -134,7 +134,7 @@ const base = createBase({
 });
 
 const blockPackageJson = createBlock({
-  produce() {
+  produce: () => {
     return {
       files: {
         'package.json': JSON.stringify({ name: options.repository }),

@@ -27,8 +27,6 @@ export const templateMismatchError = <OptionsShape extends AnyShape, Refinements
   );
 };
 
-function getTemplateName<OptionsShape extends AnyShape, Refinements>(
+const getTemplateName = <OptionsShape extends AnyShape, Refinements>(
   template: Template<OptionsShape, Refinements>,
-) {
-  return template.about?.name ?? anonymousName;
-}
+) => template.about?.name ?? anonymousName;

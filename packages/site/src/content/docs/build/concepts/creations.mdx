@@ -45,7 +45,7 @@ For example, this template generates a `.github/CODE_OF_CONDUCT.md` file:
 import { createTemplate } from 'bingo';
 
 export default createTemplate({
-  produce() {
+  produce: () => {
     return {
       files: {
         '.github': {
@@ -82,7 +82,7 @@ export default createTemplate({
     owner: z.string(),
     repository: z.string(),
   },
-  produce({ options }) {
+  produce: ({ options }) => {
     return {
       requests: [
         {
@@ -124,7 +124,7 @@ For example, this template runs pnpm package installation:
 import { createTemplate } from 'bingo';
 
 export default createTemplate({
-  produce() {
+  produce: () => {
     return {
       scripts: 'pnpm install',
     };
@@ -145,7 +145,7 @@ For example, this template runs pnpm package installation and duplication in ser
 import { createTemplate } from 'bingo';
 
 export default createTemplate({
-  produce() {
+  produce: () => {
     return {
       scripts: [
         {
@@ -204,7 +204,7 @@ For example, this template a `.github/CONTRIBUTING.md` and deletes a root-level 
 import { createTemplate } from 'bingo';
 
 export default createTemplate({
-  produce() {
+  produce: () => {
     return {
       files: {
         '.github': {
@@ -213,7 +213,7 @@ export default createTemplate({
       },
     };
   },
-  transition() {
+  transition: () => {
     return {
       scripts: [
         {
@@ -260,7 +260,7 @@ For example, this template directs the user to create an automation token:
 import { base } from './base';
 
 export default createTemplate({
-  produce() {
+  produce: () => {
     return {
       suggestions: ['Set an NPM_TOKEN secret to an npm access token with automation permissions'],
     };

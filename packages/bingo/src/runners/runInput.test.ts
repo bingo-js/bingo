@@ -10,13 +10,11 @@ const input = createInput({
   props: {
     value: z.number(),
   },
-  async produce({ props, runner }) {
-    return {
-      directory:
-        process.platform === 'win32' ? (await runner('cd')).stdout : (await runner('pwd')).stdout,
-      doubled: props.value * 2,
-    };
-  },
+  produce: async ({ props, runner }) => ({
+    directory:
+      process.platform === 'win32' ? (await runner('cd')).stdout : (await runner('pwd')).stdout,
+    doubled: props.value * 2,
+  }),
 });
 
 describe(runInput, () => {

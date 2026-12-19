@@ -16,7 +16,5 @@ export const inputFromScript: InputWithProps<
   props: {
     command: z.string(),
   },
-  async produce({ props, runner }) {
-    return await runner(props.command);
-  },
+  produce: async ({ props, runner }) => await runner(props.command),
 });

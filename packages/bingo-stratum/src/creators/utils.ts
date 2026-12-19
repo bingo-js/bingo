@@ -3,11 +3,11 @@ import { z } from 'zod';
 
 import type { Block } from '../types/blocks.ts';
 
-export function applyZodDefaults<Shape extends AnyOptionalShape>(
+export const applyZodDefaults = <Shape extends AnyOptionalShape>(
   shape: Shape,
   value: InferredObject<Shape> | undefined,
   blockName?: string,
-): InferredObject<Shape> {
+): InferredObject<Shape> => {
   const result = z.strictObject(shape).safeParse(value ?? {});
   if (result.success) {
     return result.data as InferredObject<Shape>;
@@ -21,7 +21,7 @@ export function applyZodDefaults<Shape extends AnyOptionalShape>(
   }
 
   throw result.error;
-}
+};
 
 export const isBlockWithName = <Props extends object | undefined, Options extends object>(
   block: Block<Props, Options>,

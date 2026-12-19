@@ -1,10 +1,10 @@
 import type { CreatedOctokitRequest } from 'bingo-requests';
 import { withoutUndefinedProperties } from 'without-undefined-properties';
 
-export function mergeOctokitRequests(
+export const mergeOctokitRequests = (
   allExisting: CreatedOctokitRequest[] | undefined,
   added: CreatedOctokitRequest,
-): CreatedOctokitRequest[] {
+): CreatedOctokitRequest[] => {
   if (!allExisting) {
     return [added];
   }
@@ -26,4 +26,4 @@ export function mergeOctokitRequests(
   }
 
   return [...allExisting, added];
-}
+};

@@ -36,7 +36,7 @@ For example, this template defines a [`files` Creation](/build/concepts/creation
 import { createTemplate } from 'bingo';
 
 export default createTemplate({
-  produce() {
+  produce: () => {
     return {
       files: {
         'knip.json': JSON.stringify({
@@ -64,7 +64,7 @@ export default createTemplate({
   options: {
     title: z.string(),
   },
-  produce({ options }) {
+  produce: ({ options }) => {
     return {
       files: {
         'README.md': `# ${options.title}`,
@@ -95,7 +95,7 @@ export const template = createTemplate({
   options: {
     title: z.string(),
   },
-  produce({ options }, settings: MySettings) {
+  produce: ({ options }, settings: MySettings) => {
     return {
       files: {
         'README.md': [
@@ -159,7 +159,7 @@ export default createTemplate({
       repository: 'mfaith-create',
     },
   },
-  produce() {
+  produce: () => {
     // ...
   },
 });
@@ -184,7 +184,7 @@ export default createTemplate({
     name: 'Example Template',
   },
   blocks: [blockExtraFun],
-  produce() {
+  produce: () => {
     // ...
   },
 });
@@ -208,7 +208,7 @@ export default createTemplate({
     name: z.string(),
     value: z.number().optional(),
   },
-  produce() {
+  produce: () => {
     // ...
   },
 });
@@ -226,7 +226,7 @@ export default createTemplate({
   options: {
     description: z.string().default('A lovely repository! Hooray! 🙌'),
   },
-  produce() {
+  produce: () => {
     // ...
   },
 });
@@ -250,7 +250,7 @@ export default createTemplate({
     owner: z.string(),
     repository: z.string(),
   },
-  produce() {
+  produce: () => {
     // ...
   },
 });
@@ -275,12 +275,12 @@ export default createTemplate({
   options: {
     value: z.string().optional(),
   },
-  prepare() {
+  prepare: () => {
     return {
       value: 'default',
     };
   },
-  produce() {
+  produce: () => {
     // ...
   },
 });
@@ -307,12 +307,12 @@ export default createTemplate({
   options: {
     author: z.string(),
   },
-  prepare({ take }) {
+  prepare: ({ take }) => {
     return {
       author: async () => await take(inputFromScript, { command: 'npm whoami' }),
     };
   },
-  produce() {
+  produce: () => {
     // ...
   },
 });
@@ -338,7 +338,7 @@ export default createTemplate({
     author: z.string(),
     owner: z.string(),
   },
-  prepare({ runner }) {
+  prepare: ({ runner }) => {
     const npm = lazyValue(async () => await take(inputFromScript, { command: 'npm whoami' }));
     const github = lazyValue(
       async () => await take(inputFromScript, { command: 'gh api user -q .login' }),
@@ -349,7 +349,7 @@ export default createTemplate({
       owner: async () => (await github()) ?? (await npm()),
     };
   },
-  produce() {
+  produce: () => {
     // ...
   },
 });
@@ -370,14 +370,14 @@ For example, this template creates a starter `index.js` file when first run:
 import { createTemplate } from 'bingo';
 
 export default createTemplate({
-  setup() {
+  setup: () => {
     return {
       files: {
         'index.js': `console.log("Hello, world!");`,
       },
     };
   },
-  produce() {
+  produce: () => {
     // ...
   },
 });
@@ -393,12 +393,12 @@ For example, this template deletes any already-existing test config files when r
 import { createTemplate } from 'bingo';
 
 export default createTemplate({
-  setup() {
+  setup: () => {
     return {
       commands: ['rm .mocha* jest.config.* vitest.config.*'],
     };
   },
-  produce() {
+  produce: () => {
     // ...
   },
 });

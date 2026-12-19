@@ -31,7 +31,7 @@ export const blockGitignore = base.createBlock({
   props: {
     ignores: z.array(z.string()).default([]),
   },
-  produce({ props }) {
+  produce: ({ props }) => {
     return {
       files: {
         '.gitignore': ['/node_modules', ...props.ignores].join('\n'),
@@ -60,7 +60,7 @@ export const base = createBase({
 });
 
 export const blockPackageJson = createBlock({
-  produce({ options }) {
+  produce: ({ options }) => {
     return {
       files: {
         'package.json': JSON.stringify({ name: options.repository }),
@@ -91,12 +91,12 @@ export const blockNpmignore = base.createBlock({
   props: {
     ignores: z.array(z.string()).optional(),
   },
-  intake({ files }) {
+  intake: ({ files }) => {
     return {
       ignores: files['.npmignore']?.split('\n').filter(Boolean),
     };
   },
-  async produce({ props }) {
+  produce: async ({ props }) => {
     return {
       files: {
         '.npmignore': [...props.ignores, ''].join('\n'),

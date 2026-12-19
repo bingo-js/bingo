@@ -4,16 +4,14 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { applyFilesToSystem } from './applyFilesToSystem.ts';
 
-function createMockSystem() {
-  return {
-    glob: vi.fn(),
-    readDirectory: vi.fn(),
-    readFile: vi.fn(),
-    removeFile: vi.fn(),
-    writeDirectory: vi.fn(),
-    writeFile: vi.fn(),
-  };
-}
+const createMockSystem = () => ({
+  glob: vi.fn(),
+  readDirectory: vi.fn(),
+  readFile: vi.fn(),
+  removeFile: vi.fn(),
+  writeDirectory: vi.fn(),
+  writeFile: vi.fn(),
+});
 
 describe(applyFilesToSystem, () => {
   it('writes nested files and directories', async () => {

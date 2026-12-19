@@ -9,15 +9,13 @@ export interface DisplayItem {
   start?: number;
 }
 
-export function createDisplay(): Display {
-  return {
-    item: (group, id, item) => {
-      if (item.error) {
-        console.error('Error in', group, id, item.error);
-      }
-    },
-    log: (message) => {
-      console.log(message);
-    },
-  };
-}
+export const createDisplay = (): Display => ({
+  item: (group, id, item) => {
+    if (item.error) {
+      console.error('Error in', group, id, item.error);
+    }
+  },
+  log: (message) => {
+    console.log(message);
+  },
+});

@@ -11,11 +11,11 @@ export const applyFilesToSystem = async (
   await writeToSystemWorker(files, system, directory);
 };
 
-async function writeToSystemWorker(
+const writeToSystemWorker = async (
   files: CreatedDirectory,
   system: WritingFileSystem,
   basePath: string,
-) {
+) => {
   await system.writeDirectory(basePath);
 
   for (const [fileName, contents] of Object.entries(files)) {
@@ -31,4 +31,4 @@ async function writeToSystemWorker(
       await writeToSystemWorker(contents, system, path.join(basePath, fileName));
     }
   }
-}
+};

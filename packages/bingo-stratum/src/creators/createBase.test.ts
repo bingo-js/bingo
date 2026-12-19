@@ -12,13 +12,11 @@ describe(createBase, () => {
     describe('without Props', () => {
       it('produces without Props', () => {
         const block = base.createBlock({
-          produce({ options }) {
-            return {
-              files: {
-                'name.txt': `${options.name} (${options.preset})`,
-              },
-            };
-          },
+          produce: ({ options }) => ({
+            files: {
+              'name.txt': `${options.name} (${options.preset})`,
+            },
+          }),
         });
 
         const production = block.produce({
@@ -39,7 +37,7 @@ describe(createBase, () => {
           props: {
             names: z.array(z.string()).default([]),
           },
-          produce({ options, props }) {
+          produce: ({ options, props }) => {
             const { names } = props;
 
             return {
