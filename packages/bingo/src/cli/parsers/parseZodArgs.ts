@@ -37,7 +37,12 @@ export const parseZodArgs = async <OptionsShape extends AnyShape>(
     }
 
     const value = await coerceValue(options[key], values[key]);
-    const result = await options[key].safeParseAsync(value);
+    let result;
+    try {
+      result = await options[key].safeParseAsync(value);
+    } catch (error) {
+      return error instanceof Error ? error : new Error(String(error));
+    }
 
     if (!result.success) {
       return new Error(describeInvalidValue(key, values[key], result.error));
@@ -50,7 +55,7 @@ export const parseZodArgs = async <OptionsShape extends AnyShape>(
 };
 
 const describeInvalidValue = (key: string, value: unknown, error: z.ZodError) =>
-  value === true
+  value === true || (Array.isArray(value) && value.includes(true))
     ? `--${key} needs a value.`
     : `Invalid value for --${key} (${JSON.stringify(value)}): ${error.issues
         .map((issue) => issue.message)

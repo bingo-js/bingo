@@ -185,7 +185,7 @@ Flags for `z.enum()` and `z.number()` options take a value too.
 Numbers are provided as digits, such as `--port 3000`, and become numbers.
 Use an equals sign to provide a negative number, such as `--port=-1`.
 
-Every provided value is checked against its option's schema.
+Every provided value for a string, number, enum, boolean, literal, array or union option is checked against its schema.
 If one is not allowed, such as a `--kind` that isn't in a template's enum, Bingo prints an error naming the flag and exits with a non-zero code before generating anything.
 
 Any required options that are not provided will be prompted for by the template's CLI.

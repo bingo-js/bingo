@@ -294,4 +294,40 @@ describe(parseZodArgs, () => {
       name: 'abc',
     });
   });
+
+  test('boolean given a value', async () => {
+    const actual = await parseZodArgs(['--flag=false'], { flag: z.boolean() });
+
+    expect(actual).toBeInstanceOf(Error);
+    expect((actual as Error).message).toContain('--flag');
+  });
+
+  test('schema that throws', async () => {
+    const options = {
+      name: z.string().refine(() => {
+        throw new Error('Oh no!');
+      }),
+    };
+
+    const actual = await parseZodArgs(['--name=a'], options);
+
+    expect(actual).toEqual(new Error('Oh no!'));
+  });
+
+  test('array without a value', async () => {
+    const actual = await parseZodArgs(['--port'], { port: z.array(z.number()) });
+
+    expect((actual as Error).message).toBe('--port needs a value.');
+  });
+
+  test('schema that throws a non-error', async () => {
+    const options = {
+      name: z.string().refine(() => {
+        // eslint-disable-next-line @typescript-eslint/only-throw-error
+        throw 'Oh no!';
+      }),
+    };
+
+    expect(await parseZodArgs(['--name=a'], options)).toEqual(new Error('Oh no!'));
+  });
 });
