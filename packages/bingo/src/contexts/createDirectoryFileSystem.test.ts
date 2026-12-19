@@ -156,15 +156,19 @@ describe(createDirectoryFileSystem, () => {
       expect(await scoped.glob('*.txt')).toEqual(['file.txt']);
     });
 
-    it.each(['a*b', 'a?b'])('globs in a directory named %s', async (name) => {
-      await fs.mkdir(path.join(temp, 'cwd', name));
-      await fs.mkdir(path.join(temp, 'cwd', 'axb'));
-      await fs.writeFile(path.join(temp, 'cwd', name, 'file.txt'), '');
-      await fs.writeFile(path.join(temp, 'cwd', 'axb', 'file.txt'), '');
-      const scoped = createDirectoryFileSystem(createReadingFileSystem(), name);
+    // Windows doesn't allow these characters in names
+    it.skipIf(process.platform === 'win32').each(['a*b', 'a?b'])(
+      'globs in a directory named %s',
+      async (name) => {
+        await fs.mkdir(path.join(temp, 'cwd', name));
+        await fs.mkdir(path.join(temp, 'cwd', 'axb'));
+        await fs.writeFile(path.join(temp, 'cwd', name, 'file.txt'), '');
+        await fs.writeFile(path.join(temp, 'cwd', 'axb', 'file.txt'), '');
+        const scoped = createDirectoryFileSystem(createReadingFileSystem(), name);
 
-      expect(await scoped.glob('*.txt')).toEqual(['file.txt']);
-    });
+        expect(await scoped.glob('*.txt')).toEqual(['file.txt']);
+      },
+    );
 
     it('globs in a directory whose name has glob characters', async () => {
       await fs.mkdir(path.join(temp, 'cwd', '[odd] (dir)'));
