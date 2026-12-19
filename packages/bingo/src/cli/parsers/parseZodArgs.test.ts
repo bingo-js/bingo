@@ -344,4 +344,10 @@ describe(parseZodArgs, () => {
 
     expect(await parseZodArgs(['--value=abc'], options)).toEqual({ value: 'abc' });
   });
+
+  test('union with an array option given a single value', async () => {
+    const options = { value: z.union([z.literal('x'), z.array(z.number())]) };
+
+    expect(await parseZodArgs(['--value=abc'], options)).toBeInstanceOf(Error);
+  });
 });
