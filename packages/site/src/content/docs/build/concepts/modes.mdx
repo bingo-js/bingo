@@ -38,7 +38,6 @@ When running Bingo on the CLI in transition mode, it will:
 
 1. Check if the repository is freshly cloned from the template's [GitHub template repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/creating-a-repository-from-a-template)
    - If it is, remove all local files and Git history
-   - Before doing so, stop if there are uncommitted changes or files that Git ignores, such as `.env`, so that nothing you'd want to keep is deleted. Files inside `node_modules` folders and `.DS_Store` files are ignored by this check.
 2. Run the template's producer function
    - If this was a fresh template repository clone, create and push an initial commit
 3. Apply the template's creations to the repository
