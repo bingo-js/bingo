@@ -1,0 +1,335 @@
+---
+description: How Bingo relates to other tools that create and update repositories.
+title: Comparisons
+---
+
+Many great projects help people create repositories and keep them up to date.
+Bingo has learned from a lot of them, and several aren't trying to solve the same problem.
+This page explains what each one brings and how Bingo differs, so you can choose what fits your project.
+
+Bingo is an engine for building repository templates in TypeScript.
+A template declares its options with [Zod](https://zod.dev), a TypeScript schema library.
+It then returns the files, scripts, and network requests that a repository should have.
+Larger templates can use the [Stratum engine](/engines/stratum/about).
+It splits a template into Blocks, which users can turn on and off.
+
+Templates can create a new repository, or be run again in an existing one to bring it up to date.
+Bingo calls that second use a [_transition_](/execution#transition-mode).
+
+:::note[Last reviewed: December 2026, against Bingo 0.18]
+These descriptions come from each project's documentation and source code.
+They haven't been reviewed by those projects' maintainers.
+If something is wrong or out of date, please [file an issue](https://github.com/bingo-js/bingo/issues/new/choose) or send a pull request with a link to the relevant docs.
+Maintainers of the projects listed here are especially welcome!
+:::
+
+## What to Compare
+
+The tools on this page differ most in what happens _after_ a project is created:
+
+- **Ecosystem**: what the tool is written for and installed with, not the languages of the projects it can create
+- **Creates projects**: whether the tool is meant to start a new project from a template
+- **Updates projects**: whether it can bring an existing project up to date with a newer version of its template or configuration
+- **Your edits**: what happens when the tool is run and you've already changed one of its files
+- **Adds pieces**: whether it can be run several times inside one project to add different things, such as a component or a license
+- **Preview**: whether its CLI can show or check the changes to your project without making them
+
+<div class="comparison-table">
+
+|                                                               | Ecosystem  | Creates projects | Updates projects  | Your edits                  | Adds pieces                                                  | Preview                                                        |
+| ------------------------------------------------------------- | ---------- | ---------------- | ----------------- | --------------------------- | ------------------------------------------------------------ | -------------------------------------------------------------- |
+| **Bingo**                                                     | JavaScript | ✅               | ✅                | Read back, else overwritten | Not yet ([#39](https://github.com/bingo-js/bingo/issues/39)) | Not yet ([#364](https://github.com/bingo-js/bingo/issues/364)) |
+| [@pnpm/meta-updater](#pnpmmeta-updater)                       | JavaScript |                  | ✅                | Passed to your functions    |                                                              | ✅                                                             |
+| [Cookiecutter](#cookiecutter)                                 | Python     | ✅               | With cruft        | Patched, with cruft         |                                                              | With cruft                                                     |
+| [Copier](#copier)                                             | Python     | ✅               | ✅                | Three-way merge             | ✅                                                           | ✅                                                             |
+| [degit](#degit-giget-and-tiged)                               | JavaScript | ✅               |                   |                             |                                                              |                                                                |
+| [GitHub template repositories](#github-template-repositories) | Any        | ✅               |                   |                             |                                                              |                                                                |
+| [Hygen](#hygen)                                               | JavaScript |                  |                   | Asks first                  | ✅                                                           | ✅                                                             |
+| [Nx](#nx-and-angular-schematics)                              | JavaScript | ✅               | ✅                | Edited in place             | ✅                                                           | ✅                                                             |
+| [Plop](#plop)                                                 | JavaScript |                  |                   | Stops by default            | ✅                                                           |                                                                |
+| [projen](#projen)                                             | JavaScript | ✅               | ✅                | Edit the definition instead |                                                              |                                                                |
+| [shadcn](#shadcn)                                             | JavaScript | ✅               |                   | Kept by default             | ✅                                                           | ✅                                                             |
+| [sv](#sv-and-tanstack-cli)                                    | JavaScript | ✅               | Svelte migrations | Edited in place             | ✅                                                           |                                                                |
+| [tmplr](#tmplr)                                               | JavaScript | ✅               |                   |                             | ✅                                                           |                                                                |
+| [update](#update)                                             | JavaScript |                  | ✅                | Up to each updater          |                                                              |                                                                |
+| [Yeoman](#yeoman)                                             | JavaScript | ✅               |                   | Asks per file               | ✅                                                           | With `yoe`                                                     |
+
+</div>
+
+A blank cell means it isn't what the tool is for, or we didn't find documented support.
+It doesn't mean it's impossible.
+
+### When Bingo Fits Best
+
+Bingo is a good choice if you:
+
+- Want one template that can both create repositories and keep existing ones up to date, including ones it didn't create
+- Prefer writing templates in TypeScript, with typed options and unit tests
+- Want to share a template as an npm package that people can run with one command
+- Want to set up a GitHub repository's settings along with its files
+
+### When Bingo Might Not Fit
+
+Bingo is early stage, and other tools are a better choice for some needs:
+
+- It has far fewer existing templates than tools such as Cookiecutter and Yeoman
+- Templates are code, so writing one takes more setup than copying a folder of files
+- Templates are npm packages that run with full access to your computer, so only run ones you trust
+- It can't preview changes, or generate pieces such as a new component inside a repository
+- It doesn't record which template version a repository came from, so it can't run migrations for specific versions
+- Its CLI flags don't fully support `z.enum()` and `z.number()` options yet, though its prompts do ([#825](https://github.com/bingo-js/bingo/issues/825))
+- It can only create remote repositories on GitHub ([#77](https://github.com/bingo-js/bingo/issues/77))
+
+### How Bingo Handles Your Edits
+
+Tools that update projects need a plan for files that you and the template have both changed.
+
+Copier and cruft work with _text_.
+They remember the template version and answers a project was made with.
+Later, they work out what you changed and merge it with the new template version.
+This works for any file, with no extra work for template authors.
+Conflicts are left for you to resolve.
+
+Bingo works with _meaning_.
+A template reads your existing files to work out which options would have produced them.
+Then it generates the files again with those options.
+This needs no stored history, so it also works on repositories the template didn't create.
+You can set options yourself in a [configuration file](/configuration).
+A template can also carry your settings over when a format or tool changes.
+
+The tradeoff is that a template must know how to read each kind of edit.
+Today, template authors write that by hand, in [`prepare()`](/build/apis/create-template#prepare) and in Stratum Blocks' [`intake()`](/engines/stratum/apis/create-base#createblock-intake).
+Edits a template doesn't read back are overwritten, so review the changes in Git after a transition.
+[bingo#128](https://github.com/bingo-js/bingo/issues/128) tracks making this automatic.
+
+## Templates That Stay Up to Date
+
+### @pnpm/meta-updater
+
+[@pnpm/meta-updater](https://github.com/pnpm/meta-updater) keeps files such as `package.json` and `tsconfig.json` consistent across the packages of a pnpm workspace.
+You write a function for each file name.
+It receives the file's current contents and returns what they should be.
+Running with `--test` reports out-of-date files and fails instead of writing them, which works well in CI.
+
+Bingo's transition mode shares an idea with it: describe what your files should be, then re-run that against what's on disk:
+
+- meta-updater works on an existing pnpm workspace; Bingo also creates repositories, and can run scripts and send network requests
+- meta-updater's functions are written for one workspace; Bingo templates are meant to be shared, with options that become CLI flags and prompts
+- meta-updater can check files without writing them; Bingo doesn't have an equivalent yet ([#364](https://github.com/bingo-js/bingo/issues/364))
+
+Consider meta-updater if you want to enforce a few rules across one pnpm monorepo.
+
+[mrm](https://github.com/sapegin/mrm) has a similar goal for individual projects, using shareable tasks that edit configuration files.
+Its last release was in 2023.
+
+### Copier
+
+[Copier](https://copier.readthedocs.io/en/stable) is a library and CLI for generating projects from [Jinja](https://palletsprojects.com/projects/jinja) templates, and for keeping them up to date.
+It records a project's answers and template version.
+`copier update` then merges the template's changes with yours.
+Templates can also define [migrations](https://copier.readthedocs.io/en/stable/configuring/#migrations), which run between specific versions.
+
+Bingo shares Copier's goal of templates that stay useful after a project is created:
+
+- Copier templates are files with Jinja expressions, configured in YAML; Bingo templates are TypeScript functions with [Zod](https://zod.dev) options
+- Copier merges text, as described in [How Bingo Handles Your Edits](#how-bingo-handles-your-edits); Bingo reads your edits back into options
+- Copier runs migrations based on the versions you're updating between; Bingo's `transition()` runs on every transition
+- Copier can apply several independent templates to one project; Bingo's Stratum engine composes Blocks within one template
+- Copier can run commands as tasks; Bingo can also describe network requests, such as GitHub repository settings
+
+Consider Copier if you work in the Python ecosystem, or want updates to merge with any edit without template authors planning for it.
+
+[ember-cli-update](https://github.com/ember-cli/ember-cli-update) takes a similar approach to Copier for Ember projects.
+
+### projen
+
+[projen](https://github.com/projen/projen) defines a project's configuration in code and generates files from it.
+You edit that definition, such as `.projenrc.ts`, rather than the generated files.
+Running projen again regenerates them.
+By default, its CI workflow also catches generated files that were edited by hand.
+
+Bingo and projen both describe files in code and can regenerate them:
+
+- projen stays in your project, as the source of truth for its configuration and tasks; Bingo doesn't need to be installed in your repository, and your files remain the source of truth
+- projen comes with ready-made project types, components, and tasks, which save a lot of work if they match your needs; Bingo has none built in, and leaves those choices to each template
+- projen has project types for several languages, including Java and Python, and project definitions can be written in them too; Bingo templates are written in JavaScript or TypeScript, though they can create any text files
+- projen is built around classes; Bingo is built around functions that return objects
+
+Consider projen if you want generated configuration to be strictly managed, especially across many projects owned by one team.
+
+### update
+
+[update](https://github.com/update/update) is a framework for running "updaters" over existing projects, such as refreshing license years or normalizing configuration files.
+Its last npm release was in 2016.
+It's an early example of an idea that Bingo shares: automation is useful throughout a project's life, not only at the start.
+An updater is a set of steps to run on existing files, while a Bingo template describes what the files should be.
+
+## Creating Projects
+
+### `create-next-app`, `create-vite`, `create-typescript-app`, etc.
+
+These tools each create one kind of project, usually after asking a few questions.
+They're the quickest way to start if one already matches what you want to build.
+
+Bingo isn't one of these tools, but an engine for building them.
+[create-typescript-app](https://github.com/JoshuaKGoldberg/create-typescript-app) is built with Bingo.
+
+### Cookiecutter
+
+[Cookiecutter](https://github.com/cookiecutter/cookiecutter) is a library and CLI for generating projects from [Jinja](https://palletsprojects.com/projects/jinja) templates.
+It has a large collection of community templates for many languages, and supports hooks written in Python or shell.
+
+- Cookiecutter templates are directories of files, which makes them quick to write; Bingo templates are TypeScript functions that can also [load template files](/engines/handlebars/about)
+- Cookiecutter runs hooks as scripts; Bingo templates return scripts and network requests as data, which can be checked in unit tests
+- Cookiecutter creates projects, and [cruft](https://github.com/cruft/cruft) adds updates by recording the template version a project came from; Bingo supports transitions itself, but works from the files on disk instead of a recorded version
+
+Consider Cookiecutter if you work in the Python ecosystem, or if one of its many existing templates fits your needs.
+
+### degit, giget, and tiged
+
+[degit](https://github.com/Rich-Harris/degit) downloads a snapshot of a Git repository without its history.
+Repositories can include a `degit.json` with actions to run after the download, such as removing files or replacing text.
+[tiged](https://github.com/tiged/tiged) is a community fork of degit, and [giget](https://github.com/unjs/giget) is a similar tool that's also designed to be used as a library.
+
+- These tools copy a repository mostly as-is; Bingo generates files from options
+- They work with any repository, with no template to write; Bingo needs a template
+- They do one thing quickly, with no setup; Bingo can also transition existing repositories, which takes more work from the template author
+
+Consider one of these if a plain copy of a repository is what you need.
+
+### GitHub Template Repositories
+
+[GitHub template repositories](https://docs.github.com/en/repositories/creating-and-managing-repositories/creating-a-template-repository) let people create a new repository from an existing one with a _Use this template_ button.
+The new repository starts with a single commit and a _generated from ..._ notice.
+
+Bingo can work together with them.
+If a template [defines its repository](/build/apis/create-template#about), repositories created by Bingo show the same notice, and running the template in a new clone [replaces the copied files](/execution#transition-mode).
+
+- Template repositories copy files as they are; Bingo generates files from options
+- Template repositories don't update the repositories created from them; Bingo can transition them
+
+Consider a template repository on its own if your template doesn't need options or updates.
+
+### tmplr
+
+[tmplr](https://github.com/loreanvictor/tmplr) creates projects from a Git repository, then runs a YAML recipe that fills in values such as Git information and answers to prompts.
+Reusable recipes can add pieces to existing projects, such as a license.
+Recipes can only change files inside the working directory.
+Its last release was in 2024.
+
+- tmplr recipes are YAML; Bingo templates are TypeScript functions with Zod options
+- tmplr limits what recipes can do, which makes other people's recipes safer to run; Bingo templates can run any code
+- tmplr's docs don't describe updating a project to a newer version of its template; Bingo's transition mode is built for that
+
+Consider tmplr if you want simple templates without writing code.
+
+### Yeoman
+
+[Yeoman](https://yeoman.io) is a long-standing framework for building generators, with a large collection of community ones.
+Generators are classes whose methods run in a defined order.
+Files are written to an in-memory file system first, and Yeoman asks what to do about any that conflict with files on disk.
+Its separate [`yoe`](https://github.com/yeoman/environment) CLI has a `--dry-run` option that prints those conflicts without writing files.
+
+- Yeoman generators call methods to write files and install dependencies; Bingo templates return a description of what should exist
+- Yeoman generators can ask any question at any point, based on earlier answers; Bingo creates its prompts and flags from a fixed set of Zod schemas
+- Yeoman can store answers in `.yo-rc.json`; Bingo reads options from a [configuration file](/configuration) if you write one, and templates can infer others from your existing files
+
+Consider Yeoman if an existing generator fits your needs, or if you prefer step-by-step generators that can ask questions along the way.
+
+## Adding to Existing Projects
+
+Bingo describes whole repositories.
+It doesn't yet support generating pieces inside one, such as a new component ([#39](https://github.com/bingo-js/bingo/issues/39)).
+These tools do, and can be used alongside it.
+
+### Hygen
+
+[Hygen](https://github.com/jondot/hygen) keeps generators inside your project as [EJS](https://ejs.co) templates.
+Each template says where its file goes, and templates can also inject text into existing files or run shell commands.
+Its last release was in 2022.
+
+- Hygen generators usually live in the project that uses them; Bingo templates are usually shared between repositories
+- Hygen templates are text files; Bingo templates are TypeScript functions with Zod options
+
+Consider Hygen if you want lightweight generators that live next to the code they create.
+
+### Nx and Angular Schematics
+
+[Nx generators](https://nx.dev/docs/features/generate-code) and [Angular schematics](https://angular.dev/tools/cli/schematics) are functions that change a virtual copy of a workspace.
+They can create projects, add pieces to them, and edit existing code.
+Both also have versioned migrations, run by [`nx migrate`](https://nx.dev/docs/features/automate-updating-dependencies) and [`ng update`](https://angular.dev/cli/update).
+Nx's [sync generators](https://nx.dev/docs/concepts/sync-generators) can fail CI when generated files are out of date.
+
+- Nx generators and Angular schematics describe changes to make; Bingo templates describe what a repository should contain
+- They're part of a larger tool, and Nx generators can use what it knows about the projects in your workspace; Bingo is a standalone engine that only looks at files
+- Their options are defined with JSON Schema; Bingo's are defined with Zod
+
+Consider Nx or Angular schematics if you already use Nx or Angular, or if you need to change source code as part of an upgrade.
+
+### Plop
+
+[Plop](https://github.com/plopjs/plop) is a "micro-generator" for creating consistent files inside a project.
+It combines [Inquirer](https://github.com/SBoudrias/Inquirer.js) prompts with [Handlebars](https://handlebarsjs.com) templates, and has actions to add, modify, and append to files.
+Custom actions can run any code.
+[Turborepo's generators](https://turborepo.dev/docs/guides/generating-code) are built on it.
+
+- Plop generators run a list of actions; Bingo templates return a description of what should exist
+- Plop is aimed at pieces of a project; Bingo is aimed at whole repositories
+
+Consider Plop if your team often creates the same kinds of files and wants them to be consistent.
+
+### shadcn
+
+The [shadcn](https://ui.shadcn.com/docs/cli) CLI copies components and other files from a [registry](https://ui.shadcn.com/docs/registry) into your project, along with anything they depend on.
+Once copied, the code is yours to change.
+
+- shadcn registries distribute files; Bingo templates generate them from options
+- shadcn items can be added one at a time to any project; Bingo Blocks are selected together as part of a template
+
+Consider a shadcn registry if you want to share components or other source files for people to own and edit.
+
+### sv and TanStack CLI
+
+[`sv`](https://svelte.dev/docs/cli/sv-add) and the [TanStack CLI](https://tanstack.com/cli) create projects for their frameworks and have add-ons for tools such as databases and test runners.
+Add-ons can depend on each other, and can be published by the community.
+[`sv migrate`](https://svelte.dev/docs/cli/sv-migrate) separately upgrades existing code to newer versions of Svelte and SvelteKit.
+
+Add-ons are similar to Bingo's [Stratum Blocks](/engines/stratum/concepts/blocks), which are also composable pieces of tooling:
+
+- Add-ons are written for one framework's projects; Blocks can be written for any kind of repository
+- `sv` add-ons edit existing files in place; Blocks generate whole files, after reading back existing settings
+
+Consider these if you're building with Svelte or TanStack.
+
+## Nearby Tools
+
+### Ansible, Chef, and Kubernetes
+
+[Ansible](https://docs.ansible.com) and [Chef](https://docs.chef.io) configure machines, and [Kubernetes](https://kubernetes.io) runs containers.
+They aren't repository templating tools, but they're built on a related idea: describe what should exist, then let a tool make it so, as many times as needed.
+
+Bingo applies that idea to the files and settings of a repository.
+It doesn't manage machines or running services, and you can review the file changes from each run in Git.
+
+### Backstage
+
+[Backstage software templates](https://backstage.io/docs/features/software-templates/) let people in an organization create projects from a form in its developer portal.
+Each template is a list of steps, such as copying files and publishing a repository.
+Backstage is a service that a team hosts, while Bingo is a command that anyone can run.
+
+### Repository Settings
+
+Tools such as [safe-settings](https://github.com/github/safe-settings) and the [Terraform GitHub provider](https://registry.terraform.io/providers/integrations/github/latest/docs) manage the settings of GitHub repositories from configuration files.
+Bingo templates can also change settings, by sending [network requests](/build/concepts/creations#requests) when they run.
+Consider a dedicated tool if you need settings to be enforced across an organization.
+
+### String Templates
+
+Libraries such as [pupa](https://github.com/sindresorhus/pupa) and [Handlebars](https://handlebarsjs.com) fill values into text.
+They can be used inside a Bingo template to generate file contents.
+See the [Handlebars engine](/engines/handlebars/about).
+
+### Codemods
+
+Tools such as [jscodeshift](https://github.com/facebook/jscodeshift) and [ast-grep](https://ast-grep.github.io) change existing source code.
+Bingo doesn't transform source code itself, but a template can run these tools as [scripts](/build/concepts/creations#scripts).
