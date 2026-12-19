@@ -30,6 +30,7 @@ All request objects may contain the following properties:
 
 Requests may include an `onFailSuggestion` to show a next step when the request fails.
 The suggestion is added to the creation's [`suggestions`](/build/concepts/creations#suggestions), and the request's error is not logged.
+There's no need to also set `silent: true`, though the suggestion will still be shown if you do.
 
 For example, this request suggests creating a ruleset by hand if GitHub rejects it, such as for a private repository on a free plan:
 

@@ -142,6 +142,26 @@ describe(applyRequestsToSystem, () => {
     ]);
   });
 
+  it('returns the suggestion when a silent request with onFailSuggestion rejects', async () => {
+    const send = vi.fn().mockRejectedValueOnce(new Error('Oh no!'));
+
+    mockGetRequestSender.mockReturnValueOnce({ id: 'abc', send });
+
+    const suggestions = await applyRequestsToSystem(
+      [
+        {
+          onFailSuggestion: 'Send the request by hand.',
+          silent: true,
+          type: 'fetch',
+          url: 'https://example.com',
+        },
+      ],
+      createStubSystem(),
+    );
+
+    expect(suggestions).toEqual(['Send the request by hand.']);
+  });
+
   it('does not return the suggestion when a request with onFailSuggestion does not reject', async () => {
     mockGetRequestSender.mockReturnValueOnce({ id: 'abc', send: vi.fn() });
 
