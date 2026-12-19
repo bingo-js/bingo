@@ -41,6 +41,20 @@ describe(listIgnoredFiles, () => {
     ]);
   });
 
+  it('lists shallower files first', async () => {
+    const runner = vi.fn().mockResolvedValueOnce({
+      failed: false,
+      stdout: '.angular/cache/a\0.angular/cache/b\0.env\0a/.env\0',
+    });
+
+    expect(await listIgnoredFiles(runner)).toEqual([
+      '.env',
+      'a/.env',
+      '.angular/cache/a',
+      '.angular/cache/b',
+    ]);
+  });
+
   it('excludes node_modules and .DS_Store at any depth', async () => {
     const runner = vi.fn().mockResolvedValueOnce({ failed: false, stdout: '' });
 

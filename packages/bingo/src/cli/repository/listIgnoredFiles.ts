@@ -15,5 +15,10 @@ export const listIgnoredFiles = async (runner: SystemRunner): Promise<string[] |
     return undefined;
   }
 
-  return (result.stdout?.toString() ?? '').split('\0').filter(Boolean);
+  return (result.stdout?.toString() ?? '')
+    .split('\0')
+    .filter(Boolean)
+    .map((file) => ({ depth: file.split('/').length, file }))
+    .sort((a, b) => a.depth - b.depth)
+    .map(({ file }) => file);
 };
