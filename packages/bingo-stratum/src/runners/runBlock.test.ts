@@ -66,6 +66,44 @@ describe(runBlock, () => {
 		`);
   });
 
+  test('returns failure suggestions without mutating the produced creation', async () => {
+    const creation = {
+      scripts: [
+        {
+          commands: ['setup'],
+          onFailSuggestion: 'Run setup again.',
+        },
+      ],
+      suggestions: ['Existing suggestion'],
+    };
+    const block = base.createBlock({
+      produce: () => creation,
+    });
+
+    const result = await runBlock(block, {
+      options: { title: 'abc' },
+      ...createSystem(),
+      runner: vi.fn().mockResolvedValue(new Error('Failed')),
+    });
+
+    expect(result.suggestions).toEqual(['Existing suggestion', 'Run setup again.']);
+    expect(creation.suggestions).toEqual(['Existing suggestion']);
+  });
+
+  test('returns the produced creation when there are no new suggestions', async () => {
+    const creation = { files: { 'README.md': '# abc' } };
+    const block = base.createBlock({
+      produce: () => creation,
+    });
+
+    const result = await runBlock(block, {
+      options: { title: 'abc' },
+      ...createSystem(),
+    });
+
+    expect(result).toBe(creation);
+  });
+
   describe('Block with Props', () => {
     const block = base.createBlock({
       props: {
