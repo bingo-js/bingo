@@ -213,6 +213,14 @@ describe(formatError, () => {
     );
   });
 
+  it('includes Zod issues without a path', () => {
+    const { error } = z.string().safeParse(1);
+
+    expect(formatError(error)).toContain(
+      'ZodError:\n  Invalid input: expected string, received number',
+    );
+  });
+
   it.each([
     createError('Oh no!', [], { request: { headers: { authorization: 'token SECRET\n' } } }),
     createError('Oh no!', [], { cause: { headers: { authorization: 'SECRET' } } }),
