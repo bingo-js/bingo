@@ -190,7 +190,7 @@ describe(createSystemContext, () => {
     it('reads files only once relative to the directory when a context is made from another', async () => {
       mockWritingFileSystem.readFile.mockClear();
       const first = createSystemContext({ directory: '../target' });
-      const { take } = createSystemContext({ directory: '../target', ...first });
+      const { take } = createSystemContext({ ...first });
 
       await take(({ fs }) => fs.readFile('marker.txt'), undefined as never);
 
