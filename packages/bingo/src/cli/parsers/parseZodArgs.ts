@@ -74,11 +74,21 @@ const coerceValue = async (schema: z.ZodType, value: unknown): Promise<unknown> 
           )
         : value;
 
+    case 'boolean':
+      return value === 'true' ? true : value === 'false' ? false : value;
+
     case 'default':
     case 'nullable':
     case 'optional':
     case 'readonly':
       return coerceValue((def as z.core.$ZodOptionalDef).innerType as z.ZodType, value);
+
+    case 'literal': {
+      const { values } = def as z.core.$ZodLiteralDef<z.core.util.Literal>;
+      const index = values.findIndex((literal) => String(literal) === value);
+
+      return index === -1 ? value : values[index];
+    }
 
     case 'number':
       return typeof value === 'string' && value.trim() !== '' && !Number.isNaN(Number(value))
@@ -144,23 +154,9 @@ const zodValueToArgsOption = (
   return new Error(`create does not know how to parse --${key}'s Zod type on the CLI: ${def.type}`);
 };
 
-const zodValueTypeToArgsOptionType = (def: z.core.$ZodTypeDef): ParseArgsOptionsType => {
-  if (def.type === 'boolean') {
-    return 'boolean';
-  }
-
-  if (def.type === 'literal') {
-    const [value] = (def as z.core.$ZodLiteralDef<z.core.util.Literal>).values;
-    const typeofValue = typeof value;
-
-    if (typeofValue === 'boolean' || typeofValue === 'string') {
-      return typeofValue;
-    }
-
-    throw new Error(
-      `create does not know how to parse this Zod literal on the CLI: ${String(value)}`,
-    );
-  }
-
-  return 'string';
-};
+const zodValueTypeToArgsOptionType = (def: z.core.$ZodTypeDef): ParseArgsOptionsType =>
+  def.type === 'boolean' ||
+  (def.type === 'literal' &&
+    typeof (def as z.core.$ZodLiteralDef<z.core.util.Literal>).values[0] === 'boolean')
+    ? 'boolean'
+    : 'string';

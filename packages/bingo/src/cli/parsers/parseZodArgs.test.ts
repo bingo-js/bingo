@@ -58,25 +58,27 @@ describe(parseZodArgs, () => {
     expect(actual).toEqual({ value: 'abc' });
   });
 
-  test('other literal parsing failure', async () => {
-    const args = ['--value', 'abc'];
-    const options = { value: z.literal(null) };
-
-    const act = () => parseZodArgs(args, options);
-
-    await expect(act).rejects.toThrow(
-      `create does not know how to parse this Zod literal on the CLI: null`,
-    );
+  test.each([
+    ['1', z.literal(1), 1],
+    ['2', z.literal([1, 2]), 2],
+    ['1', z.literal(1).optional(), 1],
+    ['null', z.literal(null), null],
+    ['auto', z.union([z.literal(1), z.literal('auto')]), 'auto'],
+  ])('non-string literal given %s', async (provided, schema, expected) => {
+    expect(await parseZodArgs(['--value', provided], { value: schema })).toEqual({
+      value: expected,
+    });
   });
 
-  test('symbol literal parsing failure', async () => {
-    const args = ['--value', 'abc'];
-    const options = { value: z.literal(Symbol.for('abc') as never) };
+  test('non-string literal without its flag', async () => {
+    expect(await parseZodArgs([], { value: z.literal(1) })).toEqual({});
+  });
 
-    const act = () => parseZodArgs(args, options);
+  test('non-string literal with a value that is not allowed', async () => {
+    const actual = await parseZodArgs(['--value', '2'], { value: z.literal(1) });
 
-    await expect(act).rejects.toThrow(
-      `create does not know how to parse this Zod literal on the CLI: Symbol(abc)`,
+    expect((actual as Error).message).toMatchInlineSnapshot(
+      `"Invalid value for --value ("2"): Invalid input: expected 1"`,
     );
   });
 
@@ -295,11 +297,28 @@ describe(parseZodArgs, () => {
     });
   });
 
-  test('boolean given a value', async () => {
-    const actual = await parseZodArgs(['--flag=false'], { flag: z.boolean() });
+  test.each([
+    ['true', true],
+    ['false', false],
+  ])('boolean given %s', async (provided, expected) => {
+    const args = [`--value=${provided}`];
 
-    expect(actual).toBeInstanceOf(Error);
-    expect((actual as Error).message).toContain('--flag');
+    expect(await parseZodArgs(args, { value: z.boolean() })).toEqual({ value: expected });
+    expect(await parseZodArgs(args, { value: z.boolean().default(true) })).toEqual({
+      value: expected,
+    });
+    expect(
+      await parseZodArgs(args, { value: z.union([z.literal(false), z.literal(true)]) }),
+    ).toEqual({ value: expected });
+    expect(await parseZodArgs(args, { value: z.string() })).toEqual({ value: provided });
+  });
+
+  test('boolean with a value that is not allowed', async () => {
+    const actual = await parseZodArgs(['--value=yes'], { value: z.boolean() });
+
+    expect((actual as Error).message).toMatchInlineSnapshot(
+      `"Invalid value for --value ("yes"): Invalid input: expected boolean, received string"`,
+    );
   });
 
   test('schema that throws', async () => {
