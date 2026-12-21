@@ -96,6 +96,9 @@ const config: ConfigObject[] = defineConfig(
   {
     extends: [packageJson.configs.recommended, packageJson.configs.stylistic],
     files: ['**/package.json'],
+    rules: {
+      'package-json/no-nonportable-scripts': 'error',
+    },
   },
   {
     extends: [markdown.configs.recommended],
