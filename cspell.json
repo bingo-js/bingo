@@ -5,6 +5,7 @@
     "*.tsbuildinfo",
     "CHANGELOG.md",
     "coverage",
+    "eslint.config.ts",
     "node_modules",
     "oxfmt.config.ts",
     "packages/*/dist",
@@ -13,14 +14,5 @@
     "packages/site/src/content",
     "pnpm-lock.yaml"
   ],
-  "words": [
-    "bunx",
-    "joshuakgoldberg",
-    "mfaith",
-    "npmx",
-    "Rajlich",
-    "rumpl",
-    "tinyrainbow",
-    "unstub"
-  ]
+  "words": ["bunx", "joshuakgoldberg", "mfaith", "npmx", "rumpl", "tinyrainbow"]
 }
