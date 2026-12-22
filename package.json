@@ -65,7 +65,7 @@
     "eslint-plugin-unicorn": "81.0.2",
     "eslint-plugin-yml": "3.10.1",
     "jiti": "2.7.0",
-    "knip": "6.56.2",
+    "knip": "6.57.0",
     "lint-staged": "17.7.0",
     "oxfmt": "0.83.0",
     "pkg-pr-new": "0.0.96",
