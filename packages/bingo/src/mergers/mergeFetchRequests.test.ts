@@ -76,6 +76,7 @@ describe(mergeFetchRequests, () => {
     ['only the first request has one', 'First', undefined, 'First'],
     ['only the second request has one', undefined, 'Second', 'Second'],
     ['both requests have one', 'First', 'Second', 'Second'],
+    ['the second request has an empty one', 'First', '', 'First'],
   ])('keeps the latest onFailSuggestion when %s', (_, first, second, expected) => {
     const request: CreatedFetchRequest = {
       type: 'fetch',
@@ -84,7 +85,7 @@ describe(mergeFetchRequests, () => {
 
     const actual = mergeFetchRequests([{ ...request, ...(first && { onFailSuggestion: first }) }], {
       ...request,
-      ...(second && { onFailSuggestion: second }),
+      ...(second !== undefined && { onFailSuggestion: second }),
     });
 
     expect(actual).toEqual([{ ...request, onFailSuggestion: expected }]);

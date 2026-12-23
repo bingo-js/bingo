@@ -17,7 +17,8 @@ export const mergeOctokitRequests = (
 
     const merged: typeof existing = withoutUndefinedProperties({
       ...existing,
-      onFailSuggestion: added.onFailSuggestion ?? existing.onFailSuggestion,
+      // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing -- Empty strings should be overridden
+      onFailSuggestion: added.onFailSuggestion || existing.onFailSuggestion,
       parameters: Object.assign({}, existing.parameters, added.parameters),
     });
 
