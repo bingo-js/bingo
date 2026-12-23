@@ -10,8 +10,4 @@ permissions:
   tsdown:
     skills: true
 
-skills:
-  dirs:
-    - .claude/skills
-
 trustPolicy: no-downgrade
