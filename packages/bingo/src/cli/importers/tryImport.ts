@@ -12,7 +12,7 @@ export const tryImport = async (from: string): Promise<Error | object> => {
   const imported = await tryCatchError(import(path.join(process.cwd(), from)) as Promise<object>);
 
   if (imported instanceof Error) {
-    spinner.cancel(`Could not import ${styleText('blue', from)}. Does it exist?`);
+    spinner.cancel(`Could not import ${styleText('blue', from)}.`);
   } else {
     spinner.stop(`Imported ${styleText('blue', from)}.`);
   }

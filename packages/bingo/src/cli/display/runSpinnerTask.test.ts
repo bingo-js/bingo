@@ -1,5 +1,3 @@
-import { styleText } from 'node:util';
-
 import { describe, expect, it, vi } from 'vitest';
 
 import { createClackDisplay } from './createClackDisplay.ts';
@@ -37,7 +35,7 @@ describe(runSpinnerTask, () => {
     );
 
     expect(actual).toBe(error);
-    expect(mockLog.error).toHaveBeenCalledWith(styleText('red', error.stack ?? error.message));
+    expect(mockLog.error).toHaveBeenCalledWith(expect.stringContaining('Error: Oh no!'));
     expect(mockSpinner.cancel.mock.calls).toMatchInlineSnapshot(`
 			[
 			  [
@@ -58,7 +56,7 @@ describe(runSpinnerTask, () => {
       vi.fn().mockRejectedValueOnce(error),
     );
 
-    expect(mockLog.error).toHaveBeenCalledWith(styleText('red', error.message));
+    expect(mockLog.error).toHaveBeenCalledWith('Error: Oh no!');
   });
 
   it('displays a general log when the task resolves with a value', async () => {

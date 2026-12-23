@@ -320,4 +320,42 @@ describe(produceBlocks, () => {
       });
     });
   });
+
+  describe('errors', () => {
+    const base = createBase({ options: {} });
+
+    it.each([
+      [new Error('Oh no!'), 'Block Example failed: Oh no!'],
+      ['Oh no!', 'Block Example failed: Oh no!'],
+      ['', 'Block Example failed'],
+      [Object.create(null), 'Block Example failed'],
+    ])('names the Block when it throws %o', (cause: unknown, message) => {
+      const block = base.createBlock({
+        about: { name: 'Example' },
+        produce: () => {
+          throw cause;
+        },
+      });
+
+      expect(() => produceBlocks([block], { options: {} })).toThrow(
+        expect.objectContaining({ cause, message }),
+      );
+    });
+
+    it('names the Block when its intake throws', () => {
+      const cause = new Error('Oh no!');
+      const block = base.createBlock({
+        about: { name: 'Example' },
+        intake: () => {
+          throw cause;
+        },
+        produce: () => ({}),
+        props: {},
+      });
+
+      expect(() => produceBlocks([block], { options: {} })).toThrow(
+        expect.objectContaining({ cause, message: 'Block Example failed: Oh no!' }),
+      );
+    });
+  });
 });

@@ -8,6 +8,7 @@ export interface ModeResultsBase {
 }
 
 export interface ModeResultsError extends ModeResultsBase {
+  /** Error to log, if it hasn't been logged already. */
   error?: Error;
   status: typeof cliStatuses.error;
 }

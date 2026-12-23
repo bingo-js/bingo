@@ -23,6 +23,7 @@ export interface ResolvedRemoteMessage {
 
 export interface ResolvedRepository {
   message?: ResolvedRemoteMessage | undefined;
+  /** The remote's locator, if there is one, or an error that has already been logged. */
   remote: Error | RepositoryLocator | undefined;
   repositoryType: GitRepositoryType;
 }
@@ -39,22 +40,25 @@ export const resolveLocalRepository = async <
 ): Promise<ResolvedRepository> => {
   const repositoryType = await getGitRepositoryType(system.runner);
 
+  const failWith = (error: Error): ResolvedRepository => {
+    display.logError(error);
+    return { remote: error, repositoryType };
+  };
+
   if (request.offline) {
-    return {
-      remote: request.remote ? new Error('--offline cannot be combined with --remote.') : undefined,
-      repositoryType,
-    };
+    return request.remote
+      ? failWith(new Error('--offline cannot be combined with --remote.'))
+      : { remote: undefined, repositoryType };
   }
 
   if (repositoryType === 'subdirectory') {
-    return {
-      remote: request.remote
-        ? new Error(
+    return request.remote
+      ? failWith(
+          new Error(
             '--remote can only be used when in a non-Git directory or in the root of a Git directory.',
-          )
-        : undefined,
-      repositoryType,
-    };
+          ),
+        )
+      : { remote: undefined, repositoryType };
   }
 
   const origin =
@@ -62,10 +66,7 @@ export const resolveLocalRepository = async <
 
   if (origin) {
     if (request.remote) {
-      return {
-        remote: new Error('--remote requested, but an origin remote already exists.'),
-        repositoryType,
-      };
+      return failWith(new Error('--remote requested, but an origin remote already exists.'));
     }
 
     return {
@@ -83,17 +84,16 @@ export const resolveLocalRepository = async <
   }
 
   if (!system.fetchers.octokit) {
-    return {
-      remote: new Error(
+    return failWith(
+      new Error(
         '--remote requested, but no existing repository or GitHub authentication found. Please log in with the GitHub CLI or set a GH_AUTH env variable.',
       ),
-      repositoryType,
-    };
+    );
   }
 
   const creationLocator = await resolveRemoteRepositoryToCreate(locator, system, template);
   if (creationLocator instanceof Error) {
-    return { remote: creationLocator, repositoryType };
+    return failWith(creationLocator);
   }
 
   const creationError = await createRemoteRepository(

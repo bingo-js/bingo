@@ -2,6 +2,7 @@ import { styleText } from 'node:util';
 
 import * as prompts from '@clack/prompts';
 
+import { formatError } from '../errors/formatError.ts';
 import { packageData } from '../packageData.ts';
 import type { AnyShape } from '../types/shapes.ts';
 import type { Template } from '../types/templates.ts';
@@ -25,7 +26,7 @@ export const runTemplateCli = async <
   const templatePackageData = providedTemplatePackageData ?? (await getTemplatePackageData());
 
   if (templatePackageData instanceof Error) {
-    console.error(templatePackageData);
+    console.error(formatError(templatePackageData, { stream: process.stderr }));
     return cliStatuses.error;
   }
 

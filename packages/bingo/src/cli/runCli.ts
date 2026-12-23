@@ -20,7 +20,7 @@ import type { ModeResults } from './types.ts';
 const valuesSchema = z.object({
   directory: z.string().optional(),
   help: z.boolean().optional(),
-  mode: z.union([z.literal('setup'), z.literal('transition')]).optional(),
+  mode: z.enum(['setup', 'transition']).optional(),
   offline: z.boolean().optional(),
   owner: z.string().optional(),
   remote: z.boolean().optional(),
