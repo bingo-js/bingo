@@ -1,13 +1,20 @@
 import * as fs from 'node:fs/promises';
+import path from 'node:path';
 
 export const clearTemplateFiles = async (directory: string): Promise<void> => {
   const children = await fs.readdir(directory);
 
-  await Promise.all(
+  const results = await Promise.allSettled(
     children
       .filter((child) => child !== '.git')
       .map(async (child) => {
-        await fs.rm(child, { recursive: true });
+        await fs.rm(path.join(directory, child), { recursive: true });
       }),
   );
+
+  for (const result of results) {
+    if (result.status === 'rejected') {
+      throw result.reason;
+    }
+  }
 };

@@ -85,4 +85,61 @@ describe(mergeOctokitRequests, () => {
       },
     ]);
   });
+
+  it.each([
+    [true, true, true],
+    [true, false, undefined],
+    [false, true, undefined],
+    [true, undefined, undefined],
+    [undefined, true, undefined],
+    [false, false, undefined],
+    [undefined, undefined, undefined],
+  ])('merges silent %s and %s into %s', (firstSilent, secondSilent, expected) => {
+    const base = {
+      endpoint: 'POST /repos/{owner}/{repo}/labels',
+      parameters: { name: '...', owner, repo },
+      type: 'octokit',
+    } as const;
+
+    const actual = mergeOctokitRequests([{ ...base, silent: firstSilent }], {
+      ...base,
+      silent: secondSilent,
+    });
+
+    expect(actual).toEqual([{ ...base, ...(expected && { silent: expected }) }]);
+  });
+
+  it('is only silent after three merges when every request is silent', () => {
+    const base = {
+      endpoint: 'POST /repos/{owner}/{repo}/labels',
+      parameters: { name: '...', owner, repo },
+      type: 'octokit',
+    } as const;
+
+    const actual = [{ ...base, silent: true }, { ...base }, { ...base, silent: true }].reduce<
+      CreatedOctokitRequest[] | undefined
+    >(mergeOctokitRequests, undefined);
+
+    expect(actual).toEqual([base]);
+  });
+
+  it.each([
+    ['only the first request has one', 'First', undefined, 'First'],
+    ['only the second request has one', undefined, 'Second', 'Second'],
+    ['both requests have one', 'First', 'Second', 'Second'],
+    ['the second request has an empty one', 'First', '', 'First'],
+  ])('keeps the latest onFailSuggestion when %s', (_, first, second, expected) => {
+    const request: CreatedOctokitRequest = {
+      endpoint: 'POST /repos/{owner}/{repo}/labels',
+      parameters: { name: '...', owner, repo },
+      type: 'octokit',
+    };
+
+    const actual = mergeOctokitRequests(
+      [{ ...request, ...(first && { onFailSuggestion: first }) }],
+      { ...request, ...(second !== undefined && { onFailSuggestion: second }) },
+    );
+
+    expect(actual).toEqual([{ ...request, onFailSuggestion: expected }]);
+  });
 });

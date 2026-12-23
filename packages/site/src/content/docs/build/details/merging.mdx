@@ -61,6 +61,10 @@ _ Otherwise, requests are merged based on their `type`:
 _ `fetch` requests have `init` merged with `Object.assign()` if they contain the same `url`
 _ `octokit` requests have `parameters` merged with `Object.assign()` if they contain the same `endpoint`
 
+A merged request is `silent` only if all of the requests merged into it are `silent`, regardless of their order.
+
+If merged requests have different `onFailSuggestion` values, the last one is used.
+
 For example, the following two `requests` Creations would not be merged, because they have different endpoints:
 
 ```ts
@@ -169,6 +173,13 @@ The merged result would be:
   `npx set-github-repository-labels --labels "$(cat labels.json)"`,
 ];
 ```
+
+Scripts whose `commands` are the start of another's in the same `phase` are merged into the longer one.
+
+A merged script keeps the last `onFailSuggestion` set by any script merged into it, including a shorter script it absorbed.
+That suggestion is shown instead of an error if any command in the merged script fails, including commands that only the longer script had.
+Because a script with an `onFailSuggestion` already hides its errors, such a merged script is never `silent`.
+Otherwise, a merged script is `silent` only if all scripts with the same `commands` and `phase` are `silent`.
 
 ## Suggestions
 

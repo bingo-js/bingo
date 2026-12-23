@@ -123,7 +123,7 @@ export const runModeTransition = async <
       };
     }
 
-    await runSpinnerTask(
+    const cleared = await runSpinnerTask(
       display,
       `Clearing from ${repositoryLocator}`,
       `Cleared from ${repositoryLocator}`,
@@ -132,6 +132,10 @@ export const runModeTransition = async <
         await clearLocalGitTags(system.runner);
       },
     );
+    if (cleared instanceof Error) {
+      logRerunSuggestion(rerunCommand, rerunOptions);
+      return { status: cliStatuses.error };
+    }
   }
 
   const preparedOptions =
@@ -176,7 +180,7 @@ export const runModeTransition = async <
 
   if (remote instanceof Error) {
     logRerunSuggestion(rerunCommand, baseOptions.prompted);
-    return { error: remote, status: cliStatuses.error };
+    return { status: cliStatuses.error };
   }
 
   if (message) {

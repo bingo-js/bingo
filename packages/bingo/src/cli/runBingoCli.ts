@@ -31,8 +31,7 @@ export const runBingoCli = async (): Promise<CliStatus> => {
 
     const template = await tryImportTemplate(makeRelative(from));
     if (template instanceof Error) {
-      console.error(template);
-      return cliStatuses.error;
+      return { error: template, status: cliStatuses.error };
     }
 
     const result = await runCli({

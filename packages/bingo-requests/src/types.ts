@@ -7,6 +7,11 @@ export interface CreatedRequestBase {
   id?: string;
 
   /**
+   * A suggestion to include if the request fails, instead of logging the error.
+   */
+  onFailSuggestion?: string;
+
+  /**
    * Whether to skip logging errors if the request fails.
    */
   silent?: boolean;

@@ -2,9 +2,11 @@ import * as prompts from '@clack/prompts';
 import { CachedFactory } from 'cached-factory';
 
 import type { Display, DisplayItem } from '../../contexts/createDisplay.ts';
+import { formatError } from '../../errors/formatError.ts';
 
 export interface ClackDisplay extends Display {
   dumpItems(): SystemItemsDump;
+  logError: (error: Error) => void;
   spinner: ClackSpinner;
 }
 
@@ -14,7 +16,10 @@ export type ClackSpinner = ReturnType<typeof prompts.spinner>;
 
 export type SystemItemsDump = Record<string, Record<string, DisplayItem>>;
 
-export const createClackDisplay = (): ClackDisplay => {
+/**
+ * @param from Name of the running template's package, if not a local file.
+ */
+export const createClackDisplay = (from?: string): ClackDisplay => {
   const spinner = prompts.spinner();
   const groups = new CachedFactory<string, CachedFactory<string, DisplayItem>>(
     () => new CachedFactory(() => ({})),
@@ -41,6 +46,9 @@ export const createClackDisplay = (): ClackDisplay => {
           Object.fromEntries(factory.entries()),
         ]),
       ),
+    logError: (error) => {
+      prompts.log.error(formatError(error, { from }));
+    },
     spinner,
   };
 };

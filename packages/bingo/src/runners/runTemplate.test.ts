@@ -69,6 +69,32 @@ describe(runTemplate, () => {
     expect(creation.suggestions).toEqual(['Existing suggestion']);
   });
 
+  it('returns a request failure suggestion when an Octokit request rejects', async () => {
+    const template = createTemplate({
+      about: { name: 'Test Template' },
+      options: {},
+      produce: () => ({
+        requests: [
+          {
+            endpoint: 'POST /repos/{owner}/{repo}/rulesets',
+            onFailSuggestion: 'Add the ruleset by hand.',
+            parameters: { enforcement: 'active', name: 'main', owner: 'owner', repo: 'repo' },
+            type: 'octokit',
+          },
+        ],
+      }),
+    });
+
+    const system = createSystem();
+    system.fetchers.octokit = {
+      request: vi.fn().mockRejectedValueOnce(new Error('Upgrade to GitHub Pro')),
+    } as unknown as Octokit;
+
+    await expect(runTemplate(template, { options: {}, ...system })).resolves.toMatchObject({
+      suggestions: ['Add the ruleset by hand.'],
+    });
+  });
+
   test('production', async () => {
     const template = createTemplate({
       about: { name: 'Test Template' },

@@ -6,12 +6,15 @@ export const mergeScripts = (first: CreatedScript[], second: CreatedScript[]): C
   const commandsByPhase = new Map<number | undefined, string[][]>();
   const commandsWithoutPhase: string[] = [];
   const nonSilentPhaseScripts = new Set<string>();
+  const phaseScripts: CreatedScriptWithOptions[] = [];
 
   for (const command of [...first, ...second]) {
     if (typeof command === 'string') {
       commandsWithoutPhase.push(command);
       continue;
     }
+
+    phaseScripts.push(command);
 
     if (!command.silent) {
       nonSilentPhaseScripts.add(makeSilenceHash(command));
@@ -28,10 +31,10 @@ export const mergeScripts = (first: CreatedScript[], second: CreatedScript[]): C
         if (firstHasSameStart(existing, command.commands)) {
           existing.push(...command.commands.slice(existing.length));
         } else {
-          byPhase.push(command.commands);
+          byPhase.push(command.commands.slice());
         }
       } else if (!firstHasSameStart(command.commands, existing)) {
-        byPhase.push(command.commands);
+        byPhase.push(command.commands.slice());
       }
     }
   }
@@ -41,13 +44,24 @@ export const mergeScripts = (first: CreatedScript[], second: CreatedScript[]): C
   return [
     ...Array.from(commandsByPhase).flatMap(([phase, phaseCommands]) =>
       phaseCommands
-        .map((commands) => ({
-          commands,
-          phase,
-          ...(!nonSilentPhaseScripts.has(makeSilenceHash({ commands, phase })) && {
-            silent: true,
-          }),
-        }))
+        .map((commands) => {
+          const onFailSuggestion = phaseScripts.findLast(
+            (script) =>
+              script.phase === phase &&
+              script.onFailSuggestion !== undefined &&
+              firstHasSameStart(script.commands, commands),
+          )?.onFailSuggestion;
+
+          return {
+            commands,
+            phase,
+            ...(onFailSuggestion === undefined
+              ? !nonSilentPhaseScripts.has(makeSilenceHash({ commands, phase })) && {
+                  silent: true,
+                }
+              : { onFailSuggestion }),
+          };
+        })
         .filter((phaseCommand) => {
           const hash = hashObject(phaseCommand);
           if (seenPhaseCommands.has(hash)) {

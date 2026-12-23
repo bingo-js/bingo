@@ -105,6 +105,7 @@ const rerunCommand = 'npx create-example';
 
 const display: ClackDisplay = {
   dumpItems: vi.fn(),
+  logError: vi.fn(),
   item: vi.fn(),
   log: vi.fn(),
   spinner: {
@@ -219,10 +220,7 @@ describe(runModeSetup, () => {
       template,
     });
 
-    expect(actual).toEqual({
-      error: remote,
-      status: cliStatuses.error,
-    });
+    expect(actual).toEqual({ status: cliStatuses.error });
   });
 
   it('returns the error when creating a remote repository results in an error', async () => {

@@ -36,6 +36,7 @@ vi.mock('../repository/prepareGitRepository.js', () => ({
 
 const stubDisplay: ClackDisplay = {
   dumpItems: vi.fn(),
+  logError: vi.fn(),
   item: vi.fn(),
   log: vi.fn(),
   spinner: {

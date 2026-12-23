@@ -82,6 +82,20 @@ describe(runCli, () => {
     expect(mockReadProductionSettings).not.toHaveBeenCalled();
   });
 
+  it('rejects with the allowed modes when mode is invalid', async () => {
+    const act = async () => {
+      await runCli({
+        argv,
+        display: createClackDisplay(),
+        from: '',
+        template,
+        values: { mode: 'other' },
+      });
+    };
+
+    await expect(act).rejects.toThrow(String.raw`expected one of \"setup\"|\"transition\"`);
+  });
+
   it('logs the error when readProductionSettings resolves an error', async () => {
     const error = new Error('Oh no!');
     mockReadProductionSettings.mockResolvedValueOnce(error);
