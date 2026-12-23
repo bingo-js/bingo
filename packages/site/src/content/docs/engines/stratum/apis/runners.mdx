@@ -32,6 +32,9 @@ Given a [Block](/engines/stratum/concepts/blocks), creates a [Creation](/build/c
 1. `block` _(required)_: a Block
 2. `context` _(required)_: any properties from a [Block Context](/engines/stratum/details/contexts#block-contexts)
 
+`runBlock` returns the Block's [`Creation`](/build/concepts/creations).
+Its `suggestions` include any from the Block, as well as any `onFailSuggestion` of scripts that failed.
+
 For example, given this Block that produces the start of a README.md file, `runBlock` can run its `produce()` with any provided options:
 
 ```ts
