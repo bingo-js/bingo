@@ -30,12 +30,12 @@ export const runCreation = async (
   const requestsTask =
     !offline && creation.requests && !skips.requests
       ? applyRequestsToSystem(creation.requests, system)
-      : Promise.resolve();
+      : Promise.resolve([]);
 
-  const [scriptResults] = await Promise.all([scriptsTask, requestsTask]);
+  const [scriptResults, requestSuggestions] = await Promise.all([scriptsTask, requestsTask]);
   const scriptSuggestions = scriptResults.flatMap(({ status, suggestion }) =>
     status === scriptStatus.error && suggestion !== undefined ? [suggestion] : [],
   );
 
-  return { newSuggestions: scriptSuggestions };
+  return { newSuggestions: [...scriptSuggestions, ...requestSuggestions] };
 };

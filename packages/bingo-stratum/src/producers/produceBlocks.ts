@@ -1,9 +1,10 @@
-import type { ProductionMode } from 'bingo';
+import type { AboutBase, ProductionMode } from 'bingo';
 import type { IntakeDirectory } from 'bingo-fs';
 
 import { mergeBlockCreations } from '../mergers/mergeBlockCreations.ts';
 import type { Block, BlockWithProps } from '../types/blocks.ts';
 import type { BlockCreation, CreatedBlockExtension } from '../types/creations.ts';
+import { getName } from '../utils/getName.ts';
 import { type BlockProduction, getUpdatedBlockExtensions } from './getUpdatedBlockExtensions.ts';
 import { produceBlock } from './produceBlock.ts';
 
@@ -28,7 +29,7 @@ export const produceBlocks = <Options extends object>(
   // 1.1. Run any intake methods to generate default Prop values
   for (const block of blocks) {
     if (isBlockWithProps(block)) {
-      const props = block.intake?.({ files, options });
+      const props = withBlockName(block, () => block.intake?.({ files, options }));
       if (props) {
         blockProductions.set(block, { props });
       }
@@ -57,12 +58,14 @@ export const produceBlocks = <Options extends object>(
       // 3.2. If a mode is specified, additionally generate the appropriate Block Creations
       const previousProduction = blockProductions.get(currentBlock);
       const previousProps = previousProduction?.props ?? {};
-      const blockCreation = produceBlock(currentBlock as BlockWithProps<object, Options>, {
-        mode,
-        offline,
-        options,
-        props: previousProps,
-      });
+      const blockCreation = withBlockName(currentBlock, () =>
+        produceBlock(currentBlock as BlockWithProps<object, Options>, {
+          mode,
+          offline,
+          options,
+          props: previousProps,
+        }),
+      );
 
       // 3.3. Store that Block's Creation
       blockProductions.set(currentBlock, {
@@ -96,6 +99,20 @@ export const produceBlocks = <Options extends object>(
     (created, next) => mergeBlockCreations(created, next.creation ?? {}),
     {},
   );
+};
+
+// Templates are often bundled without source maps, so stack traces can't identify the Block.
+const withBlockName = <Result>(block: { about?: AboutBase }, action: () => Result): Result => {
+  try {
+    return action();
+  } catch (error) {
+    const message = error instanceof Error ? error.message : error;
+
+    throw new Error(
+      `Block ${getName(block)} failed${message && typeof message === 'string' ? `: ${message}` : ''}`,
+      { cause: error },
+    );
+  }
 };
 
 const isBlockWithProps = <Options extends object>(

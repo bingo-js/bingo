@@ -1,5 +1,13 @@
 # bingo
 
+## 0.18.1
+
+### Patch Changes
+
+- [#835](https://github.com/bingo-js/bingo/pull/835) [`41d6e67`](https://github.com/bingo-js/bingo/commit/41d6e6767bdba1ebaf75f2eae82fd4ab56b6828a) Thanks [@JoshuaKGoldberg](https://github.com/JoshuaKGoldberg)! - Preserve scripts' `onFailSuggestion` when merging scripts from multiple Blocks.
+
+- [#836](https://github.com/bingo-js/bingo/pull/836) [`9045c01`](https://github.com/bingo-js/bingo/commit/9045c018d503bfafb44be6790ef6c9ca2c52851f) Thanks [@JoshuaKGoldberg](https://github.com/JoshuaKGoldberg)! - Fixed transition mode deleting files from the current directory instead of the `--directory` when clearing a repository cloned from a template, and made it stop with an error if deleting those files fails.
+
 ## 0.18.0
 
 ### Minor Changes

@@ -12,7 +12,7 @@ vi.mock('./applyFilesToSystem', () => ({
   },
 }));
 
-const mockApplyRequestsToSystem = vi.fn();
+const mockApplyRequestsToSystem = vi.fn().mockResolvedValue([]);
 
 vi.mock('./applyRequestsToSystem', () => ({
   get applyRequestsToSystem() {
@@ -205,5 +205,22 @@ describe(runCreation, () => {
     });
 
     expect(mockApplyRequestsToSystem).toHaveBeenCalledWith(creation.requests, mockSystem);
+  });
+
+  it('returns request suggestions after script suggestions when both are returned', async () => {
+    const creation = {
+      requests: [{ type: 'fetch', url: '/' }],
+      scripts: ['echo Hello, world'],
+    } satisfies Partial<Creation>;
+    mockApplyRequestsToSystem.mockResolvedValueOnce(['Request suggestion']);
+    mockApplyScriptsToSystem.mockResolvedValueOnce([
+      { status: 1, suggestion: 'Script suggestion' },
+    ]);
+
+    await expect(
+      runCreation(creation, {
+        system: mockSystem,
+      }),
+    ).resolves.toEqual({ newSuggestions: ['Script suggestion', 'Request suggestion'] });
   });
 });

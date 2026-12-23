@@ -40,7 +40,7 @@ describe(logOutro, () => {
       expect(mockOutro.mock.calls).toEqual([['Bye!']]);
     });
 
-    test('logs an error stack when an item has an Error error', () => {
+    test('logs the error when an item has an Error error', () => {
       logOutro('Bye!', {
         items: {
           groupA: {
@@ -60,7 +60,20 @@ describe(logOutro, () => {
       expect(mockOutro.mock.calls).toEqual([['Bye!']]);
     });
 
-    test('logs an error stack when an item has a string error', () => {
+    test('logs stack frames from the template when an item has an Error error', () => {
+      const error = new Error('Oh no!');
+      Object.defineProperty(error, 'stack', {
+        value: 'Error: Oh no!\n    at run (/node_modules/create-example/index.js:1:2)',
+      });
+
+      logOutro('Bye!', { from: 'create-example', items: { groupA: { itemA: { error } } } });
+
+      expect(mockPromptError.mock.calls).toEqual([
+        [expect.stringContaining('at run (create-example/index.js:1:2)')],
+      ]);
+    });
+
+    test('logs the error when an item has a string error', () => {
       logOutro('Bye!', {
         items: {
           groupA: {

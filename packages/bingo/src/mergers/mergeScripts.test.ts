@@ -417,9 +417,76 @@ describe(mergeScripts, () => {
         { commands: ['pnpm format --write'], phase: 2 },
       ],
     ],
+    [
+      [{ commands: ['pnpm build'], onFailSuggestion: 'Build by hand.' }],
+      [{ commands: ['pnpm lint'] }],
+      [
+        { commands: ['pnpm build'], onFailSuggestion: 'Build by hand.' },
+        { commands: ['pnpm lint'] },
+      ],
+    ],
+    [
+      [{ commands: ['pnpm build'], onFailSuggestion: 'Build by hand.', phase: 0 }],
+      [{ commands: ['pnpm build'], phase: 0 }],
+      [{ commands: ['pnpm build'], onFailSuggestion: 'Build by hand.', phase: 0 }],
+    ],
+    [
+      [{ commands: ['pnpm build'], phase: 0, silent: true }],
+      [{ commands: ['pnpm build'], onFailSuggestion: 'Build by hand.', phase: 0 }],
+      [{ commands: ['pnpm build'], onFailSuggestion: 'Build by hand.', phase: 0 }],
+    ],
+    [
+      [{ commands: ['pnpm build'], onFailSuggestion: 'First.', phase: 0 }],
+      [{ commands: ['pnpm build'], onFailSuggestion: 'Second.', phase: 0 }],
+      [{ commands: ['pnpm build'], onFailSuggestion: 'Second.', phase: 0 }],
+    ],
+    [
+      [{ commands: ['pnpm build'], onFailSuggestion: 'Build by hand.', phase: 0 }],
+      [{ commands: ['pnpm build', 'pnpm run'], phase: 0 }],
+      [{ commands: ['pnpm build', 'pnpm run'], onFailSuggestion: 'Build by hand.', phase: 0 }],
+    ],
+    [
+      [{ commands: ['pnpm build', 'pnpm run'], phase: 0, silent: true }],
+      [{ commands: ['pnpm build'], onFailSuggestion: 'Build by hand.', phase: 0 }],
+      [{ commands: ['pnpm build', 'pnpm run'], onFailSuggestion: 'Build by hand.', phase: 0 }],
+    ],
+    [
+      [{ commands: ['pnpm build', 'pnpm run'], onFailSuggestion: 'Run by hand.', phase: 0 }],
+      [{ commands: ['pnpm build'], phase: 0 }],
+      [{ commands: ['pnpm build', 'pnpm run'], onFailSuggestion: 'Run by hand.', phase: 0 }],
+    ],
+    [
+      [{ commands: ['pnpm build', 'pnpm run'], onFailSuggestion: 'Run by hand.', phase: 0 }],
+      [{ commands: ['pnpm build'], onFailSuggestion: 'Build by hand.', phase: 0 }],
+      [{ commands: ['pnpm build', 'pnpm run'], onFailSuggestion: 'Build by hand.', phase: 0 }],
+    ],
+    [
+      [{ commands: ['pnpm build'], onFailSuggestion: 'Build by hand.', phase: 0 }],
+      [{ commands: ['pnpm build'], phase: 1 }],
+      [
+        { commands: ['pnpm build'], onFailSuggestion: 'Build by hand.', phase: 0 },
+        { commands: ['pnpm build'], phase: 1 },
+      ],
+    ],
   ])('%j and %j', (first, second, expected) => {
     const actual = mergeScripts(first, second);
 
     expect(actual).toEqual(expected);
+  });
+
+  test('does not mutate its inputs', () => {
+    const first = [
+      { commands: ['pnpm build', 'pnpm run'], phase: 0 },
+      { commands: ['pnpm lint'], phase: 0 },
+    ];
+    const second = [
+      { commands: ['pnpm lint', 'pnpm format'], phase: 0 },
+      { commands: ['pnpm lint', 'pnpm format', 'pnpm test'], phase: 0 },
+    ];
+    const originals = structuredClone([first, second]);
+
+    mergeScripts(first, second);
+
+    expect([first, second]).toEqual(originals);
   });
 });
