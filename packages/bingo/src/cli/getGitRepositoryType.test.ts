@@ -55,10 +55,14 @@ describe(getGitRepositoryType, () => {
       execFileSync(
         'git',
         [
-          ...['-c', 'commit.gpgSign=false'],
-          ...['-c', 'protocol.file.allow=always'],
-          ...['-c', 'user.email=test@example.com'],
-          ...['-c', 'user.name=Test'],
+          '-c',
+          'commit.gpgSign=false',
+          '-c',
+          'protocol.file.allow=always',
+          '-c',
+          'user.email=test@example.com',
+          '-c',
+          'user.name=Test',
           ...args,
         ],
         { cwd: path.join(directory, cwd), stdio: 'ignore' },
