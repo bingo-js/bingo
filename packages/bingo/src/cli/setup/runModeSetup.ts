@@ -132,7 +132,7 @@ export const runModeSetup = async <
 
   if (remote instanceof Error) {
     logRerunSuggestion(rerunCommand, baseOptions.prompted);
-    return { error: remote, status: cliStatuses.error };
+    return { status: cliStatuses.error };
   }
 
   if (message) {

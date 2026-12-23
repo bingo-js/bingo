@@ -220,10 +220,7 @@ describe(runModeSetup, () => {
       template,
     });
 
-    expect(actual).toEqual({
-      error: remote,
-      status: cliStatuses.error,
-    });
+    expect(actual).toEqual({ status: cliStatuses.error });
   });
 
   it('returns the error when creating a remote repository results in an error', async () => {

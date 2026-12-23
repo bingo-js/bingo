@@ -248,10 +248,7 @@ describe(runModeTransition, () => {
       template,
     });
 
-    expect(actual).toEqual({
-      error: remote,
-      status: cliStatuses.error,
-    });
+    expect(actual).toEqual({ status: cliStatuses.error });
     expect(mockLogRerunSuggestion).toHaveBeenCalledWith(rerunCommand, promptedOptions);
   });
 
@@ -430,7 +427,7 @@ describe(runModeTransition, () => {
     expect(mockPrepareOptions).not.toHaveBeenCalled();
     expect(mockRunTemplate).not.toHaveBeenCalled();
     expect(mockCreateInitialCommit).not.toHaveBeenCalled();
-    expect(mockLog.error).toHaveBeenCalledTimes(1);
+    expect(display.logError).toHaveBeenCalledExactlyOnceWith(new Error('Oh no!'));
   });
 
   it('clears the existing repository online when a forked repository locator is available and offline is falsy', async () => {

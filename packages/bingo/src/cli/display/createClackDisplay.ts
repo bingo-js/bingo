@@ -6,8 +6,7 @@ import { formatError } from '../../errors/formatError.ts';
 
 export interface ClackDisplay extends Display {
   dumpItems(): SystemItemsDump;
-  /** Logs an error, unless it has already been logged. */
-  logError(error: Error): void;
+  logError: (error: Error) => void;
   spinner: ClackSpinner;
 }
 
@@ -21,7 +20,6 @@ export type SystemItemsDump = Record<string, Record<string, DisplayItem>>;
  * @param from Name of the running template's package, if not a local file.
  */
 export const createClackDisplay = (from?: string): ClackDisplay => {
-  const loggedErrors = new WeakSet<Error>();
   const spinner = prompts.spinner();
   const groups = new CachedFactory<string, CachedFactory<string, DisplayItem>>(
     () => new CachedFactory(() => ({})),
@@ -49,11 +47,6 @@ export const createClackDisplay = (from?: string): ClackDisplay => {
         ]),
       ),
     logError: (error) => {
-      if (loggedErrors.has(error)) {
-        return;
-      }
-
-      loggedErrors.add(error);
       prompts.log.error(formatError(error, { from }));
     },
     spinner,

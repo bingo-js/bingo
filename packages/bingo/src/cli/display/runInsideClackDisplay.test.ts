@@ -2,7 +2,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { cliStatuses } from '../status.ts';
 import { runInsideClackDisplay } from './runInsideClackDisplay.ts';
-import { runSpinnerTask } from './runSpinnerTask.ts';
 
 const mockLogError = vi.fn();
 
@@ -91,17 +90,6 @@ describe(runInsideClackDisplay, () => {
     expect(actual).toBe(cliStatuses.error);
     expect(mockLogError.mock.calls).toEqual([['Error: Oh no!']]);
     expect(mockLogOutro).toHaveBeenCalled();
-  });
-
-  it('only logs the error once when a spinner task already logged it', async () => {
-    const error = createError();
-
-    await runInsideClackDisplay(templatePackageData, async (display) => {
-      await runSpinnerTask(display, 'Running', 'Ran', () => Promise.reject(error));
-      return { error, status: cliStatuses.error };
-    });
-
-    expect(mockLogError.mock.calls).toEqual([['Error: Oh no!']]);
   });
 
   it.each([

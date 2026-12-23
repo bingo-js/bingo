@@ -73,6 +73,7 @@ describe(resolveLocalRepository, () => {
       remote: new Error('--offline cannot be combined with --remote.'),
       repositoryType: 'root',
     });
+    expect(stubDisplay.logError).toHaveBeenCalledExactlyOnceWith(actual.remote);
     expect(mockResolveRemoteRepositoryFromOrigin).not.toHaveBeenCalled();
   });
 
@@ -128,6 +129,7 @@ describe(resolveLocalRepository, () => {
       ),
       repositoryType: 'subdirectory',
     });
+    expect(stubDisplay.logError).toHaveBeenCalledExactlyOnceWith(actual.remote);
   });
 
   it('returns the origin when it already exists and request.remote is falsy', async () => {
@@ -177,6 +179,7 @@ describe(resolveLocalRepository, () => {
       remote: new Error('--remote requested, but an origin remote already exists.'),
       repositoryType: 'root',
     });
+    expect(stubDisplay.logError).toHaveBeenCalledExactlyOnceWith(actual.remote);
   });
 
   it('returns no remote when there is no existing origin and both requests.remote and offline are falsy', async () => {
@@ -215,6 +218,7 @@ describe(resolveLocalRepository, () => {
       ),
       repositoryType: 'root',
     });
+    expect(stubDisplay.logError).toHaveBeenCalledExactlyOnceWith(actual.remote);
   });
 
   it('returns the error when resolving a remote repository to create fails', async () => {
@@ -236,6 +240,7 @@ describe(resolveLocalRepository, () => {
       remote: creationLocator,
       repositoryType: 'root',
     });
+    expect(stubDisplay.logError).toHaveBeenCalledExactlyOnceWith(actual.remote);
   });
 
   it('returns the error when resolving a remote repository to create succeeds and creating a new repository fails', async () => {
@@ -261,6 +266,7 @@ describe(resolveLocalRepository, () => {
       remote: creationError,
       repositoryType: 'root',
     });
+    expect(stubDisplay.logError).not.toHaveBeenCalled();
   });
 
   it('returns the locator when resolving a remote repository to create succeeds and creating a new repository succeeds', async () => {
