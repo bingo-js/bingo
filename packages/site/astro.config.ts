@@ -41,7 +41,13 @@ export default defineConfig({
                 { label: 'CLI', link: 'cli' },
                 { label: 'Configuration', link: 'configuration' },
                 { label: 'Execution', link: 'execution' },
-                { label: 'FAQs', link: 'faqs' },
+                {
+                  label: 'FAQs',
+                  items: [
+                    { label: 'General FAQs', link: 'faqs' },
+                    { label: 'Project Comparisons', link: 'faqs/project-comparisons' },
+                  ],
+                },
                 {
                   label: 'Getting Involved',
                   collapsed: true,
