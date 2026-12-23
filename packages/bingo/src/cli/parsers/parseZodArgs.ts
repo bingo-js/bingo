@@ -30,6 +30,7 @@ export const parseZodArgs = async <OptionsShape extends AnyShape>(
     options: argsOptions,
     strict: false,
   });
+  const parsed: Record<string, unknown> = { ...values };
 
   for (const key of Object.keys(argsOptions)) {
     if (values[key] === undefined) {
@@ -48,10 +49,10 @@ export const parseZodArgs = async <OptionsShape extends AnyShape>(
       return new Error(describeInvalidValue(key, values[key], result.error));
     }
 
-    values[key] = value as string;
+    parsed[key] = value;
   }
 
-  return values as InferredObject<OptionsShape>;
+  return parsed as InferredObject<OptionsShape>;
 };
 
 const describeInvalidValue = (key: string, value: unknown, error: z.ZodError) =>
