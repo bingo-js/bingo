@@ -1,5 +1,28 @@
 # bingo
 
+## 0.18.2
+
+### Patch Changes
+
+- [#837](https://github.com/bingo-js/bingo/pull/837) [`6558bbf`](https://github.com/bingo-js/bingo/commit/6558bbf92bd944dcb5b445b1d2f7eeb49cdb141d) Thanks [@JoshuaKGoldberg](https://github.com/JoshuaKGoldberg)! - Transition mode now refuses to clear a repository that has ignored files or folders, such as `.env`, and lists them instead of deleting them. `node_modules` folders and `.DS_Store` files are still deleted.
+
+- [#829](https://github.com/bingo-js/bingo/pull/829) [`d13ab1e`](https://github.com/bingo-js/bingo/commit/d13ab1e07ed4348246d7684d2c527e64b5315e7f) Thanks [@JoshuaKGoldberg](https://github.com/JoshuaKGoldberg)! - You can now specify an `onFailSuggestion` for any `requests` that you define. If a request fails and has an `onFailSuggestion`, that suggestion will be added to the rest of the `suggestions` resulting from the Creation run, instead of the error being logged.
+
+- [#821](https://github.com/bingo-js/bingo/pull/821) [`fe8df28`](https://github.com/bingo-js/bingo/commit/fe8df285a960e004a84add6f26e425d69dbaf219) Thanks [@JoshuaKGoldberg](https://github.com/JoshuaKGoldberg)! - Errors are now printed with their nested `cause`s and `AggregateError` errors, and with up to three relevant stack frames each. Set `DEBUG=bingo` to show full stack traces.
+  
+  - Templates that throw a non-`Error` value or an `Error` from another realm, such as a `node:vm` context, are now reported as failures. They were previously reported as successes.
+  - `runTemplate()` no longer prints all properties of failed requests, which could include an authorization token.
+  - Errors importing a config file now include the file's path.
+  - Invalid `--mode` values and other errors thrown while starting the CLI are now printed as regular errors, rather than crashing.
+
+- [#838](https://github.com/bingo-js/bingo/pull/838) [`6e27f78`](https://github.com/bingo-js/bingo/commit/6e27f788d60c5f4c52a2f6ccf3f9339cc677c24e) Thanks [@JoshuaKGoldberg](https://github.com/JoshuaKGoldberg)! - Inputs run with `take` or `runInput` now read files relative to the `--directory` instead of the current working directory.
+
+- [#833](https://github.com/bingo-js/bingo/pull/833) [`e8312bb`](https://github.com/bingo-js/bingo/commit/e8312bb62fae2b46268a674af53d11b2a86c21c0) Thanks [@JoshuaKGoldberg](https://github.com/JoshuaKGoldberg)! - Merged requests are now only `silent` if every request merged into them is `silent`, regardless of order.
+
+- [#839](https://github.com/bingo-js/bingo/pull/839) [`7b5faa1`](https://github.com/bingo-js/bingo/commit/7b5faa158c0bd65e357ce783875bed7226c9b612) Thanks [@JoshuaKGoldberg](https://github.com/JoshuaKGoldberg)! - CLI flags for `z.enum()` and `z.number()` options now take their value (`--kind web`, `--port 3000`), numbers are provided to templates as numbers, and provided flag values are checked against their option's schema, with an error and non-zero exit code if one isn't allowed. `--flag=true` and `--flag=false` now set `z.boolean()` options, and templates with options such as `z.literal(1)` no longer crash.
+- Updated dependencies [[`d13ab1e`](https://github.com/bingo-js/bingo/commit/d13ab1e07ed4348246d7684d2c527e64b5315e7f)]:
+  - bingo-requests@0.8.1
+
 ## 0.18.1
 
 ### Patch Changes
