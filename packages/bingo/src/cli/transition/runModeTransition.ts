@@ -9,6 +9,7 @@ import type { RequestedSkips } from '../../types/skips.ts';
 import type { Template } from '../../types/templates.ts';
 import type { ClackDisplay } from '../display/createClackDisplay.ts';
 import { runSpinnerTask } from '../display/runSpinnerTask.ts';
+import { getGitRepositoryType } from '../getGitRepositoryType.ts';
 import { logRerunSuggestion } from '../loggers/logRerunSuggestion.ts';
 import { logStartText } from '../loggers/logStartText.ts';
 import { cliMessages } from '../messages.ts';
@@ -38,6 +39,7 @@ export interface RunModeTransitionSettings<
   remote?: boolean;
   repoVisibility?: RepositoryVisibility;
   rerunCommand: string;
+  skipClear?: boolean;
   skips?: RequestedSkips;
   template: Template<OptionsShape, Refinements>;
 }
@@ -55,6 +57,7 @@ export const runModeTransition = async <
   remote: requestedRemote,
   repoVisibility = 'public',
   rerunCommand,
+  skipClear = false,
   skips = {},
   template,
 }: RunModeTransitionSettings<OptionsShape, Refinements>): Promise<ModeResults> => {
@@ -66,17 +69,25 @@ export const runModeTransition = async <
     offline,
   });
 
-  const repositoryLocator =
-    template.about?.repository &&
-    (await getForkedRepositoryLocator(directory, template.about.repository));
+  const forkedLocator =
+    !skipClear && template.about?.repository
+      ? await getForkedRepositoryLocator(directory, template.about.repository)
+      : undefined;
+  const repositoryType = forkedLocator && (await getGitRepositoryType(system.runner));
+
+  // Other packages in the template's own monorepo have the same package.json repository,
+  // but a repository made from the template is always the root of its Git repository.
+  const repositoryLocator = repositoryType === 'subdirectory' ? undefined : forkedLocator;
 
   const providedOptions = await parseZodArgs(argv, template.options);
   if (providedOptions instanceof Error) {
     return { error: providedOptions, status: cliStatuses.error };
   }
 
+  const rerunFlags = skipClear ? { 'skip-clear': true } : {};
   const rerunOptions = {
     ...providedOptions,
+    ...rerunFlags,
     ...(requestedRemote ? { remote: true } : {}),
     ...(repoVisibility === 'public' ? {} : { 'repo-visibility': repoVisibility }),
   };
@@ -90,7 +101,8 @@ export const runModeTransition = async <
   // Templates infer options from files on disk, so clearing must happen before
   // prepareOptions. It can't be undone, so it's refused on uncommitted changes.
   if (repositoryLocator) {
-    const uncommittedChanges = await checkUncommittedChanges(system.runner);
+    const uncommittedChanges =
+      repositoryType === 'root' ? await checkUncommittedChanges(system.runner) : 'unknown';
     if (uncommittedChanges !== 'clean') {
       logRerunSuggestion(rerunCommand, rerunOptions);
       return {
@@ -145,8 +157,9 @@ export const runModeTransition = async <
     existing: { ...providedOptions, ...preparedOptions },
     system,
   });
+  const promptedOptions = { ...baseOptions.prompted, ...rerunFlags };
   if (baseOptions.cancelled) {
-    logRerunSuggestion(rerunCommand, baseOptions.prompted);
+    logRerunSuggestion(rerunCommand, promptedOptions);
     return { status: cliStatuses.cancelled };
   }
 
@@ -159,7 +172,7 @@ export const runModeTransition = async <
   );
 
   if (remote instanceof Error) {
-    logRerunSuggestion(rerunCommand, baseOptions.prompted);
+    logRerunSuggestion(rerunCommand, promptedOptions);
     return { status: cliStatuses.error };
   }
 
@@ -191,7 +204,7 @@ export const runModeTransition = async <
       }),
   );
   if (creation instanceof Error) {
-    logRerunSuggestion(rerunCommand, baseOptions.prompted);
+    logRerunSuggestion(rerunCommand, promptedOptions);
     return {
       outro: cliMessages.leaving,
       status: cliStatuses.error,
@@ -213,7 +226,7 @@ export const runModeTransition = async <
         )
       : undefined;
 
-  logRerunSuggestion(rerunCommand, baseOptions.prompted);
+  logRerunSuggestion(rerunCommand, promptedOptions);
 
   return commit instanceof Error
     ? {

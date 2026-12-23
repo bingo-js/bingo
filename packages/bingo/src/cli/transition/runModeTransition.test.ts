@@ -66,6 +66,14 @@ vi.mock('../prompts/promptForOptionSchemas.js', () => ({
   },
 }));
 
+const mockGetGitRepositoryType = vi.fn();
+
+vi.mock('../getGitRepositoryType.js', () => ({
+  get getGitRepositoryType() {
+    return mockGetGitRepositoryType;
+  },
+}));
+
 const mockLogRerunSuggestion = vi.fn();
 
 vi.mock('../loggers/logRerunSuggestion.js', () => ({
@@ -349,6 +357,7 @@ describe(runModeTransition, () => {
 
   it('returns an error without clearing the existing repository when it has uncommitted changes and a forked repository locator is available', async () => {
     mockGetForkedRepositoryLocator.mockResolvedValueOnce('a/b');
+    mockGetGitRepositoryType.mockResolvedValueOnce('root');
     mockCheckUncommittedChanges.mockResolvedValueOnce('changes');
 
     const actual = await runModeTransition({
@@ -376,6 +385,7 @@ describe(runModeTransition, () => {
 
   it("returns an error without clearing the existing repository when uncommitted changes can't be determined and a forked repository locator is available", async () => {
     mockGetForkedRepositoryLocator.mockResolvedValueOnce('a/b');
+    mockGetGitRepositoryType.mockResolvedValueOnce('root');
     mockCheckUncommittedChanges.mockResolvedValueOnce('unknown');
 
     const actual = await runModeTransition({
@@ -399,6 +409,90 @@ describe(runModeTransition, () => {
     expect(mockPrepareOptions).not.toHaveBeenCalled();
     expect(mockPromptForOptionSchemas).not.toHaveBeenCalled();
     expect(mockLogRerunSuggestion).toHaveBeenCalledWith(rerunCommand, {});
+  });
+
+  it("returns an error without clearing the existing repository when a forked repository locator is available and it isn't a Git repository", async () => {
+    mockGetForkedRepositoryLocator.mockResolvedValueOnce('a/b');
+    mockGetGitRepositoryType.mockResolvedValueOnce('none');
+
+    const actual = await runModeTransition({
+      argv,
+      configFile: undefined,
+      display,
+      from,
+      rerunCommand,
+      template: templateWithRepository,
+    });
+
+    expect(actual).toEqual({
+      error: expect.objectContaining({
+        message: expect.stringContaining('Make sure git is installed and this is a git repository'),
+      }),
+      status: cliStatuses.error,
+    });
+    expect(mockClearTemplateFiles).not.toHaveBeenCalled();
+    expect(mockClearLocalGitTags).not.toHaveBeenCalled();
+    expect(mockRunTemplate).not.toHaveBeenCalled();
+  });
+
+  it('updates in place when a forked repository locator is available in a subdirectory of a Git repository', async () => {
+    mockGetForkedRepositoryLocator.mockResolvedValueOnce('a/b');
+    mockGetGitRepositoryType.mockResolvedValueOnce('subdirectory');
+    mockPromptForOptionSchemas.mockResolvedValueOnce({
+      prompted: promptedOptions,
+    });
+    mockResolveLocalRepository.mockResolvedValueOnce({});
+
+    const actual = await runModeTransition({
+      argv,
+      configFile: undefined,
+      display,
+      from,
+      rerunCommand,
+      template: templateWithRepository,
+    });
+
+    expect(actual).toEqual({
+      outro: cliMessages.done,
+      status: cliStatuses.success,
+    });
+    expect(mockGetGitRepositoryType).toHaveBeenCalledWith(mockSystem.runner);
+    expect(mockClearTemplateFiles).not.toHaveBeenCalled();
+    expect(mockClearLocalGitTags).not.toHaveBeenCalled();
+    expect(mockRunTemplate).toHaveBeenCalled();
+    expect(mockCreateInitialCommit).not.toHaveBeenCalled();
+    expect(mockLogRerunSuggestion).toHaveBeenCalledWith(rerunCommand, promptedOptions);
+  });
+
+  it('updates in place and suggests --skip-clear again when skipClear is true', async () => {
+    mockPromptForOptionSchemas.mockResolvedValueOnce({
+      prompted: promptedOptions,
+    });
+    mockResolveLocalRepository.mockResolvedValueOnce({});
+
+    const actual = await runModeTransition({
+      argv,
+      configFile: undefined,
+      display,
+      from,
+      rerunCommand,
+      skipClear: true,
+      template: templateWithRepository,
+    });
+
+    expect(actual).toEqual({
+      outro: cliMessages.done,
+      status: cliStatuses.success,
+    });
+    expect(mockGetForkedRepositoryLocator).not.toHaveBeenCalled();
+    expect(mockClearTemplateFiles).not.toHaveBeenCalled();
+    expect(mockClearLocalGitTags).not.toHaveBeenCalled();
+    expect(mockRunTemplate).toHaveBeenCalled();
+    expect(mockCreateInitialCommit).not.toHaveBeenCalled();
+    expect(mockLogRerunSuggestion).toHaveBeenCalledWith(rerunCommand, {
+      ...promptedOptions,
+      'skip-clear': true,
+    });
   });
 
   it("doesn't clear the existing repository when the template does not have a repository locator", async () => {
@@ -452,6 +546,7 @@ describe(runModeTransition, () => {
   });
 
   it('returns an error without running later steps when clearing the existing repository fails', async () => {
+    mockGetGitRepositoryType.mockResolvedValueOnce('root');
     mockCheckUncommittedChanges.mockResolvedValueOnce('clean');
     mockGetForkedRepositoryLocator.mockResolvedValueOnce({
       owner: '',
@@ -478,6 +573,7 @@ describe(runModeTransition, () => {
   });
 
   it('clears the existing repository online when a forked repository locator is available and offline is falsy', async () => {
+    mockGetGitRepositoryType.mockResolvedValueOnce('root');
     mockCheckUncommittedChanges.mockResolvedValueOnce('clean');
     mockPromptForOptionSchemas.mockResolvedValueOnce({
       prompted: promptedOptions,
@@ -512,6 +608,7 @@ describe(runModeTransition, () => {
   });
 
   it('clears the existing repository online when a remote is true, a locator exists, and offline is falsy', async () => {
+    mockGetGitRepositoryType.mockResolvedValueOnce('root');
     mockCheckUncommittedChanges.mockResolvedValueOnce('clean');
     mockPromptForOptionSchemas.mockResolvedValueOnce({
       prompted: promptedOptions,
@@ -578,6 +675,7 @@ describe(runModeTransition, () => {
   });
 
   it('clears the existing repository offline when a forked repository locator is available and offline is true', async () => {
+    mockGetGitRepositoryType.mockResolvedValueOnce('root');
     mockCheckUncommittedChanges.mockResolvedValueOnce('clean');
     mockPromptForOptionSchemas.mockResolvedValueOnce({
       prompted: promptedOptions,

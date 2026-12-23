@@ -90,6 +90,9 @@ describe(logHelpText, () => {
         --repository (string): What the repository will be named.
             npx ./template.js --repository my-fancy-project
 
+        --skip-clear (boolean): Whether to skip replacing the files, Git tags, and last commit of a repository made from the template's repository.
+            npx ./template.js --skip-clear
+
         --skip-files (boolean): Whether to skip creating files on disk.
             npx ./template.js --skip-files
 
@@ -163,6 +166,9 @@ describe(logHelpText, () => {
 
         --repository (string): What the repository will be named.
             npx ./template.js --repository my-fancy-project
+
+        --skip-clear (boolean): Whether to skip replacing the files, Git tags, and last commit of a repository made from the template's repository.
+            npx ./template.js --skip-clear
 
         --skip-files (boolean): Whether to skip creating files on disk.
             npx ./template.js --skip-files

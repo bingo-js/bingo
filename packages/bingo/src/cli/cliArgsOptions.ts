@@ -25,6 +25,9 @@ export const cliArgsOptions: ParseArgsOptionsConfig = {
   repository: {
     type: 'string',
   },
+  'skip-clear': {
+    type: 'boolean',
+  },
   'skip-files': {
     type: 'boolean',
   },

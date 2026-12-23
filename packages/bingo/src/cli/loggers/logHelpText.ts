@@ -77,6 +77,12 @@ export const logHelpText = <OptionsShape extends AnyShape, Refinements>(
       type: 'string',
     },
     {
+      examples: ['--skip-clear'],
+      flag: '--skip-clear',
+      text: "Whether to skip replacing the files, Git tags, and last commit of a repository made from the template's repository.",
+      type: 'boolean',
+    },
+    {
       examples: ['--skip-files'],
       flag: '--skip-files',
       text: 'Whether to skip creating files on disk.',
