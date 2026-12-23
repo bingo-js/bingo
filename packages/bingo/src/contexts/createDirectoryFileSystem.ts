@@ -2,6 +2,12 @@ import path from 'node:path';
 
 import type { ReadingFileSystem } from 'bingo-systems';
 
+/**
+ * Creates a new file system with a different working directory.
+ * @param base Existing file system to be wrapped.
+ * @param directory Working directory for the new file system.
+ * @returns A new view of the file system with a different working directory.
+ */
 export const createDirectoryFileSystem = <FileSystem extends ReadingFileSystem>(
   base: FileSystem,
   directory: string | undefined,
