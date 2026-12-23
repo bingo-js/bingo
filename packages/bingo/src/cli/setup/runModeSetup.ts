@@ -1,3 +1,4 @@
+import path from 'node:path';
 import { styleText } from 'node:util';
 
 import * as prompts from '@clack/prompts';
@@ -111,7 +112,7 @@ export const runModeSetup = async <
     return { status: cliStatuses.error };
   }
 
-  const repository = requestedRepository ?? directory;
+  const repository = requestedRepository ?? path.basename(path.resolve(directory));
   const baseOptions = await promptForOptionSchemas(template, {
     existing: {
       directory,

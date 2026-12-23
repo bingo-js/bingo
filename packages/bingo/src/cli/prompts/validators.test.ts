@@ -4,25 +4,53 @@ import { z } from 'zod';
 import { validateNewDirectory, validateNumber, validatorFromSchema } from './validators.ts';
 
 const mockExistsSync = vi.fn();
+const mockReaddirSync = vi.fn();
 
 vi.mock('node:fs', () => ({
   get existsSync() {
     return mockExistsSync;
+  },
+  get readdirSync() {
+    return mockReaddirSync;
   },
 }));
 
 describe('validators', () => {
   describe(validateNewDirectory, () => {
     it('returns undefined when the directory does not exist', () => {
-      mockExistsSync.mockReturnValueOnce(true);
+      mockExistsSync.mockReturnValueOnce(false);
 
       const actual = validateNewDirectory('dir');
 
-      expect(actual).toBe('That directory already exists. Please choose another one.');
+      expect(actual).toBeUndefined();
     });
 
-    it('returns a complaint when the directory exists', () => {
+    it('returns undefined when the directory exists and is empty', () => {
       mockExistsSync.mockReturnValueOnce(true);
+      mockReaddirSync.mockReturnValueOnce([]);
+
+      const actual = validateNewDirectory('dir');
+
+      expect(actual).toBeUndefined();
+    });
+
+    it.each([['.git'], ['package.json']])(
+      'returns a complaint when the directory only contains %s',
+      (child) => {
+        mockExistsSync.mockReturnValueOnce(true);
+        mockReaddirSync.mockReturnValueOnce([child]);
+
+        const actual = validateNewDirectory('dir');
+
+        expect(actual).toBe('That directory already exists. Please choose another one.');
+      },
+    );
+
+    it('returns a complaint when the path exists but cannot be read as a directory', () => {
+      mockExistsSync.mockReturnValueOnce(true);
+      mockReaddirSync.mockImplementationOnce(() => {
+        throw new Error('ENOTDIR: not a directory');
+      });
 
       const actual = validateNewDirectory('dir');
 

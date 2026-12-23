@@ -1,3 +1,4 @@
+import path from 'node:path';
 import { styleText } from 'node:util';
 
 import { describe, expect, it, vi } from 'vitest';
@@ -227,6 +228,30 @@ describe(runModeSetup, () => {
     expect(mockPrepareOptions).toHaveBeenCalledWith(
       expect.anything(),
       expect.objectContaining({ existing: { directory: 'test-directory', port: 3000 } }),
+    );
+  });
+
+  it.each([
+    ['.', path.basename(process.cwd())],
+    ['test-directory', 'test-directory'],
+    ['nested/test-directory', 'test-directory'],
+    [path.resolve('test-directory'), 'test-directory'],
+  ])('defaults the repository to the name of the directory %s', async (directory, repository) => {
+    mockPromptForDirectory.mockResolvedValueOnce(directory);
+    mockPrepareOptions.mockResolvedValueOnce({});
+    mockPromptForOptionSchemas.mockResolvedValueOnce({ cancelled: true, prompted: {} });
+
+    await runModeSetup({
+      argv,
+      display,
+      from,
+      rerunCommand,
+      template,
+    });
+
+    expect(mockPromptForOptionSchemas).toHaveBeenLastCalledWith(
+      expect.anything(),
+      expect.objectContaining({ existing: { directory, repository } }),
     );
   });
 
