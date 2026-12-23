@@ -81,7 +81,7 @@ export const runModeTransition = async <
     ...(repoVisibility === 'public' ? {} : { 'repo-visibility': repoVisibility }),
   };
 
-  const loadedConfig = await readConfigSettings(configFile, directory, template);
+  const loadedConfig = await readConfigSettings(configFile, template);
   if (loadedConfig instanceof Error) {
     logRerunSuggestion(rerunCommand, rerunOptions);
     return { error: loadedConfig, status: cliStatuses.error };
