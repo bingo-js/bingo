@@ -45,7 +45,7 @@ export default defineConfig({
                   label: 'FAQs',
                   items: [
                     { label: 'General FAQs', link: 'faqs' },
-                    { label: 'Comparisons', link: 'faqs/comparisons' },
+                    { label: 'Project Comparisons', link: 'faqs/project-comparisons' },
                   ],
                 },
                 {
