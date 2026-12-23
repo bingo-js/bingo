@@ -22,7 +22,7 @@ jobs:
       publish-plan-artifact-id: ${{ steps.select_mode.outputs.publish-plan-artifact-id }}
     steps:
       - uses: $/.github/actions/setup
-      - uses: changesets/action/select-mode@v2.1.2
+      - uses: changesets/action/select-mode@v2.2.0
         id: select_mode
 
   version:
@@ -45,7 +45,7 @@ jobs:
           private-key: ${{ secrets.RELEASEBOT_APP_PRIVATE_KEY }}
 
       - name: Version Packages
-        uses: changesets/action/version@v2.1.2
+        uses: changesets/action/version@v2.2.0
         with:
           github-token: ${{ steps.create_token.outputs.token }}
 
@@ -70,7 +70,7 @@ jobs:
         run: pnpm build
 
       - name: Pack
-        uses: changesets/action/pack@v2.1.2
+        uses: changesets/action/pack@v2.2.0
         id: pack
         with:
           publish-plan-artifact-id: ${{ needs.select_mode.outputs.publish-plan-artifact-id }}
@@ -98,7 +98,7 @@ jobs:
 
       - name: Publish Packages
         id: publish
-        uses: changesets/action/publish@v2.1.2
+        uses: changesets/action/publish@v2.2.0
         with:
           github-token: ${{ steps.create_token.outputs.token }}
           pack-dir-artifact-id: ${{ needs.pack.outputs.pack-dir-artifact-id }}
