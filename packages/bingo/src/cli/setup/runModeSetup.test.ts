@@ -215,6 +215,25 @@ describe(runModeSetup, () => {
     },
   );
 
+  it('does not return an error when there is no terminal and flags provide every required option', async () => {
+    process.stdin.isTTY = false;
+    mockPromptForDirectory.mockResolvedValueOnce(undefined);
+
+    const actual = await runModeSetup({
+      argv: [...argv, '--name', 'abc'],
+      directory: 'test-directory',
+      display,
+      from,
+      rerunCommand,
+      template: createTemplate({
+        options: { name: z.string() },
+        produce: vi.fn(),
+      }),
+    });
+
+    expect(actual).toEqual({ status: cliStatuses.cancelled });
+  });
+
   it('prepares options before checking for missing ones when there is no terminal and the template has a prepare()', async () => {
     process.stdin.isTTY = false;
     mockPrepareOptions.mockClear();
