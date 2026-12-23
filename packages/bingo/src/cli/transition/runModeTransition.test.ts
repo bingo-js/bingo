@@ -264,7 +264,12 @@ describe(runModeTransition, () => {
       rerunCommand,
       template: createTemplate({
         about: { name: 'Test Template', repository: { owner: 'a', repository: 'b' } },
-        options: { 'from-flag': z.string(), fromConfig: z.string(), name: z.string() },
+        options: {
+          directory: z.string(),
+          'from-flag': z.string(),
+          fromConfig: z.string(),
+          name: z.string(),
+        },
         produce: vi.fn(),
       }),
     });
@@ -277,6 +282,31 @@ describe(runModeTransition, () => {
     });
     expect(mockClearTemplateFiles).not.toHaveBeenCalled();
     expect(mockClearLocalGitTags).not.toHaveBeenCalled();
+  });
+
+  it('prepares options before checking for missing ones when there is no terminal and the template has a prepare()', async () => {
+    process.stdin.isTTY = false;
+    mockPrepareOptions.mockResolvedValueOnce({ name: 'inferred' });
+    mockPromptForOptionSchemas.mockResolvedValueOnce({ cancelled: true, prompted: {} });
+
+    const actual = await runModeTransition({
+      argv,
+      configFile: undefined,
+      display,
+      from,
+      rerunCommand,
+      template: createTemplate({
+        options: { name: z.string() },
+        prepare: () => ({ name: 'inferred' }),
+        produce: vi.fn(),
+      }),
+    });
+
+    expect(actual).toEqual({ status: cliStatuses.cancelled });
+    expect(mockPromptForOptionSchemas).toHaveBeenLastCalledWith(
+      expect.anything(),
+      expect.objectContaining({ existing: { name: 'inferred' } }),
+    );
   });
 
   it('returns the error when resolveLocalRepository resolves with an error', async () => {

@@ -33,7 +33,7 @@ What local directory path to run under.
 If not provided:
 
 - If the current directory is empty, defaults to it (`.`)
-- Otherwise, you'll be prompted to input one
+- Otherwise, you'll be prompted to input one, unless the CLI is [run without a terminal](#running-without-a-terminal)
 
 For example, creating a new repository in a subdirectory:
 
@@ -86,6 +86,7 @@ What GitHub organization or user the repository will be under.
 
 This is used as the owner of the repository created by [`--remote`](#--remote).
 If not provided, Bingo will infer it from the GitHub CLI's configured user, then prompt for it if the template defines an `owner` option.
+If it can't be inferred when [run without a terminal](#running-without-a-terminal), that's an error.
 
 For example, creating a new repository under a `my-organization` organization:
 
@@ -181,7 +182,7 @@ For example, if a template defines a `title` option, `--title` will be type `str
 
 <PackageManagers args="--title 'My New App'" pkg="@mfaith/create" type="dlx" />
 
-Any required options that are not provided will be prompted for by the template's CLI.
+Any required options that are not provided will be prompted for by the template's CLI, unless it's [run without a terminal](#running-without-a-terminal).
 
 :::tip
 See the documentation for your specific template for additional flags.

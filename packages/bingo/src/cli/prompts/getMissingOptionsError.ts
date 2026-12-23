@@ -1,5 +1,4 @@
 import type { AnyShape } from '../../types/shapes.ts';
-import { getSchemaDefaultValue } from '../../utils/getSchemaDefaultValue.ts';
 import { isOptionalSchema } from '../schemas/isOptionalSchema.ts';
 
 /**
@@ -14,12 +13,7 @@ export const getMissingOptionsError = (
   }
 
   const missing = Object.entries(options)
-    .filter(
-      ([key, schema]) =>
-        existing[key] === undefined &&
-        getSchemaDefaultValue(schema) === undefined &&
-        !isOptionalSchema(schema),
-    )
+    .filter(([key, schema]) => existing[key] === undefined && !isOptionalSchema(schema))
     .map(([key]) => `--${key}`);
 
   return missing.length
