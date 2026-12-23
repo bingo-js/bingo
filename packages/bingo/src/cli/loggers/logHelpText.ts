@@ -79,7 +79,7 @@ export const logHelpText = <OptionsShape extends AnyShape, Refinements>(
     {
       examples: ['--skip-clear'],
       flag: '--skip-clear',
-      text: "Whether transition mode should skip replacing the files, Git tags, and last commit of a repository made from the template's repository.",
+      text: "Whether transition mode should skip clearing files and Git tags, and amending the last commit, in a repository made from the template's repository.",
       type: 'boolean',
     },
     {

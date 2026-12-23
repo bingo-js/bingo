@@ -534,6 +534,51 @@ describe(runModeTransition, () => {
     });
   });
 
+  it('suggests --skip-clear again when skipClear is true and resolveLocalRepository resolves with an error', async () => {
+    mockPromptForOptionSchemas.mockResolvedValueOnce({
+      prompted: promptedOptions,
+    });
+    mockResolveLocalRepository.mockResolvedValueOnce({ remote: new Error('Remote error.') });
+
+    await runModeTransition({
+      argv,
+      configFile: undefined,
+      display,
+      from,
+      rerunCommand,
+      skipClear: true,
+      template: templateWithRepository,
+    });
+
+    expect(mockLogRerunSuggestion).toHaveBeenCalledExactlyOnceWith(rerunCommand, {
+      ...promptedOptions,
+      'skip-clear': true,
+    });
+  });
+
+  it('suggests --skip-clear again when skipClear is true and runTemplate resolves with an error', async () => {
+    mockPromptForOptionSchemas.mockResolvedValueOnce({
+      prompted: promptedOptions,
+    });
+    mockResolveLocalRepository.mockResolvedValueOnce({});
+    mockRunTemplate.mockRejectedValueOnce(new Error('Oh no!'));
+
+    await runModeTransition({
+      argv,
+      configFile: undefined,
+      display,
+      from,
+      rerunCommand,
+      skipClear: true,
+      template: templateWithRepository,
+    });
+
+    expect(mockLogRerunSuggestion).toHaveBeenCalledExactlyOnceWith(rerunCommand, {
+      ...promptedOptions,
+      'skip-clear': true,
+    });
+  });
+
   it("doesn't clear the existing repository when the template does not have a repository locator", async () => {
     mockPromptForOptionSchemas.mockResolvedValueOnce({
       prompted: promptedOptions,
