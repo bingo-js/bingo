@@ -6,7 +6,7 @@ import { z } from 'zod';
 import { createSystemContextWithAuth } from '../../contexts/createSystemContextWithAuth.ts';
 import { prepareOptions } from '../../preparation/prepareOptions.ts';
 import { runTemplate } from '../../runners/runTemplate.ts';
-import type { AnyShape } from '../../types/shapes.ts';
+import type { AnyShape, InferredObject } from '../../types/shapes.ts';
 import type { RequestedSkips } from '../../types/skips.ts';
 import type { Template } from '../../types/templates.ts';
 import type { ClackDisplay } from '../display/createClackDisplay.ts';
@@ -59,6 +59,20 @@ export const runModeSetup = async <
 }: RunModeSetupSettings<OptionsShape, Refinements>): Promise<ModeResults> => {
   logStartText('setup', offline);
 
+  const providedOptions = await parseZodArgs(argv, {
+    directory: z.string().optional(),
+    owner: z.string().optional(),
+    repository: z.string().optional(),
+    ...template.options,
+  });
+  if (providedOptions instanceof Error) {
+    return { error: providedOptions, status: cliStatuses.error };
+  }
+
+  const providedTemplateOptions = Object.fromEntries(
+    Object.entries(providedOptions).filter(([key]) => key in template.options),
+  ) as Partial<InferredObject<OptionsShape>>;
+
   const directory = await promptForDirectory({
     requestedDirectory,
     requestedRepository,
@@ -73,16 +87,6 @@ export const runModeSetup = async <
     display,
     offline,
   });
-
-  const providedTemplateOptions = parseZodArgs(argv, template.options);
-  const providedOptions = {
-    ...parseZodArgs(argv, {
-      directory: z.string().optional(),
-      owner: z.string().optional(),
-      repository: z.string().optional(),
-    }),
-    ...providedTemplateOptions,
-  };
 
   const rerunOptions = {
     ...providedOptions,

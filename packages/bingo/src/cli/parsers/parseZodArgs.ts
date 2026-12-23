@@ -11,10 +11,10 @@ import type { z } from 'zod';
 
 import type { AnyShape, InferredObject } from '../../types/shapes.ts';
 
-export const parseZodArgs = <OptionsShape extends AnyShape>(
+export const parseZodArgs = async <OptionsShape extends AnyShape>(
   args: string[],
   options: OptionsShape,
-): InferredObject<OptionsShape> => {
+): Promise<Error | InferredObject<OptionsShape>> => {
   const argsOptions: ParseArgsOptionsConfig = {};
 
   for (const [key, value] of Object.entries(options)) {
@@ -25,11 +25,91 @@ export const parseZodArgs = <OptionsShape extends AnyShape>(
     }
   }
 
-  return parseArgs({
+  const { values } = parseArgs({
     args,
     options: argsOptions,
     strict: false,
-  }).values as InferredObject<OptionsShape>;
+  });
+  const parsed: Record<string, unknown> = { ...values };
+
+  for (const key of Object.keys(argsOptions)) {
+    if (values[key] === undefined) {
+      continue;
+    }
+
+    const value = await coerceValue(options[key], values[key]);
+    let result;
+    try {
+      result = await options[key].safeParseAsync(value);
+    } catch (error) {
+      return error instanceof Error ? error : new Error(String(error));
+    }
+
+    if (!result.success) {
+      return new Error(describeInvalidValue(key, values[key], result.error));
+    }
+
+    parsed[key] = value;
+  }
+
+  return parsed as InferredObject<OptionsShape>;
+};
+
+const describeInvalidValue = (key: string, value: unknown, error: z.ZodError) =>
+  value === true || (Array.isArray(value) && value.includes(true))
+    ? `--${key} needs a value.`
+    : `Invalid value for --${key} (${JSON.stringify(value)}): ${error.issues
+        .map((issue) => issue.message)
+        .join('; ')}`;
+
+const coerceValue = async (schema: z.ZodType, value: unknown): Promise<unknown> => {
+  const def = schema.def;
+
+  switch (def.type) {
+    case 'array':
+      return Array.isArray(value)
+        ? await Promise.all(
+            value.map(async (element) =>
+              coerceValue((def as z.core.$ZodArrayDef).element as z.ZodType, element),
+            ),
+          )
+        : value;
+
+    case 'boolean':
+      return value === 'true' ? true : value === 'false' ? false : value;
+
+    case 'default':
+    case 'nullable':
+    case 'optional':
+    case 'readonly':
+      return coerceValue((def as z.core.$ZodOptionalDef).innerType as z.ZodType, value);
+
+    case 'literal': {
+      const { values } = def as z.core.$ZodLiteralDef<z.core.util.Literal>;
+      const index = values.findIndex((literal) => String(literal) === value);
+
+      return index === -1 ? value : values[index];
+    }
+
+    case 'number':
+      return typeof value === 'string' && value.trim() !== '' && !Number.isNaN(Number(value))
+        ? Number(value)
+        : value;
+
+    case 'pipe':
+      return coerceValue((def as z.core.$ZodPipeDef).in as z.ZodType, value);
+
+    case 'union':
+      for (const option of (def as z.core.$ZodUnionDef).options as z.ZodType[]) {
+        const coerced = await coerceValue(option, value);
+
+        if ((await option.safeParseAsync(coerced)).success) {
+          return coerced;
+        }
+      }
+  }
+
+  return value;
 };
 
 const zodValueToArgsOption = (
@@ -51,15 +131,22 @@ const zodValueToArgsOption = (
     }
 
     case 'boolean':
+    case 'enum':
     case 'literal':
+    case 'number':
     case 'string':
       return {
         type: zodValueTypeToArgsOptionType(def),
       };
 
     case 'default':
+    case 'nullable':
     case 'optional':
+    case 'readonly':
       return zodValueToArgsOption(key, (def as z.core.$ZodOptionalDef).innerType as z.ZodType);
+
+    case 'pipe':
+      return zodValueToArgsOption(key, (def as z.core.$ZodPipeDef).in as z.ZodType);
 
     case 'union':
       return zodValueToArgsOption(key, (def as z.core.$ZodUnionDef).options[0] as z.ZodType);
@@ -68,23 +155,9 @@ const zodValueToArgsOption = (
   return new Error(`create does not know how to parse --${key}'s Zod type on the CLI: ${def.type}`);
 };
 
-const zodValueTypeToArgsOptionType = (def: z.core.$ZodTypeDef): ParseArgsOptionsType => {
-  if (def.type === 'boolean') {
-    return 'boolean';
-  }
-
-  if (def.type === 'literal') {
-    const [value] = (def as z.core.$ZodLiteralDef<z.core.util.Literal>).values;
-    const typeofValue = typeof value;
-
-    if (typeofValue === 'boolean' || typeofValue === 'string') {
-      return typeofValue;
-    }
-
-    throw new Error(
-      `create does not know how to parse this Zod literal on the CLI: ${String(value)}`,
-    );
-  }
-
-  return 'string';
-};
+const zodValueTypeToArgsOptionType = (def: z.core.$ZodTypeDef): ParseArgsOptionsType =>
+  def.type === 'boolean' ||
+  (def.type === 'literal' &&
+    typeof (def as z.core.$ZodLiteralDef<z.core.util.Literal>).values[0] === 'boolean')
+    ? 'boolean'
+    : 'string';

@@ -300,6 +300,53 @@ describe(runModeTransition, () => {
     expect(mockClearLocalGitTags).not.toHaveBeenCalled();
   });
 
+  it('returns an error without clearing the existing repository when a flag value is invalid', async () => {
+    mockGetForkedRepositoryLocator.mockResolvedValueOnce('a/b');
+
+    const actual = await runModeTransition({
+      argv: [...argv, '--kind=unknown'],
+      configFile: 'example.config.ts',
+      display,
+      from,
+      rerunCommand,
+      template: createTemplate({
+        about: { name: 'Test Template', repository: { owner: 'a', repository: 'b' } },
+        options: { kind: z.enum(['library', 'web']) },
+        produce: vi.fn(),
+      }),
+    });
+
+    expect(actual).toEqual({
+      error: expect.objectContaining({
+        message: expect.stringContaining('--kind'),
+      }),
+      status: cliStatuses.error,
+    });
+    expect(mockClearTemplateFiles).not.toHaveBeenCalled();
+    expect(mockRunTemplate).not.toHaveBeenCalled();
+  });
+
+  it('passes parsed enum and number flags on to the template', async () => {
+    mockPromptForOptionSchemas.mockResolvedValueOnce({ cancelled: true, prompted: {} });
+
+    await runModeTransition({
+      argv: [...argv, '--kind', 'web', '--port', '3000'],
+      configFile: undefined,
+      display,
+      from,
+      rerunCommand,
+      template: createTemplate({
+        options: { kind: z.enum(['library', 'web']), port: z.number() },
+        produce: vi.fn(),
+      }),
+    });
+
+    expect(mockPromptForOptionSchemas).toHaveBeenLastCalledWith(
+      expect.anything(),
+      expect.objectContaining({ existing: expect.objectContaining({ kind: 'web', port: 3000 }) }),
+    );
+  });
+
   it('returns an error without clearing the existing repository when it has uncommitted changes and a forked repository locator is available', async () => {
     mockGetForkedRepositoryLocator.mockResolvedValueOnce('a/b');
     mockCheckUncommittedChanges.mockResolvedValueOnce('changes');

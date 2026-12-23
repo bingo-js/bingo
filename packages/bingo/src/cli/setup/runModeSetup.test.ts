@@ -161,6 +161,90 @@ describe(runModeSetup, () => {
     });
   });
 
+  it('returns an error status before prompting when a flag value is invalid', async () => {
+    mockPromptForDirectory.mockClear();
+
+    const actual = await runModeSetup({
+      argv: [...argv, '--port', 'abc'],
+      display,
+      from,
+      rerunCommand,
+      template: createTemplate({
+        options: { port: z.number() },
+        produce: vi.fn(),
+      }),
+    });
+
+    expect(actual).toEqual({
+      error: expect.objectContaining({
+        message: expect.stringContaining('--port'),
+      }),
+      status: cliStatuses.error,
+    });
+    expect(mockPromptForDirectory).not.toHaveBeenCalled();
+    expect(mockRunTemplate).not.toHaveBeenCalled();
+  });
+
+  it('passes parsed enum and number flags on to the template', async () => {
+    mockPromptForDirectory.mockResolvedValueOnce('test-directory');
+    mockPrepareOptions.mockResolvedValueOnce({});
+    mockPromptForOptionSchemas.mockResolvedValueOnce({ cancelled: true, prompted: {} });
+
+    await runModeSetup({
+      argv: [...argv, '--kind', 'web', '--port', '3000'],
+      display,
+      from,
+      rerunCommand,
+      template: createTemplate({
+        options: { kind: z.enum(['library', 'web']), port: z.number() },
+        produce: vi.fn(),
+      }),
+    });
+
+    expect(mockPromptForOptionSchemas).toHaveBeenLastCalledWith(
+      expect.anything(),
+      expect.objectContaining({ existing: expect.objectContaining({ kind: 'web', port: 3000 }) }),
+    );
+  });
+
+  it('passes only template flags to prepareOptions', async () => {
+    mockPrepareOptions.mockClear();
+    mockPromptForDirectory.mockResolvedValueOnce('test-directory');
+    mockPrepareOptions.mockResolvedValueOnce({});
+    mockPromptForOptionSchemas.mockResolvedValueOnce({ cancelled: true, prompted: {} });
+
+    await runModeSetup({
+      argv: [...argv, '--owner', 'abc', '--port', '3000'],
+      display,
+      from,
+      rerunCommand,
+      template: createTemplate({
+        options: { port: z.number() },
+        produce: vi.fn(),
+      }),
+    });
+
+    expect(mockPrepareOptions).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ existing: { directory: 'test-directory', port: 3000 } }),
+    );
+  });
+
+  it('returns an error status when an owner flag has no value', async () => {
+    const actual = await runModeSetup({
+      argv: [...argv, '--owner'],
+      display,
+      from,
+      rerunCommand,
+      template,
+    });
+
+    expect(actual).toEqual({
+      error: new Error('--owner needs a value.'),
+      status: cliStatuses.error,
+    });
+  });
+
   it('returns a cancellation status when prompting for options is cancelled', async () => {
     mockPromptForDirectory.mockResolvedValueOnce('test-directory');
     mockPromptForOptionSchemas.mockResolvedValueOnce({
