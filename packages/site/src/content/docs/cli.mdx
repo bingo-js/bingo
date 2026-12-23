@@ -6,7 +6,7 @@ title: CLI
 import { PackageManagers } from 'starlight-package-managers';
 
 Bingo templates each provide a CLI to set up a new repository or transition an existing one.
-That CLI will interactively prompt you for any required options that can't be inferred from disk.
+That CLI will interactively prompt you for any required options that can't be inferred from disk, unless it's [run without a terminal](#running-without-a-terminal).
 
 For example, to run [@mfaith/create](https://github.com/michaelfaith/mfaith-create):
 
@@ -186,6 +186,14 @@ Any required options that are not provided will be prompted for by the template'
 :::tip
 See the documentation for your specific template for additional flags.
 :::
+
+## Running Without a Terminal
+
+If standard input isn't a terminal, such as in CI or when run by another program, the CLI never prompts:
+
+- Options with a default value use it
+- If any required options are still missing, the CLI prints an error listing their flags and exits with code 1
+- If `--directory` is needed but is missing or can't be used, that's an error too
 
 ## Errors
 

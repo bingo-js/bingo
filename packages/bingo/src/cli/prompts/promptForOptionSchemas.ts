@@ -1,11 +1,12 @@
 import * as prompts from '@clack/prompts';
-import type { z } from 'zod';
 
 import type { AnyShape, InferredObject } from '../../types/shapes.ts';
 import type { SystemContext } from '../../types/system.ts';
 import type { Template } from '../../types/templates.ts';
 import { getSchemaDefaultValue } from '../../utils/getSchemaDefaultValue.ts';
 import { getSchemaDescription } from '../../utils/getSchemaDescription.ts';
+import { isOptionalSchema } from '../schemas/isOptionalSchema.ts';
+import { getMissingOptionsError } from './getMissingOptionsError.ts';
 import { promptForOptionSchema } from './promptForOptionSchema.ts';
 
 export type PromptedOptions<Options extends object> =
@@ -31,7 +32,7 @@ export interface PromptForOptionsSettings<OptionsShape extends AnyShape> {
 export const promptForOptionSchemas = async <OptionsShape extends AnyShape, Refinements>(
   template: Template<OptionsShape, Refinements>,
   { existing, system }: PromptForOptionsSettings<OptionsShape>,
-): Promise<PromptedOptions<InferredObject<OptionsShape>>> => {
+): Promise<Error | PromptedOptions<InferredObject<OptionsShape>>> => {
   type Options = InferredObject<OptionsShape>;
 
   const { directory } = system;
@@ -41,9 +42,19 @@ export const promptForOptionSchemas = async <OptionsShape extends AnyShape, Refi
   };
   const prompted: Partial<Options> = {};
 
+  const missingError = getMissingOptionsError(template.options, completed);
+  if (missingError) {
+    return missingError;
+  }
+
   for (const [key, schema] of Object.entries(template.options)) {
     const defaultValue = getSchemaDefaultValue(schema);
     if ((isOptionalSchema(schema) && defaultValue === undefined) || completed[key] !== undefined) {
+      continue;
+    }
+
+    if (!process.stdin.isTTY) {
+      completed[key] = defaultValue;
       continue;
     }
 
@@ -69,5 +80,3 @@ export const promptForOptionSchemas = async <OptionsShape extends AnyShape, Refi
     prompted,
   };
 };
-
-const isOptionalSchema = (schema: z.ZodType) => schema.safeParse(undefined).success;

@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 
 import { createTemplate } from '../../creators/createTemplate.ts';
@@ -173,6 +173,10 @@ const promptedOptions = {
 };
 
 describe(runModeTransition, () => {
+  beforeEach(() => {
+    process.stdin.isTTY = true;
+  });
+
   it('returns the error when readConfigSettings resolves an error', async () => {
     const error = new Error('Oh no!');
     mockReadConfigSettings.mockResolvedValueOnce(error);
@@ -229,6 +233,50 @@ describe(runModeTransition, () => {
       status: cliStatuses.cancelled,
     });
     expect(mockLogRerunSuggestion).toHaveBeenCalledWith(rerunCommand, promptedOptions);
+  });
+
+  it('returns the error when options are missing after preparing them', async () => {
+    const error = new Error('Oh no!');
+    mockPromptForOptionSchemas.mockResolvedValueOnce(error);
+
+    const actual = await runModeTransition({
+      argv,
+      configFile: undefined,
+      display,
+      from,
+      rerunCommand,
+      template,
+    });
+
+    expect(actual).toEqual({ error, status: cliStatuses.error });
+  });
+
+  it('returns an error without clearing the existing repository when options are missing, there is no terminal, and the template has no prepare()', async () => {
+    process.stdin.isTTY = false;
+    mockGetForkedRepositoryLocator.mockResolvedValueOnce('a/b');
+    mockReadConfigSettings.mockResolvedValueOnce({ options: { fromConfig: 'abc' } });
+
+    const actual = await runModeTransition({
+      argv: [...argv, '--from-flag', 'abc'],
+      configFile: 'example.config.ts',
+      display,
+      from,
+      rerunCommand,
+      template: createTemplate({
+        about: { name: 'Test Template', repository: { owner: 'a', repository: 'b' } },
+        options: { 'from-flag': z.string(), fromConfig: z.string(), name: z.string() },
+        produce: vi.fn(),
+      }),
+    });
+
+    expect(actual).toEqual({
+      error: expect.objectContaining({
+        message: expect.stringContaining('Missing required options: --name.'),
+      }),
+      status: cliStatuses.error,
+    });
+    expect(mockClearTemplateFiles).not.toHaveBeenCalled();
+    expect(mockClearLocalGitTags).not.toHaveBeenCalled();
   });
 
   it('returns the error when resolveLocalRepository resolves with an error', async () => {

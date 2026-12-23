@@ -1,6 +1,6 @@
 import { styleText } from 'node:util';
 
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 
 import { createTemplate } from '../../creators/createTemplate.ts';
@@ -128,6 +128,10 @@ const template = createTemplate({
 });
 
 describe(runModeSetup, () => {
+  beforeEach(() => {
+    process.stdin.isTTY = true;
+  });
+
   it('returns a cancellation status when the directory prompt is cancelled', async () => {
     mockPromptForDirectory.mockResolvedValueOnce(undefined);
 
@@ -142,6 +146,96 @@ describe(runModeSetup, () => {
     expect(actual).toEqual({
       status: cliStatuses.cancelled,
     });
+  });
+
+  it('returns the error when the requested directory cannot be used', async () => {
+    const error = new Error('Oh no!');
+    mockPromptForDirectory.mockResolvedValueOnce(error);
+
+    const actual = await runModeSetup({
+      argv,
+      display,
+      from,
+      rerunCommand,
+      template,
+    });
+
+    expect(actual).toEqual({ error, status: cliStatuses.error });
+  });
+
+  it('returns the error when options are missing after preparing them', async () => {
+    const error = new Error('Oh no!');
+    mockPromptForDirectory.mockResolvedValueOnce('test-directory');
+    mockPrepareOptions.mockResolvedValueOnce({});
+    mockPromptForOptionSchemas.mockResolvedValueOnce(error);
+
+    const actual = await runModeSetup({
+      argv,
+      display,
+      from,
+      rerunCommand,
+      template,
+    });
+
+    expect(actual).toEqual({ error, status: cliStatuses.error });
+  });
+
+  it.each([
+    ['a missing directory', undefined, undefined, '--directory'],
+    ['an empty directory', '', undefined, '--directory'],
+    ['a missing directory with prepare()', undefined, () => ({}), '--directory'],
+    ['a missing directory and option', undefined, undefined, '--name, --directory', ['name']],
+    ['a missing option', 'test-directory', undefined, '--name', ['name', 'repository']],
+  ])(
+    'returns an error before creating a directory when there is no terminal and %s',
+    async (_, directory, prepare, flags, required: string[] = []) => {
+      process.stdin.isTTY = false;
+      mockPromptForDirectory.mockClear();
+
+      const actual = await runModeSetup({
+        argv,
+        directory,
+        display,
+        from,
+        rerunCommand,
+        template: createTemplate({
+          options: Object.fromEntries(required.map((key) => [key, z.string()])),
+          prepare,
+          produce: vi.fn(),
+        }),
+      });
+
+      expect(actual).toEqual({
+        error: expect.objectContaining({
+          message: expect.stringContaining(`Missing required options: ${flags}.`),
+        }),
+        status: cliStatuses.error,
+      });
+      expect(mockPromptForDirectory).not.toHaveBeenCalled();
+    },
+  );
+
+  it('prepares options before checking for missing ones when there is no terminal and the template has a prepare()', async () => {
+    process.stdin.isTTY = false;
+    mockPrepareOptions.mockClear();
+    mockPromptForDirectory.mockResolvedValueOnce('test-directory');
+    mockPrepareOptions.mockResolvedValueOnce({ name: 'inferred' });
+    mockPromptForOptionSchemas.mockResolvedValueOnce({ cancelled: true, prompted: {} });
+
+    await runModeSetup({
+      argv,
+      directory: 'test-directory',
+      display,
+      from,
+      rerunCommand,
+      template: createTemplate({
+        options: { name: z.string() },
+        prepare: () => ({ name: 'inferred' }),
+        produce: vi.fn(),
+      }),
+    });
+
+    expect(mockPrepareOptions).toHaveBeenCalled();
   });
 
   it('returns an error status when preparing options results in an error', async () => {
