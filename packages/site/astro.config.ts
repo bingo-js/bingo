@@ -39,10 +39,15 @@ export default defineConfig({
               items: [
                 { label: 'About Bingo', link: 'about' },
                 { label: 'CLI', link: 'cli' },
-                { label: 'Comparisons', link: 'comparisons' },
                 { label: 'Configuration', link: 'configuration' },
                 { label: 'Execution', link: 'execution' },
-                { label: 'FAQs', link: 'faqs' },
+                {
+                  label: 'FAQs',
+                  items: [
+                    { label: 'General FAQs', link: 'faqs' },
+                    { label: 'Comparisons', link: 'faqs/comparisons' },
+                  ],
+                },
                 {
                   label: 'Getting Involved',
                   collapsed: true,
