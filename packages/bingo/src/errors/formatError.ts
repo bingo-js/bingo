@@ -1,6 +1,7 @@
 import { fileURLToPath } from 'node:url';
 import { styleText } from 'node:util';
 
+import { tryCatchSafeSync } from '../utils/tryCatch.ts';
 import { describeNonError } from './describeNonError.ts';
 import { isError } from './isError.ts';
 
@@ -56,7 +57,7 @@ export const formatError = (
     const lines = formatLines(error, context);
 
     if (context.hiddenFrames) {
-      lines.push(dim('(set DEBUG=bingo to show full stack traces)', context));
+      lines.push(dim('(set DEBUG=bingo to show full stack traces)', stream));
     }
 
     return lines.join('\n');
@@ -66,7 +67,7 @@ export const formatError = (
   }
 };
 
-const dim = (text: string, { stream }: FormatContext) => styleText('dim', text, { stream });
+const dim = (text: string, stream: NodeJS.WritableStream) => styleText('dim', text, { stream });
 
 const formatLines = (error: unknown, context: FormatContext): string[] => {
   context.remainingErrors -= 1;
@@ -98,7 +99,7 @@ const formatLines = (error: unknown, context: FormatContext): string[] => {
 
   const lines = [
     ...getDescription(error, showCause ? cause : undefined),
-    ...getFrames(error, context).map((frame) => dim(`    ${frame}`, context)),
+    ...getFrames(error, context).map((frame) => dim(`    ${frame}`, context.stream)),
   ];
 
   if ('errors' in error && Array.isArray(error.errors)) {
@@ -113,14 +114,16 @@ const formatLines = (error: unknown, context: FormatContext): string[] => {
     }
   }
 
-  if (hasCause && context.remainingErrors > 0) {
-    const [first, ...rest] = formatLines(cause, context);
-    lines.push(`Caused by: ${first}`, ...rest);
-  } else if (hasCause) {
-    lines.push('(further causes not shown)');
+  if (!hasCause) {
+    return lines;
   }
 
-  return lines;
+  if (context.remainingErrors <= 0) {
+    return [...lines, '(further causes not shown)'];
+  }
+
+  const [first, ...rest] = formatLines(cause, context);
+  return [...lines, `Caused by: ${first}`, ...rest];
 };
 
 const getDescription = (error: Error, cause: unknown): string[] => {
@@ -174,9 +177,8 @@ const getFrames = ({ message, stack }: Error, context: FormatContext): string[] 
   }
 
   // Messages may themselves contain stack traces, such as from the stderr of a failed script.
-  const messageStart = message ? stack.indexOf(message) : -1;
   const frames = stack
-    .slice(messageStart === -1 ? 0 : messageStart + message.length)
+    .replace(message, '')
     .split('\n')
     .filter((line) => /^\s+at /.test(line))
     .map((line) => line.trim());
@@ -201,17 +203,11 @@ const getRelevantFrame = (frame: string, from: string | undefined): string | und
     return undefined;
   }
 
-  const file = location.startsWith('file:') ? fileURLToPathSafe(location) : location;
+  const file = location.startsWith('file:')
+    ? (tryCatchSafeSync(() => fileURLToPath(location)) ?? location)
+    : location;
   const installed = /^.*[\\/]node_modules[\\/](((?:@[^\\/]+[\\/])?[^\\/]+)[\\/].*)$/.exec(file);
   const isRelevant = !installed || installed[2].replace('\\', '/') === from;
 
   return isRelevant ? frame.replace(location, () => installed?.[1] ?? file) : undefined;
-};
-
-const fileURLToPathSafe = (url: string) => {
-  try {
-    return fileURLToPath(url);
-  } catch {
-    return url;
-  }
 };

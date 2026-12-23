@@ -14,8 +14,6 @@ const createError = (message: string, stackLines: string[] = [], properties: obj
     }),
   });
 
-const hint = '(set DEBUG=bingo to show full stack traces)';
-
 describe(formatError, () => {
   beforeEach(() => {
     vi.stubEnv('DEBUG', undefined);
@@ -30,25 +28,38 @@ describe(formatError, () => {
       cause: createError('Middle.', [], { cause: 'Inner.' }),
     });
 
-    expect(formatError(error)).toBe('Error: Outer.\nCaused by: Error: Middle.\nCaused by: Inner.');
+    expect(formatError(error)).toMatchInlineSnapshot(`
+      "Error: Outer.
+      Caused by: Error: Middle.
+      Caused by: Inner."
+    `);
   });
 
   it('does not repeat a cause message that ends its parent message', () => {
     const error = createError('Block A failed: Oh no!', [], { cause: createError('Oh no!') });
 
-    expect(formatError(error)).toBe('Error: Block A failed\nCaused by: Error: Oh no!');
+    expect(formatError(error)).toMatchInlineSnapshot(`
+      "Error: Block A failed
+      Caused by: Error: Oh no!"
+    `);
   });
 
   it('does not repeat a cause string that ends its parent message', () => {
     const error = createError('Block A failed: Oh no!', [], { cause: 'Oh no!' });
 
-    expect(formatError(error)).toBe('Error: Block A failed\nCaused by: Oh no!');
+    expect(formatError(error)).toMatchInlineSnapshot(`
+      "Error: Block A failed
+      Caused by: Oh no!"
+    `);
   });
 
   it('shows a stack frame as-is when its URL is malformed', () => {
     const error = createError('Oh no!', ['at a (file:///%E0%A4%A.js:1:2)']);
 
-    expect(formatError(error)).toBe('Error: Oh no!\n    at a (file:///%E0%A4%A.js:1:2)');
+    expect(formatError(error)).toMatchInlineSnapshot(`
+      "Error: Oh no!
+          at a (file:///%E0%A4%A.js:1:2)"
+    `);
   });
 
   it('skips an error that only repeats the message of its cause', () => {
@@ -60,12 +71,15 @@ describe(formatError, () => {
   it('includes both errors when an error with more details has the same message as its cause', () => {
     const cause = createError('Oh no!', [], { code: 'INNER' });
 
-    expect(formatError(createError('Oh no!', [], { cause, code: 'OUTER' }))).toBe(
-      'Error: Oh no! (OUTER)\nCaused by: Error: Oh no! (INNER)',
-    );
-    expect(formatError(createError('Oh no!', [], { cause, errors: ['a'] }))).toBe(
-      'Error: Oh no!\n  - a\nCaused by: Error: Oh no! (INNER)',
-    );
+    expect(formatError(createError('Oh no!', [], { cause, code: 'OUTER' }))).toMatchInlineSnapshot(`
+      "Error: Oh no! (OUTER)
+      Caused by: Error: Oh no! (INNER)"
+    `);
+    expect(formatError(createError('Oh no!', [], { cause, errors: ['a'] }))).toMatchInlineSnapshot(`
+      "Error: Oh no!
+        - a
+      Caused by: Error: Oh no! (INNER)"
+    `);
   });
 
   it('keeps the root message when there are too many causes to show', () => {
@@ -74,10 +88,19 @@ describe(formatError, () => {
       error = createError(`Level ${i.toString()}: ${error.message}`, [], { cause: error });
     }
 
-    const actual = formatError(error);
-
-    expect(actual).toContain('Root.');
-    expect(actual).toContain('(further causes not shown)');
+    expect(formatError(error)).toMatchInlineSnapshot(`
+      "Error: Level 11
+      Caused by: Error: Level 10
+      Caused by: Error: Level 9
+      Caused by: Error: Level 8
+      Caused by: Error: Level 7
+      Caused by: Error: Level 6
+      Caused by: Error: Level 5
+      Caused by: Error: Level 4
+      Caused by: Error: Level 3
+      Caused by: Error: Level 2: Level 1: Level 0: Root.
+      (further causes not shown)"
+    `);
   });
 
   it('does not throw when the message cannot be read', () => {
@@ -87,29 +110,38 @@ describe(formatError, () => {
       },
     });
 
-    expect(formatError(error)).toBe('(error that could not be displayed)');
+    expect(formatError(error)).toMatchInlineSnapshot(`"(error that could not be displayed)"`);
   });
 
   it('includes only the name when the message is empty', () => {
     const error = createError('', [], { errors: [createError('First.')] });
 
-    expect(formatError(error)).toBe('Error\n  - Error: First.');
+    expect(formatError(error)).toMatchInlineSnapshot(`
+      "Error
+        - Error: First."
+    `);
   });
 
   it('stops at circular causes', () => {
     const error = createError('a');
     error.cause = createError('b', [], { cause: error });
 
-    expect(formatError(error)).toBe(
-      'Error: a\nCaused by: Error: b\nCaused by: Error: a (already shown)',
-    );
+    expect(formatError(error)).toMatchInlineSnapshot(`
+      "Error: a
+      Caused by: Error: b
+      Caused by: Error: a (already shown)"
+    `);
   });
 
   it('includes aggregated errors', () => {
     const error = new AggregateError([createError('a'), 'b'], 'Both failed.');
     delete error.stack;
 
-    expect(formatError(error)).toBe('AggregateError: Both failed.\n  - Error: a\n  - b');
+    expect(formatError(error)).toMatchInlineSnapshot(`
+      "AggregateError: Both failed.
+        - Error: a
+        - b"
+    `);
   });
 
   it('limits the total number of errors', () => {
@@ -136,15 +168,13 @@ describe(formatError, () => {
       'at Array.map (<anonymous>)',
     ]);
 
-    expect(formatError(error, { from: '@scope/create-a' })).toBe(
-      [
-        'Error: Oh no!',
-        '    at local (/repo/config.js:1:2)',
-        '    at pnpm (@scope/create-a/index.js:1:2)',
-        String.raw`    at windows (@scope\create-a\index.js:1:2)`,
-        hint,
-      ].join('\n'),
-    );
+    expect(formatError(error, { from: '@scope/create-a' })).toMatchInlineSnapshot(`
+      "Error: Oh no!
+          at local (/repo/config.js:1:2)
+          at pnpm (@scope/create-a/index.js:1:2)
+          at windows (@scope\\create-a\\index.js:1:2)
+      (set DEBUG=bingo to show full stack traces)"
+    `);
   });
 
   it('converts file URLs in stack frames to paths', () => {
@@ -158,17 +188,23 @@ describe(formatError, () => {
   it('includes up to three stack frames', () => {
     const frames = [1, 2, 3, 4, 5].map((line) => `at run (/repo/config.js:${line.toString()}:1)`);
 
-    expect(formatError(createError('Oh no!', frames))).toBe(
-      ['Error: Oh no!', ...frames.slice(0, 3).map((frame) => `    ${frame}`), hint].join('\n'),
-    );
+    expect(formatError(createError('Oh no!', frames))).toMatchInlineSnapshot(`
+      "Error: Oh no!
+          at run (/repo/config.js:1:1)
+          at run (/repo/config.js:2:1)
+          at run (/repo/config.js:3:1)
+      (set DEBUG=bingo to show full stack traces)"
+    `);
   });
 
   it('does not treat stack traces inside messages as stack frames', () => {
     const error = createError('stderr:\n    at inner (/a.js:1:2)', ['at outer (/b.js:1:2)']);
 
-    expect(formatError(error)).toBe(
-      'Error: stderr:\n    at inner (/a.js:1:2)\n    at outer (/b.js:1:2)',
-    );
+    expect(formatError(error)).toMatchInlineSnapshot(`
+      "Error: stderr:
+          at inner (/a.js:1:2)
+          at outer (/b.js:1:2)"
+    `);
   });
 
   it.each(['bingo', '*', 'other,bingo', 'bingo*', 'bingo:*'])(
@@ -187,7 +223,9 @@ describe(formatError, () => {
   it.each(['other', 'not-bingo'])('hides stack frames when DEBUG is %s', (value) => {
     vi.stubEnv('DEBUG', value);
 
-    expect(formatError(createError('Oh no!', ['at node:internal/main:1:2']))).toContain(hint);
+    expect(formatError(createError('Oh no!', ['at node:internal/main:1:2']))).toContain(
+      '(set DEBUG=bingo to show full stack traces)',
+    );
   });
 
   it.each([

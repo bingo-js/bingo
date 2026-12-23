@@ -2,7 +2,6 @@ import { styleText } from 'node:util';
 
 import * as prompts from '@clack/prompts';
 
-import { formatError } from '../../errors/formatError.ts';
 import { packageData } from '../../packageData.ts';
 import { tryCatchError } from '../../utils/tryCatch.ts';
 import { logOutro } from '../loggers/logOutro.ts';
@@ -20,7 +19,8 @@ export const runInsideClackDisplay = async (
   { name, version }: DisplayPackageData,
   runner: (display: ClackDisplay) => Promise<CliStatus | ModeResults>,
 ): Promise<CliStatus> => {
-  const display = createClackDisplay(name === packageData.name ? undefined : name);
+  const from = name === packageData.name ? undefined : name;
+  const display = createClackDisplay(from);
 
   prompts.intro(
     [
@@ -39,16 +39,12 @@ export const runInsideClackDisplay = async (
     return results;
   }
 
-  if (
-    results.status === cliStatuses.error &&
-    results.error &&
-    !display.reported.has(results.error)
-  ) {
-    prompts.log.error(formatError(results.error, { from: display.from }));
+  if (results.status === cliStatuses.error && results.error) {
+    display.logError(results.error);
   }
 
   logOutro(results.outro ?? styleText('yellow', `Operation cancelled. ${cliMessages.exiting}`), {
-    from: display.from,
+    from,
     items: display.dumpItems(),
     suggestions: results.suggestions,
   });

@@ -105,7 +105,7 @@ const rerunCommand = 'npx create-example';
 
 const display: ClackDisplay = {
   dumpItems: vi.fn(),
-  reported: new WeakSet(),
+  logError: vi.fn(),
   item: vi.fn(),
   log: vi.fn(),
   spinner: {
