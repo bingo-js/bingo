@@ -108,7 +108,7 @@ export const runModeTransition = async <
       return {
         error: new Error(
           uncommittedChanges === 'changes'
-            ? `Transitioning a repository cloned from ${repositoryLocator} clears all of its files, but this one has uncommitted changes. Commit or stash them, then re-run.`
+            ? `Transitioning a repository cloned from ${repositoryLocator} clears all of its files, but this one has uncommitted changes. Commit or stash them, then re-run. Or, use --skip-clear to update it in place.`
             : `Transitioning a repository cloned from ${repositoryLocator} clears all of its files, but it couldn't be determined whether this one has uncommitted changes. Make sure git is installed and this is a git repository, then re-run.`,
         ),
         status: cliStatuses.error,

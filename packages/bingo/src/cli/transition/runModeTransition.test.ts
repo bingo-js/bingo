@@ -371,7 +371,7 @@ describe(runModeTransition, () => {
 
     expect(actual).toEqual({
       error: new Error(
-        'Transitioning a repository cloned from a/b clears all of its files, but this one has uncommitted changes. Commit or stash them, then re-run.',
+        'Transitioning a repository cloned from a/b clears all of its files, but this one has uncommitted changes. Commit or stash them, then re-run. Or, use --skip-clear to update it in place.',
       ),
       status: cliStatuses.error,
     });
@@ -430,6 +430,7 @@ describe(runModeTransition, () => {
       }),
       status: cliStatuses.error,
     });
+    expect(mockCheckUncommittedChanges).not.toHaveBeenCalled();
     expect(mockClearTemplateFiles).not.toHaveBeenCalled();
     expect(mockClearLocalGitTags).not.toHaveBeenCalled();
     expect(mockRunTemplate).not.toHaveBeenCalled();
@@ -489,6 +490,44 @@ describe(runModeTransition, () => {
     expect(mockClearLocalGitTags).not.toHaveBeenCalled();
     expect(mockRunTemplate).toHaveBeenCalled();
     expect(mockCreateInitialCommit).not.toHaveBeenCalled();
+    expect(mockLogRerunSuggestion).toHaveBeenCalledWith(rerunCommand, {
+      ...promptedOptions,
+      'skip-clear': true,
+    });
+  });
+
+  it('suggests --skip-clear again when skipClear is true and readConfigSettings resolves an error', async () => {
+    mockReadConfigSettings.mockResolvedValueOnce(new Error('Oh no!'));
+
+    await runModeTransition({
+      argv,
+      configFile: 'example.config.ts',
+      display,
+      from,
+      rerunCommand,
+      skipClear: true,
+      template: templateWithRepository,
+    });
+
+    expect(mockLogRerunSuggestion).toHaveBeenCalledWith(rerunCommand, { 'skip-clear': true });
+  });
+
+  it('suggests --skip-clear again when skipClear is true and promptForOptions is cancelled', async () => {
+    mockPromptForOptionSchemas.mockResolvedValueOnce({
+      cancelled: true,
+      prompted: promptedOptions,
+    });
+
+    await runModeTransition({
+      argv,
+      configFile: undefined,
+      display,
+      from,
+      rerunCommand,
+      skipClear: true,
+      template: templateWithRepository,
+    });
+
     expect(mockLogRerunSuggestion).toHaveBeenCalledWith(rerunCommand, {
       ...promptedOptions,
       'skip-clear': true,

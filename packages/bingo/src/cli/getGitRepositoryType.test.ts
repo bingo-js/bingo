@@ -4,11 +4,15 @@ import * as os from 'node:os';
 import path from 'node:path';
 
 import { createSystemRunner } from 'bingo-systems';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { getGitRepositoryType } from './getGitRepositoryType.ts';
 
 describe(getGitRepositoryType, () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
   it('returns "none" when git rev-parse --git-dir has no output', async () => {
     const runner = vi.fn().mockResolvedValueOnce({
       stdout: undefined,
@@ -50,6 +54,11 @@ describe(getGitRepositoryType, () => {
   });
 
   it('only returns "root" for the main root of real repositories', async () => {
+    // Git hooks set variables such as GIT_DIR that would point at this repository.
+    for (const key of Object.keys(process.env).filter((key) => key.startsWith('GIT_'))) {
+      vi.stubEnv(key, undefined);
+    }
+
     const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'bingo-repository-type-'));
     const git = (cwd: string, ...args: string[]) => {
       execFileSync(

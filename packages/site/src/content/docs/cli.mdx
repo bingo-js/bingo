@@ -127,7 +127,7 @@ For example, creating a new repository whose name differs from its local directo
 
 > Type: `boolean`
 
-Whether to skip replacing the files, Git tags, and last commit of a repository made from the template's repository.
+Whether transition mode should skip replacing the files, Git tags, and last commit of a repository made from the template's repository.
 
 [Transition mode](/execution#transition-mode) normally starts over in a repository that looks like a fresh copy of the template's own repository.
 The template's own repository looks the same, so use this flag to run a template there and update it in place:
@@ -135,6 +135,8 @@ The template's own repository looks the same, so use this flag to run a template
 <PackageManagers type="dlx" pkg="@mfaith/create" args="--skip-clear" />
 
 This can also be useful for a repository made from the template that you've already started working in.
+
+`--skip-clear` doesn't change what [`--remote`](#--remote) does, which includes amending and force-pushing the last commit.
 
 ### `--skip-files`
 
