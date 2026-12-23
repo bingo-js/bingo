@@ -25,7 +25,9 @@ export const applyScriptsToSystem = async (
   const commandsStandalone = scripts.filter((script) => typeof script === 'string');
   const results: ScriptRunResult[] = [];
 
-  const phaseKeys = Object.keys(scriptsByPhase).map(Number).toSorted();
+  const phaseKeys = Object.keys(scriptsByPhase)
+    .map(Number)
+    .toSorted((a, b) => a - b);
 
   const runCommand = async (command: string, hideError?: boolean): Promise<ScriptStatus> => {
     system.display.item('script', command, { start: Date.now() });
