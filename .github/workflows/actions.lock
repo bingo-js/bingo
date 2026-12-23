@@ -29,7 +29,7 @@ workflows:
         - 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1'
         - 'actions/checkout@v7.0.1'
         - 'actions/create-github-app-token@v3.4.0'
-        - 'changesets/action@v2.1.2'
+        - 'changesets/action@v2.2.0'
         - 'marcalexiei/changesets-release-commenter@v0.4.0'
         - 'pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1'
 dependencies:
@@ -58,9 +58,9 @@ dependencies:
         commit: 'sha1-ed597411d8f924073f98dfc5c65a23a2325f34cd'
         owner_id: 44036562
         repo_id: 205262760
-    'changesets/action@v2.1.2':
-        ref: 'v2.1.2'
-        commit: 'sha1-ae32849d5ba541f9ae29e40e22a623bc13562f51'
+    'changesets/action@v2.2.0':
+        ref: 'v2.2.0'
+        commit: 'sha1-8e7ff653316c02f4d48119ea3c54515d9625d65a'
         owner_id: 51163350
         repo_id: 202093906
     'codecov/codecov-action@v7.1.1':
