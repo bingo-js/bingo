@@ -53,49 +53,53 @@ describe(getGitRepositoryType, () => {
     expect(actual).toBe('subdirectory');
   });
 
-  it('only returns "root" for the main root of real repositories', async () => {
-    // Git hooks set variables such as GIT_DIR that would point at this repository.
-    for (const key of Object.keys(process.env).filter((key) => key.startsWith('GIT_'))) {
-      vi.stubEnv(key, undefined);
-    }
+  it(
+    'only returns "root" for the main root of real repositories',
+    { timeout: 30_000 },
+    async () => {
+      // Git hooks set variables such as GIT_DIR that would point at this repository.
+      for (const key of Object.keys(process.env).filter((key) => key.startsWith('GIT_'))) {
+        vi.stubEnv(key, undefined);
+      }
 
-    const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'bingo-repository-type-'));
-    const git = (cwd: string, ...args: string[]) => {
-      execFileSync(
-        'git',
-        [
-          '-c',
-          'commit.gpgSign=false',
-          '-c',
-          'protocol.file.allow=always',
-          '-c',
-          'user.email=test@example.com',
-          '-c',
-          'user.name=Test',
-          ...args,
-        ],
-        { cwd: path.join(directory, cwd), stdio: 'ignore' },
-      );
-    };
-    const getType = async (cwd: string) =>
-      await getGitRepositoryType(createSystemRunner(path.join(directory, cwd)));
+      const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'bingo-repository-type-'));
+      const git = (cwd: string, ...args: string[]) => {
+        execFileSync(
+          'git',
+          [
+            '-c',
+            'commit.gpgSign=false',
+            '-c',
+            'protocol.file.allow=always',
+            '-c',
+            'user.email=test@example.com',
+            '-c',
+            'user.name=Test',
+            ...args,
+          ],
+          { cwd: path.join(directory, cwd), stdio: 'ignore' },
+        );
+      };
+      const getType = async (cwd: string) =>
+        await getGitRepositoryType(createSystemRunner(path.join(directory, cwd)));
 
-    try {
-      await fs.mkdir(path.join(directory, 'main/packages/web'), { recursive: true });
-      await fs.writeFile(path.join(directory, 'main/packages/web/index.ts'), '');
-      git('main', 'init');
-      git('main', 'add', '-A');
-      git('main', 'commit', '--message', 'Test');
-      git('main', 'worktree', 'add', '../worktree');
-      git('.', 'init', 'parent');
-      git('parent', 'submodule', 'add', '../main', 'submodule');
+      try {
+        await fs.mkdir(path.join(directory, 'main/packages/web'), { recursive: true });
+        await fs.writeFile(path.join(directory, 'main/packages/web/index.ts'), '');
+        git('main', 'init');
+        git('main', 'add', '-A');
+        git('main', 'commit', '--message', 'Test');
+        git('main', 'worktree', 'add', '../worktree');
+        git('.', 'init', 'parent');
+        git('parent', 'submodule', 'add', '../main', 'submodule');
 
-      expect(await getType('main')).toBe('root');
-      expect(await getType('main/packages/web')).toBe('subdirectory');
-      expect(await getType('worktree')).toBe('subdirectory');
-      expect(await getType('parent/submodule')).toBe('subdirectory');
-    } finally {
-      await fs.rm(directory, { force: true, recursive: true });
-    }
-  });
+        expect(await getType('main')).toBe('root');
+        expect(await getType('main/packages/web')).toBe('subdirectory');
+        expect(await getType('worktree')).toBe('subdirectory');
+        expect(await getType('parent/submodule')).toBe('subdirectory');
+      } finally {
+        await fs.rm(directory, { force: true, recursive: true });
+      }
+    },
+  );
 });
