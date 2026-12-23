@@ -20,6 +20,7 @@ export const mergeOctokitRequests = (
       // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing -- Empty strings should be overridden
       onFailSuggestion: added.onFailSuggestion || existing.onFailSuggestion,
       parameters: Object.assign({}, existing.parameters, added.parameters),
+      silent: existing.silent && added.silent ? true : undefined,
     });
 
     allExisting[i] = merged;

@@ -73,6 +73,35 @@ describe(mergeFetchRequests, () => {
   });
 
   it.each([
+    [true, true, true],
+    [true, false, undefined],
+    [false, true, undefined],
+    [true, undefined, undefined],
+    [undefined, true, undefined],
+    [false, false, undefined],
+    [undefined, undefined, undefined],
+  ])('merges silent %s and %s into %s', (firstSilent, secondSilent, expected) => {
+    const base = { type: 'fetch', url: 'https://create.bingo' } as const;
+
+    const actual = mergeFetchRequests([{ ...base, silent: firstSilent }], {
+      ...base,
+      silent: secondSilent,
+    });
+
+    expect(actual).toEqual([{ ...base, ...(expected && { silent: expected }) }]);
+  });
+
+  it('is only silent after three merges when every request is silent', () => {
+    const base = { type: 'fetch', url: 'https://create.bingo' } as const;
+
+    const actual = [{ ...base, silent: true }, { ...base }, { ...base, silent: true }].reduce<
+      CreatedFetchRequest[] | undefined
+    >(mergeFetchRequests, undefined);
+
+    expect(actual).toEqual([base]);
+  });
+
+  it.each([
     ['only the first request has one', 'First', undefined, 'First'],
     ['only the second request has one', undefined, 'Second', 'Second'],
     ['both requests have one', 'First', 'Second', 'Second'],
