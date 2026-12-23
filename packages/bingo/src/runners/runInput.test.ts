@@ -1,6 +1,6 @@
 import path from 'node:path';
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 
 import { createInput } from '../creators/createInput.ts';
@@ -39,5 +39,25 @@ describe(runInput, () => {
       directory,
       doubled: 4,
     });
+  });
+
+  it('reads files relative to the directory', async () => {
+    const readFile = vi.fn().mockResolvedValue('contents');
+
+    const actual = await runInput(({ fs }) => fs.readFile('marker.txt'), {
+      directory: 'out',
+      fs: {
+        glob: vi.fn(),
+        readDirectory: vi.fn(),
+        readFile,
+        removeFile: vi.fn(),
+        writeDirectory: vi.fn(),
+        writeFile: vi.fn(),
+      },
+      props: {},
+    });
+
+    expect(actual).toBe('contents');
+    expect(readFile).toHaveBeenCalledWith(path.join('out', 'marker.txt'));
   });
 });
