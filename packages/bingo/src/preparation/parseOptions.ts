@@ -4,7 +4,7 @@ import type { AnyShape, InferredObject, ProvidedOptions } from '../types/shapes.
 
 /**
  * Runs provided options values through their schemas, including any transforms.
- * Options without a value are left out, and values without a schema are kept as-is.
+ * Options without a value are skipped, and values without a schema are kept as-is.
  * @throws A ZodError if any value doesn't match its schema.
  */
 export const parseOptions = async <OptionsShape extends AnyShape>(

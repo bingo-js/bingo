@@ -1,5 +1,6 @@
 import * as prompts from '@clack/prompts';
 import { intakeDirectory } from 'bingo-fs';
+import { withoutUndefinedProperties } from 'without-undefined-properties';
 
 import { createSystemContextWithAuth } from '../../contexts/createSystemContextWithAuth.ts';
 import { parseOptions } from '../../preparation/parseOptions.ts';
@@ -98,13 +99,13 @@ export const runModeTransition = async <
     ...providedOptions,
     directory,
   } as ProvidedOptions<OptionsShape>;
-  const preparableTemplate = await allowDirectoryOption(template, directory);
+  const templateToPrepare = await allowDirectoryOption(template, directory);
 
   // Templates infer options from files on disk, so clearing must happen before
   // prepareOptions. It can't be undone, so it's refused on uncommitted changes.
   if (repositoryLocator) {
     const parsedOptions = await tryCatchError(
-      parseOptions(preparableTemplate.options, existingOptions),
+      parseOptions(templateToPrepare.options, existingOptions),
     );
     if (parsedOptions instanceof Error) {
       logRerunSuggestion(rerunCommand, rerunOptions);
@@ -166,7 +167,7 @@ export const runModeTransition = async <
       'Inferring options from existing repository',
       'Inferred options from existing repository',
       async () => {
-        return await prepareOptions(preparableTemplate, {
+        return await prepareOptions(templateToPrepare, {
           ...system,
           existing: existingOptions,
           offline,
@@ -180,6 +181,7 @@ export const runModeTransition = async <
 
   const baseOptions = await promptForOptionSchemas(template, {
     existing: (preparedOptions || providedOptions) as Partial<InferredObject<OptionsShape>>,
+    provided: withoutUndefinedProperties({ ...loadedConfig?.options, ...providedOptions }),
     system,
   });
   if (baseOptions.cancelled) {

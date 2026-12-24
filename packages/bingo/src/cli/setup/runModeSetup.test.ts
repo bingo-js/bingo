@@ -245,6 +245,7 @@ describe(runModeSetup, () => {
           repository: 'TEST-DIRECTORY',
           title: 3,
         },
+        provided: { dropped: 'abc', title: 'abc' },
       }),
     );
   });

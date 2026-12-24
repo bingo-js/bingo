@@ -383,7 +383,9 @@ describe(runModeTransition, () => {
 
   it('passes config file and flag options to prepareOptions before transforms, and only its results on to the template', async () => {
     const zLength = z.string().transform((value) => value.length);
-    mockReadConfigSettings.mockResolvedValueOnce({ options: { both: 'a', config: 'ab' } });
+    mockReadConfigSettings.mockResolvedValueOnce({
+      options: { both: 'a', config: 'ab', omitted: undefined },
+    });
     mockPrepareOptions.mockResolvedValueOnce({ both: 3, config: 2 });
     mockPromptForOptionSchemas.mockResolvedValueOnce({ cancelled: true, prompted: {} });
 
@@ -414,7 +416,10 @@ describe(runModeTransition, () => {
     );
     expect(mockPromptForOptionSchemas).toHaveBeenLastCalledWith(
       expect.anything(),
-      expect.objectContaining({ existing: { both: 3, config: 2 } }),
+      expect.objectContaining({
+        existing: { both: 3, config: 2 },
+        provided: { both: 'abc', config: 'ab', dropped: 'abc' },
+      }),
     );
   });
 

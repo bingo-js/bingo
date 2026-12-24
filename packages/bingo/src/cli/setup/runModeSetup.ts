@@ -126,6 +126,7 @@ export const runModeSetup = async <
       ...providedBaseOptions,
       ...preparedOptions,
     },
+    provided: providedTemplateOptions,
     system,
   });
   if (baseOptions.cancelled) {

@@ -24,7 +24,7 @@ describe(parseOptions, () => {
     });
   });
 
-  it('leaves out options that are not provided', async () => {
+  it('skips options that are not provided', async () => {
     const options = {
       missing: z.string().default('abc'),
       required: z.string(),

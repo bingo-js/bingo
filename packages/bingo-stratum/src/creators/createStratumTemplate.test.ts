@@ -78,7 +78,7 @@ describe('createStratumTemplate', () => {
         }),
       ],
     });
-    const config = template.createConfig({ options: { email: 'a@b.c', preset: 'example' } });
+    const config = template.createConfig({ options: { email: 'a@b.c', preset: 'Example' } });
 
     const options = await prepareOptions(template, { existing: config.options, files: {} });
     const actual = await produceTemplate(template, {

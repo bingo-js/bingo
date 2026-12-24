@@ -122,6 +122,28 @@ describe(promptForOptionSchemas, () => {
     expect(actual).toEqual({ cancelled: true, prompted: {} });
   });
 
+  it('does not prompt or fill in a value when a provided option was transformed to undefined', async () => {
+    const template = createTemplate({
+      options: {
+        optional: z
+          .string()
+          .optional()
+          .transform((value) => (value === 'none' ? undefined : (value ?? 'fallback'))),
+        required: z.string().transform((value) => (value === 'none' ? undefined : value)),
+      },
+      produce: vi.fn(),
+    });
+
+    const actual = await promptForOptionSchemas(template, {
+      existing: {},
+      provided: { optional: 'none', required: 'none' },
+      system,
+    });
+
+    expect(actual).toEqual({ cancelled: false, completed: { directory }, prompted: {} });
+    expect(mockPromptForOptionSchema).not.toHaveBeenCalled();
+  });
+
   it('leaves out an omitted option when its schema would coerce undefined', async () => {
     const template = createTemplate({
       options: { value: z.coerce.string() },

@@ -29,12 +29,17 @@ export type PromptedValues = Record<string, unknown>;
 
 export interface PromptForOptionsSettings<OptionsShape extends AnyShape> {
   existing: Partial<InferredObject<OptionsShape>>;
+
+  /**
+   * Options provided by the user, which are never prompted for, even if transformed to undefined.
+   */
+  provided?: object;
   system: SystemContext;
 }
 
 export const promptForOptionSchemas = async <OptionsShape extends AnyShape, Refinements>(
   template: Template<OptionsShape, Refinements>,
-  { existing, system }: PromptForOptionsSettings<OptionsShape>,
+  { existing, provided = {}, system }: PromptForOptionsSettings<OptionsShape>,
 ): Promise<PromptedOptions<InferredObject<OptionsShape>>> => {
   type Options = InferredObject<OptionsShape>;
 
@@ -46,7 +51,7 @@ export const promptForOptionSchemas = async <OptionsShape extends AnyShape, Refi
   const prompted: PromptedValues = {};
 
   for (const [key, schema] of Object.entries(template.options)) {
-    if (completed[key] !== undefined) {
+    if (completed[key] !== undefined || key in provided) {
       continue;
     }
 
