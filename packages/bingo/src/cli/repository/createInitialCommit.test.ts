@@ -119,6 +119,7 @@ describe(createInitialCommit, () => {
         'Could not push to the main branch on GitHub.',
       ),
     );
+    expect(runner).toHaveBeenLastCalledWith('git ls-files --cached --others --exclude-standard');
     expect((actual as AggregateError).errors).toEqual([commitFailure, pushFailure]);
   });
 });

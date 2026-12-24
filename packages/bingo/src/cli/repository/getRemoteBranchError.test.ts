@@ -4,15 +4,16 @@ import { getRemoteBranchError } from './getRemoteBranchError.ts';
 
 describe(getRemoteBranchError, () => {
   it('returns undefined when the current branch is main', async () => {
-    const runner = vi.fn().mockResolvedValueOnce({ stdout: 'main' });
+    const runner = vi.fn().mockResolvedValueOnce({ stdout: 'refs/heads/main' });
 
     const actual = await getRemoteBranchError(runner);
 
     expect(actual).toBeUndefined();
+    expect(runner).toHaveBeenCalledExactlyOnceWith('git symbolic-ref --quiet HEAD');
   });
 
   it('returns an error when the current branch is not main', async () => {
-    const runner = vi.fn().mockResolvedValueOnce({ stdout: 'master' });
+    const runner = vi.fn().mockResolvedValueOnce({ stdout: 'refs/heads/master' });
 
     const actual = await getRemoteBranchError(runner);
 
