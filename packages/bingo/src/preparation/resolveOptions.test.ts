@@ -197,7 +197,7 @@ describe(resolveOptions, () => {
       );
 
       const actual = await resolveOptions(templateWithSources, {
-        args: ['--first', 'flag'],
+        args: ['--first', 'flag', '--skip-files', '--skip-scripts'],
         directory: root,
         offline: true,
       });
@@ -213,7 +213,7 @@ describe(resolveOptions, () => {
           offline: true,
           options: { first: 'flag', fourth: 'default', second: 'config', third: 'prepare' },
           refinements,
-          skips: {},
+          skips: { files: true, scripts: true },
         },
       });
       expect(mockTryImportConfig.mock.calls).toEqual([

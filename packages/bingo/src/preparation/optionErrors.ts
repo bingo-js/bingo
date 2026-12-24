@@ -39,7 +39,7 @@ export const validateOptions = async <OptionsShape extends AnyShape>(
   overrides: object,
 ): Promise<ValidatedOptions<OptionsShape>> => {
   const errors: Required<OptionError>[] = [];
-  const validated: Record<string, unknown> = {};
+  const validated: Record<string, unknown> = { ...values };
 
   for (const [option, value] of Object.entries(values)) {
     // Encoding checks a value against a schema's output. It throws for one-way transforms,
@@ -54,9 +54,8 @@ export const validateOptions = async <OptionsShape extends AnyShape>(
         message: `Invalid ${source} value for --${option}: ${encoded.error.issues.map(describeIssue).join('; ')}`,
         option,
       });
+      validated[option] = undefined;
     }
-
-    validated[option] = encoded?.error ? undefined : value;
   }
 
   return { errors, values: validated as Partial<InferredObject<OptionsShape>> };

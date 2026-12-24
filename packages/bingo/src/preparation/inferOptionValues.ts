@@ -51,7 +51,7 @@ export const inferOptionValues = async <OptionsShape extends AnyShape>(
   for (const error of errors) {
     const { option } = error;
 
-    // The CLI never prompts for optional options, so removing their values would lose them.
+    // The CLI might not prompt for these options, so removing their values could lose them.
     if ((await template.options[option].safeParseAsync(undefined)).success) {
       display.log(error.message);
       values[option as keyof typeof values] = prepared[option];
