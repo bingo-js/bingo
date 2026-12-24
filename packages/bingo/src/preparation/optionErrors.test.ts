@@ -8,6 +8,11 @@ const act = async (schema: z.ZodType, value: unknown) =>
     ({ message }) => message,
   );
 
+const asyncSchema = z.string().refine(async (value) => {
+  await Promise.resolve();
+  return value === 'a';
+});
+
 describe(getInvalidOptions, () => {
   it('returns no errors for undefined, overridden, and unknown values', async () => {
     const actual = await getInvalidOptions(
@@ -30,7 +35,7 @@ describe(getInvalidOptions, () => {
 
   it.each([
     ['default', z.enum(['a', 'b']).default('a'), 'b'],
-    ['async refinement', z.string().refine(async (value) => value === 'a'), 'a'],
+    ['async refinement', asyncSchema, 'a'],
     ['transform', z.string().transform(Number), 3],
     ['transform in a union', z.union([z.string().transform(Number), z.boolean()]), 3],
     ['transform with a valid output', z.string().transform(Number).pipe(z.number().min(2)), 3],
@@ -41,7 +46,7 @@ describe(getInvalidOptions, () => {
 
   it.each([
     ['default', z.enum(['a', 'b']).default('a'), 'c'],
-    ['async refinement', z.string().refine(async (value) => value === 'a'), 'b'],
+    ['async refinement', asyncSchema, 'b'],
     ['transform with an invalid output', z.string().transform(Number).pipe(z.number().min(2)), 1],
     ['preprocess', z.preprocess(String, z.string()), 3],
   ])('reports an invalid output of a schema with a(n) %s', async (_, schema, value) => {

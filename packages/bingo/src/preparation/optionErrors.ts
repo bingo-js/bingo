@@ -2,7 +2,7 @@ import type { AnyShape } from '../types/shapes.ts';
 
 /**
  * Describes why an option, or something needed to resolve options, can't be used.
- * @see {@link http://create.bingo/build/apis/resolve-options}
+ * @see {@link https://create.bingo/build/apis/resolve-options}
  */
 export interface OptionError {
   /**

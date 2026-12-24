@@ -41,7 +41,7 @@ const flagsShape = {
 
 /**
  * Settings to resolve a template's options with {@link resolveOptions}.
- * @see {@link http://create.bingo/build/apis/resolve-options#settings}
+ * @see {@link https://create.bingo/build/apis/resolve-options#settings}
  */
 export interface ResolveOptionsSettings extends Partial<BingoSystem> {
   /**
@@ -89,7 +89,7 @@ export interface ResolveOptionsSettings extends Partial<BingoSystem> {
 
 /**
  * Either settings for `runTemplate`, or errors for why there aren't any.
- * @see {@link http://create.bingo/build/apis/resolve-options}
+ * @see {@link https://create.bingo/build/apis/resolve-options}
  */
 export type ResolvedOptions<OptionsShape extends AnyShape, Refinements> =
   | {
@@ -104,7 +104,7 @@ export type ResolvedOptions<OptionsShape extends AnyShape, Refinements> =
 /**
  * Finds and validates a template's options the same way its CLI would,
  * but without prompting for options or writing to disk.
- * @see {@link http://create.bingo/build/apis/resolve-options}
+ * @see {@link https://create.bingo/build/apis/resolve-options}
  */
 export const resolveOptions = async <OptionsShape extends AnyShape, Refinements>(
   template: Template<OptionsShape, Refinements>,

@@ -103,7 +103,7 @@ describe(resolveOptions, () => {
           produce: vi.fn(),
         }),
         {
-          args: ['--acces', 'public', '--access', 'unknown', '--port', 'abc', '--rich', 'abc'],
+          args: ['--ports', '123', '--access', 'unknown', '--port', 'abc', '--rich', 'abc'],
           directory: path.join(root, 'created'),
           mode: 'setup',
         },
@@ -112,8 +112,8 @@ describe(resolveOptions, () => {
       expect(actual).toEqual({
         errors: [
           {
-            message: 'Unknown CLI flag: --acces. Did you mean --access?',
-            option: 'acces',
+            message: 'Unknown CLI flag: --ports. Did you mean --port?',
+            option: 'ports',
           },
           {
             message: expect.stringContaining('Invalid value for --access ("unknown"): '),
