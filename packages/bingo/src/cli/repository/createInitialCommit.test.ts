@@ -37,7 +37,7 @@ describe(createInitialCommit, () => {
 			    "git add -A",
 			  ],
 			  [
-			    "git commit --message feat:\\ initialized\\ repo\\ ✨ --amend --no-gpg-sign",
+			    "git commit --message feat:\\ initialized\\ repo\\ ✨ --amend --allow-empty --no-gpg-sign",
 			  ],
 			]
 		`);
@@ -110,7 +110,6 @@ describe(createInitialCommit, () => {
 
     test.each([
       { amend: false, file: 'new.txt' },
-      { amend: true, file: 'new.txt' },
       { amend: true, file: 'old.txt' },
     ])(
       "returns Git's error without pushing when a hook fails, amend is $amend, and $file is written",
@@ -134,6 +133,18 @@ describe(createInitialCommit, () => {
 
       expect(actual).toBeUndefined();
       expect(git(remote, 'log', '--format=%s', 'main')).toBe('Initial commit');
+    });
+
+    test('pushes when amending leaves the commit without changes', async () => {
+      await fs.rm(path.join(local, 'old.txt'));
+
+      const actual = await createInitialCommit(createSystemRunner(local), {
+        amend: true,
+        push: true,
+      });
+
+      expect(actual).toBeUndefined();
+      expect(git(remote, 'ls-tree', 'main')).toBe('');
     });
   });
 });

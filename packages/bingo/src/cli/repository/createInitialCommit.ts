@@ -15,11 +15,11 @@ export const createInitialCommit = async (
   }
 
   const committed = await runner(
-    `git commit --message feat:\\ initialized\\ repo\\ ✨ ${amend ? '--amend ' : ''}--no-gpg-sign`,
+    `git commit --message feat:\\ initialized\\ repo\\ ✨ ${amend ? '--amend --allow-empty ' : ''}--no-gpg-sign`,
   );
   if (
     committed instanceof Error &&
-    // Unlike amending, a new commit also fails when there's nothing to commit.
+    // Without --allow-empty, committing also fails when there's nothing to commit.
     (amend || (await runner('git diff --cached --quiet')).failed)
   ) {
     return committed;
