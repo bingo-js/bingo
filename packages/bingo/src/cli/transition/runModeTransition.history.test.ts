@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process';
 import * as fs from 'node:fs/promises';
 import * as os from 'node:os';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
@@ -145,7 +146,7 @@ describe('runModeTransition with real Git repositories', { timeout: 30_000 }, ()
   gpgSign = false
 [init]
   defaultBranch = main
-[url "${path.join(root, 'remotes')}/"]
+[url "${pathToFileURL(path.join(root, 'remotes')).href}/"]
   insteadOf = https://github.com/
 [user]
   email = test@example.com
@@ -153,7 +154,7 @@ describe('runModeTransition with real Git repositories', { timeout: 30_000 }, ()
 `,
     );
     vi.stubEnv('GIT_CONFIG_GLOBAL', config);
-    vi.stubEnv('GIT_CONFIG_SYSTEM', os.devNull);
+    vi.stubEnv('GIT_CONFIG_SYSTEM', config);
 
     mockNewGitHubRepository.mockImplementation(async () => {
       await createRemoteFromTemplate();
@@ -189,6 +190,27 @@ describe('runModeTransition with real Git repositories', { timeout: 30_000 }, ()
 
       expect(getMessages(local)).toEqual([message, 'Initial commit']);
       expect(git(local, ['rev-parse', 'HEAD~1'])).toBe(work);
+      expect(git(remote, ['rev-parse', 'main'])).toBe(git(local, ['rev-parse', 'main']));
+    });
+
+    it('keeps existing commits when there is a file named HEAD', async () => {
+      git(local, ['init']);
+      const work = await commit(local, { HEAD: '', 'package.json': '{}' }, 'feat: real work');
+
+      expect(await run({ remote: true })).toMatchObject({ status: cliStatuses.success });
+
+      expect(getMessages(local)).toEqual([message, 'feat: real work']);
+      expect(git(local, ['rev-parse', 'main~1'])).toBe(work);
+    });
+
+    it('adds a single commit after an existing one in a copy of the template', async () => {
+      git(local, ['init']);
+      const work = await commit(local, { 'package.json': templatePackage }, 'feat: real work');
+
+      expect(await run({ remote: true })).toMatchObject({ status: cliStatuses.success });
+
+      expect(getMessages(local)).toEqual([message, 'feat: real work']);
+      expect(git(local, ['rev-parse', 'main~1'])).toBe(work);
       expect(git(remote, ['rev-parse', 'main'])).toBe(git(local, ['rev-parse', 'main']));
     });
 
@@ -250,6 +272,7 @@ describe('runModeTransition with real Git repositories', { timeout: 30_000 }, ()
       git(root, ['clone', 'https://github.com/test-owner/test-repository', local]);
       const work = await commit(path.join(root, 'seed'), { 'index.js': 'work' }, 'feat: real work');
       pushSeed();
+      git(local, ['fetch']);
 
       expect(await run()).toMatchObject({ status: cliStatuses.error });
 
@@ -273,7 +296,7 @@ describe('runModeTransition with real Git repositories', { timeout: 30_000 }, ()
         gitHubCommitter,
       );
       pushSeed();
-      git(root, ['clone', ...cloneArgs, `file://${remote}`, local]);
+      git(root, ['clone', ...cloneArgs, pathToFileURL(remote).href, local]);
       git(local, ['remote', 'set-url', 'origin', 'https://github.com/test-owner/test-repository']);
 
       expect(await run()).toMatchObject({ status: cliStatuses.success });

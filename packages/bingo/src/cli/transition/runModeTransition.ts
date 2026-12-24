@@ -174,7 +174,6 @@ export const runModeTransition = async <
     return { status: cliStatuses.cancelled };
   }
 
-  // Creating a remote can create a first commit, so this has to be read beforehand.
   const existingCommit = await readHeadCommit(system.runner);
 
   const { message, remote } = await resolveLocalRepository(
@@ -189,6 +188,10 @@ export const runModeTransition = async <
     logRerunSuggestion(rerunCommand, baseOptions.prompted);
     return { status: cliStatuses.error };
   }
+
+  // Creating a remote commits any files that weren't already committed.
+  const currentCommit = await readHeadCommit(system.runner);
+  const committed = currentCommit?.hash !== existingCommit?.hash;
 
   if (message) {
     prompts.log[message.level](message.text);
@@ -225,8 +228,11 @@ export const runModeTransition = async <
     };
   }
 
-  // Commits that were already here are only replaced if GitHub made them from the template.
-  const amend = !existingCommit || (!!repositoryLocator && existingCommit.isGitHubInitialCommit);
+  // Existing commits are only replaced if GitHub made them from the template. The commit from
+  // creating a remote is also kept if it might have changes that weren't committed beforehand.
+  const amend = repositoryLocator
+    ? committed || !!existingCommit?.isGitHubInitialCommit
+    : committed && !existingCommit;
 
   const commit =
     repositoryLocator || requestedRemote
@@ -238,7 +244,7 @@ export const runModeTransition = async <
             await createInitialCommit(system.runner, {
               amend,
               // A requested remote was only just created, so there's nothing to lose on it.
-              force: requestedRemote ? true : amend && existingCommit?.hash,
+              force: requestedRemote ? true : ((amend && existingCommit?.hash) ?? false),
               push: !offline && !!remote,
             });
           },

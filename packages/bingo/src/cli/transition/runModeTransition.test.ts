@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 
 import { createTemplate } from '../../creators/createTemplate.ts';
@@ -191,6 +191,10 @@ const promptedOptions = {
 const remote = { owner: 'user', repository: 'repo' };
 
 describe(runModeTransition, () => {
+  beforeEach(() => {
+    mockReadHeadCommit.mockReset();
+  });
+
   it('returns the error when readConfigSettings resolves an error', async () => {
     const error = new Error('Oh no!');
     mockReadConfigSettings.mockResolvedValueOnce(error);
@@ -601,7 +605,7 @@ describe(runModeTransition, () => {
       owner: '',
       repository: '',
     });
-    mockReadHeadCommit.mockResolvedValueOnce({ hash: 'abc123', isGitHubInitialCommit: true });
+    mockReadHeadCommit.mockResolvedValue({ hash: 'abc123', isGitHubInitialCommit: true });
     mockResolveLocalRepository.mockResolvedValueOnce({ remote });
 
     const actual = await runModeTransition({
@@ -637,7 +641,7 @@ describe(runModeTransition, () => {
       owner: '',
       repository: '',
     });
-    mockReadHeadCommit.mockResolvedValueOnce({ hash: 'abc123', isGitHubInitialCommit: false });
+    mockReadHeadCommit.mockResolvedValue({ hash: 'abc123', isGitHubInitialCommit: false });
     mockResolveLocalRepository.mockResolvedValueOnce({ remote });
 
     const actual = await runModeTransition({
@@ -673,7 +677,7 @@ describe(runModeTransition, () => {
       owner: '',
       repository: '',
     });
-    mockReadHeadCommit.mockResolvedValueOnce({ hash: 'abc123', isGitHubInitialCommit: true });
+    mockReadHeadCommit.mockResolvedValue({ hash: 'abc123', isGitHubInitialCommit: true });
     mockResolveLocalRepository.mockResolvedValueOnce({});
 
     const actual = await runModeTransition({
@@ -709,7 +713,7 @@ describe(runModeTransition, () => {
       owner: '',
       repository: '',
     });
-    mockReadHeadCommit.mockResolvedValueOnce({ hash: 'abc123', isGitHubInitialCommit: true });
+    mockReadHeadCommit.mockResolvedValue({ hash: 'abc123', isGitHubInitialCommit: true });
     mockResolveLocalRepository.mockResolvedValueOnce({ remote });
 
     const actual = await runModeTransition({
@@ -742,6 +746,8 @@ describe(runModeTransition, () => {
       prompted: promptedOptions,
     });
     mockGetForkedRepositoryLocator.mockResolvedValueOnce(undefined);
+    mockReadHeadCommit.mockResolvedValueOnce(undefined);
+    mockReadHeadCommit.mockResolvedValueOnce({ hash: 'abc123', isGitHubInitialCommit: false });
     mockResolveLocalRepository.mockResolvedValueOnce({ remote });
 
     const actual = await runModeTransition({
@@ -774,7 +780,7 @@ describe(runModeTransition, () => {
       prompted: promptedOptions,
     });
     mockGetForkedRepositoryLocator.mockResolvedValueOnce(undefined);
-    mockReadHeadCommit.mockResolvedValueOnce({ hash: 'abc123', isGitHubInitialCommit: true });
+    mockReadHeadCommit.mockResolvedValue({ hash: 'abc123', isGitHubInitialCommit: true });
     mockResolveLocalRepository.mockResolvedValueOnce({ remote });
 
     const actual = await runModeTransition({
@@ -811,7 +817,7 @@ describe(runModeTransition, () => {
       owner: '',
       repository: '',
     });
-    mockReadHeadCommit.mockResolvedValueOnce({ hash: 'abc123', isGitHubInitialCommit: true });
+    mockReadHeadCommit.mockResolvedValue({ hash: 'abc123', isGitHubInitialCommit: true });
     mockResolveLocalRepository.mockResolvedValueOnce({ remote });
 
     const actual = await runModeTransition({

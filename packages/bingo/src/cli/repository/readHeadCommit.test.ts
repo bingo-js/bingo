@@ -24,7 +24,7 @@ const signature = `gpgsig -----BEGIN PGP SIGNATURE-----
 
 describe(readHeadCommit, () => {
   it('returns undefined when there are no commits', async () => {
-    const runner = vi.fn().mockResolvedValueOnce({ failed: true, stdout: '' });
+    const runner = vi.fn().mockResolvedValueOnce({ failed: true, stdout: createCommit() });
 
     expect(await readHeadCommit(runner)).toBeUndefined();
   });

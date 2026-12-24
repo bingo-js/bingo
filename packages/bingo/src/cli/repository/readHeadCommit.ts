@@ -8,8 +8,9 @@ export interface HeadCommit {
 }
 
 export const readHeadCommit = async (runner: SystemRunner): Promise<HeadCommit | undefined> => {
-  // The raw format still includes parent commits that are missing from a shallow clone.
-  const result = await runner('git rev-list --max-count=1 --format=raw HEAD');
+  // The raw format still includes parent commits that are missing from a shallow clone,
+  // and the trailing -- is for repositories that have a file named HEAD.
+  const result = await runner('git rev-list --max-count=1 --format=raw HEAD --');
   if (result.failed || !result.stdout) {
     return undefined;
   }
