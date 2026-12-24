@@ -1,5 +1,15 @@
 # bingo-stratum
 
+## 0.12.4
+
+### Patch Changes
+
+- [#821](https://github.com/bingo-js/bingo/pull/821) [`fe8df28`](https://github.com/bingo-js/bingo/commit/fe8df285a960e004a84add6f26e425d69dbaf219) Thanks [@JoshuaKGoldberg](https://github.com/JoshuaKGoldberg)! - Errors thrown by a Block's `intake` or `produce` now include the name of the Block. The original error is available as the `cause`.
+
+- [#834](https://github.com/bingo-js/bingo/pull/834) [`f7cf7e8`](https://github.com/bingo-js/bingo/commit/f7cf7e8553322d8bc608853974036029e40b67cc) Thanks [@JoshuaKGoldberg](https://github.com/JoshuaKGoldberg)! - `runBlock` now returns the Block's creation, including suggestions from failed scripts.
+- Updated dependencies [[`6558bbf`](https://github.com/bingo-js/bingo/commit/6558bbf92bd944dcb5b445b1d2f7eeb49cdb141d), [`d13ab1e`](https://github.com/bingo-js/bingo/commit/d13ab1e07ed4348246d7684d2c527e64b5315e7f), [`fe8df28`](https://github.com/bingo-js/bingo/commit/fe8df285a960e004a84add6f26e425d69dbaf219), [`6e27f78`](https://github.com/bingo-js/bingo/commit/6e27f788d60c5f4c52a2f6ccf3f9339cc677c24e), [`e8312bb`](https://github.com/bingo-js/bingo/commit/e8312bb62fae2b46268a674af53d11b2a86c21c0), [`7b5faa1`](https://github.com/bingo-js/bingo/commit/7b5faa158c0bd65e357ce783875bed7226c9b612)]:
+  - bingo@0.18.2
+
 ## 0.12.3
 
 ### Patch Changes
