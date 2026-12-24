@@ -26,21 +26,8 @@ vi.mock('new-github-repository', () => ({
   },
 }));
 
-const mockCreateInitialCommit = vi.fn();
-
-vi.mock('../repository/createInitialCommit.js', () => ({
-  get createInitialCommit() {
-    return mockCreateInitialCommit;
-  },
-}));
-
-const mockCreateTrackingBranches = vi.fn();
-
-vi.mock('../repository/createTrackingBranches.js', () => ({
-  get createTrackingBranches() {
-    return mockCreateTrackingBranches;
-  },
-}));
+vi.mock('../repository/createInitialCommit.js', () => ({ createInitialCommit: vi.fn() }));
+vi.mock('../repository/createTrackingBranches.js', () => ({ createTrackingBranches: vi.fn() }));
 
 const stubDisplay: ClackDisplay = {
   dumpItems: vi.fn(),

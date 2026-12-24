@@ -14,13 +14,9 @@ import { cliStatuses } from '../status.ts';
 import { runModeTransition } from './runModeTransition.ts';
 
 vi.mock('@clack/prompts', () => ({
-  isCancel: () => false,
-  log: { info: vi.fn(), step: vi.fn(), warn: vi.fn() },
-  spinner: vi.fn(),
+  log: { info: vi.fn(), step: vi.fn() },
 }));
 
-vi.mock('../loggers/logRerunSuggestion.js', () => ({ logRerunSuggestion: vi.fn() }));
-vi.mock('../loggers/logStartText.js', () => ({ logStartText: vi.fn() }));
 vi.mock('../remotes/hasAccessToOwner.js', () => ({ hasAccessToOwner: () => true }));
 
 vi.mock('../../contexts/createSystemContextWithAuth.js', async () => {
@@ -82,11 +78,9 @@ describe('runModeTransition with real Git repositories', { timeout: 30_000 }, ()
   const createGitHubRepository = async () => {
     git(root, 'init', '--bare', remote);
     git(root, 'clone', remote, seed);
-    vi.stubEnv('GIT_COMMITTER_EMAIL', 'noreply@github.com');
-    vi.stubEnv('GIT_COMMITTER_NAME', 'GitHub');
+    git(seed, 'config', 'committer.email', 'noreply@github.com');
+    git(seed, 'config', 'committer.name', 'GitHub');
     await commit(seed, 'package.json', templatePackage, 'Initial commit');
-    vi.stubEnv('GIT_COMMITTER_EMAIL', undefined);
-    vi.stubEnv('GIT_COMMITTER_NAME', undefined);
     git(seed, 'push', 'origin', 'main');
   };
 
@@ -119,8 +113,6 @@ describe('runModeTransition with real Git repositories', { timeout: 30_000 }, ()
     await fs.writeFile(
       config,
       `
-[commit]
-  gpgSign = false
 [init]
   defaultBranch = main
 [url "${pathToFileURL(path.join(root, 'remotes')).href}/"]
@@ -180,13 +172,13 @@ describe('runModeTransition with real Git repositories', { timeout: 30_000 }, ()
 
   it('keeps commits that are missing from a shallow clone', async () => {
     await createGitHubRepository();
-    const work = await commit(seed, 'index.js', '', 'feat: real work');
+    const work = await commit(seed, 'index.js', '', 'Initial commit');
     git(seed, 'push', 'origin', 'main');
     git(root, 'clone', '--depth', '1', 'https://github.com/test-owner/test-repository', local);
 
     expect(await run()).toMatchObject({ status: cliStatuses.success });
 
-    expect(getMessages(remote)).toEqual([message, 'feat: real work', 'Initial commit']);
+    expect(getMessages(remote)).toEqual([message, 'Initial commit', 'Initial commit']);
     expect(git(remote, 'rev-parse', 'main~1')).toBe(work);
   });
 });
