@@ -14,10 +14,6 @@ vi.mock('./createTrackingBranches.js', () => ({
   createTrackingBranches: vi.fn(),
 }));
 
-vi.mock('./clearLocalGitTags.js', () => ({
-  clearLocalGitTags: vi.fn(),
-}));
-
 describe(prepareGitRepository, () => {
   it('pushes in createInitialCommit when locator is defined', async () => {
     const runner = vi.fn();
