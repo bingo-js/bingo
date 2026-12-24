@@ -826,6 +826,10 @@ describe(runModeTransition, () => {
       repository: '',
     });
     mockResolveLocalRepository.mockResolvedValueOnce({});
+    mockResolveRemoteRepositoryFromOrigin.mockResolvedValueOnce({
+      owner: 'user',
+      repository: 'repo',
+    });
 
     const actual = await runModeTransition({
       argv,
