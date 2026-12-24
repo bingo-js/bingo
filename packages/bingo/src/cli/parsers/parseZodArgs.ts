@@ -10,7 +10,6 @@ import {
 import type { z } from 'zod';
 
 import type { AnyShape, ProvidedOptions } from '../../types/shapes.ts';
-import { getSchemaInner } from '../../utils/getSchemaInner.ts';
 
 export const parseZodArgs = async <OptionsShape extends AnyShape>(
   args: string[],
@@ -148,11 +147,14 @@ const zodValueToArgsOption = (
 
     case 'pipe': {
       const { in: input, out } = def as z.core.$ZodPipeDef;
+      if ((input as z.ZodType).def.type !== 'transform') {
+        return zodValueToArgsOption(key, input as z.ZodType);
+      }
 
       // z.preprocess() schemas don't describe what type they take in.
-      return (input as z.ZodType).def.type === 'transform'
-        ? { type: zodValueTypeToArgsOptionType(getSchemaInner(out as z.ZodType).def) }
-        : zodValueToArgsOption(key, input as z.ZodType);
+      const output = zodValueToArgsOption(key, out as z.ZodType);
+
+      return { type: output instanceof Error ? 'string' : output.type };
     }
 
     case 'union': {

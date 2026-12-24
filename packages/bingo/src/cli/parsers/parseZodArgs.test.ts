@@ -253,7 +253,7 @@ describe(parseZodArgs, () => {
   });
 
   test('preprocessed boolean without a value', async () => {
-    const options = { value: z.preprocess((value) => value, z.boolean()) };
+    const options = { value: z.preprocess((value) => value, z.boolean().readonly()) };
 
     expect(await parseZodArgs(['--value', 'positional'], options)).toEqual({ value: true });
   });

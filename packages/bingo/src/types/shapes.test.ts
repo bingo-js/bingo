@@ -37,6 +37,6 @@ describe('ProvidedOptions', () => {
       .parameter(0)
       .extract<object>()
       .toHaveProperty('options')
-      .toEqualTypeOf<Partial<ProvidedOptions<typeof options>> | undefined>();
+      .toEqualTypeOf<ProvidedOptions<typeof options> | undefined>();
   });
 });
