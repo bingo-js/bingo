@@ -20,9 +20,6 @@ It returns a Promise for an object with either:
   - `option`: name of the option, if the problem is specific to one
 - `settings`: an object that can be passed to [`runTemplate`](/build/apis/run-template)
 
-If there's a problem with Bingo's own flags, the directory, or the config file, then other missing or invalid options might not be in `errors` yet.
-Any errors thrown by the template itself, such as in its `prepare()`, cause the Promise to reject.
-
 For example, this script runs a template with the script's CLI args, or logs why it couldn't:
 
 ```ts
@@ -52,17 +49,6 @@ Each option's value comes from the first of these that has one:
 3. The template's [`prepare()`](/build/apis/create-template#prepare)
 4. Its schema's default value
 
-As in the CLI, a template's `directory` option is always the directory being run in.
-In [setup mode](/execution#setup-mode), its `repository` option falls back to the directory too.
-Those two aren't checked against their schemas unless they came from flags.
-
-Values from config files and `prepare()` aren't checked for schemas that use pipes or transforms, because those might not take in the values they output.
-
-:::caution
-The `fs` given to the template's [Inputs](/build/details/inputs) can't change files.
-However, nothing prevents templates or config files from writing to disk themselves, such as by running a command.
-:::
-
 ## Settings
 
 ### `args`
@@ -70,59 +56,33 @@ However, nothing prevents templates or config files from writing to disk themsel
 CLI args to read flags from, such as `process.argv.slice(2)`.
 Defaults to an empty array.
 
-Along with the template's options, these [flags](/cli) are used:
-
-- [`--directory`](/cli#--directory), [`--mode`](/cli#--mode), and [`--offline`](/cli#--offline), unless their equivalent settings are provided
-- [`--repository`](/cli#--repository), in setup mode
-- [`--skip-files`](/cli#--skip-files), [`--skip-requests`](/cli#--skip-requests), and [`--skip-scripts`](/cli#--skip-scripts)
-
-Bingo's other flags, such as `--help` and `--remote`, are ignored.
-Any unknown flags are errors.
+This can include flags for the template's options as well as Bingo's own [`--directory`](/cli#--directory), [`--mode`](/cli#--mode), [`--offline`](/cli#--offline), and `--skip-*` flags.
 
 :::note
-[`runTemplate`](/build/apis/run-template) doesn't need `--remote` to send a template's network requests.
-Pass `--skip-requests` if you don't want them to be sent.
+[`runTemplate`](/build/apis/run-template) will send the template's network requests unless [`--skip-requests`](/cli#--skip-requests) is passed.
 :::
 
 ### `configFile`
 
-Path to the template's [config file](/configuration), relative to the current working directory.
-It's only used in transition mode, which is the default [`mode`](#mode) if this is provided.
+Path to the template's [config file](/configuration), if in [transition mode](/execution#transition-mode).
 
-If not provided, `resolveOptions` looks in the directory for a config file named after the template's [package name](#packagename).
+If not provided, `resolveOptions` looks for one in the directory.
 
 ### `directory`
 
-Directory path the template will be run in.
-
-If neither this nor `--directory` is provided:
-
-- In setup mode, defaults to `--repository` if provided; otherwise, that's an error
-- In transition mode, defaults to `"."`
-
-It's an error for the directory to already exist in setup mode, or to not exist in transition mode.
-
-:::note
-In setup mode, the CLI creates the directory before running the template's `prepare()`.
-`resolveOptions` doesn't, so any commands run by `prepare()` are run in the closest parent directory that exists.
-:::
+Directory path the template will be run in, instead of any `--directory`.
 
 ### `files`
 
-Existing files to give to the template in transition mode, in the format returned by [`intakeDirectory`](/build/packages/bingo-fs#intakedirectory).
+Existing files to give to the template in transition mode.
 
-If not provided, all files in the directory are read, except for `.git` and `node_modules`.
-
-:::note
-In a new copy of the template's own repository, the CLI clears existing files before inferring options.
-`resolveOptions` never deletes files, so the template will be given them.
-:::
+If not provided, they're read from the directory.
 
 ### `mode`
 
-Which [mode](/build/concepts/modes) the template will be run in, as either `"setup"` or `"transition"`.
+Which [mode](/build/concepts/modes) the template will be run in, instead of any `--mode`.
 
-If neither this nor `--mode` is provided, the mode is [inferred the same way as the CLI](/execution).
+If neither is provided, the mode is [inferred the same way as the CLI](/execution).
 
 ### `offline`
 
@@ -150,4 +110,3 @@ await resolveOptions(template, {
 ## Context Overrides
 
 As with [`prepareOptions`](/build/apis/prepare-options#context-overrides), any of `display`, `fetchers`, `fs`, and `runner` can be overridden.
-Any provided `fetchers`, `fs`, and `runner` are also included in the returned `settings`.

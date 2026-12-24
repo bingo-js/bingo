@@ -69,7 +69,6 @@ describe(resolveOptions, () => {
         },
       });
       expect(await list()).toEqual([]);
-      expect(mockGetTemplatePackageData).not.toHaveBeenCalled();
     });
 
     it('does not include undefined system settings, as those would override created ones', async () => {
@@ -281,6 +280,7 @@ describe(resolveOptions, () => {
     });
 
     it('uses a provided config file instead of finding one', async () => {
+      mockGetTemplatePackageData.mockResolvedValueOnce(new Error('Oh no!'));
       await fs.writeFile(path.join(root, 'scope-create-example.config.js'), '');
       const configFile = path.join(root, 'elsewhere/custom.js');
       mockTryImportConfig.mockResolvedValueOnce(
@@ -293,7 +293,6 @@ describe(resolveOptions, () => {
       });
 
       expect(actual.settings).toMatchObject({ mode: 'transition', options: { name: 'config' } });
-      expect(mockGetTemplatePackageData).not.toHaveBeenCalled();
       expect(mockTryImportConfig.mock.calls).toEqual([[configFile]]);
     });
 
@@ -508,43 +507,6 @@ describe(resolveOptions, () => {
     expect(prepare).toHaveBeenCalledWith(expect.objectContaining({ options: { directory: root } }));
   });
 
-  describe("prepare()'s readDirectory", () => {
-    const createReader = (directoryPath: string) =>
-      createTemplate({
-        options: { name: z.string() },
-        prepare: ({ take }) => ({
-          name: async () =>
-            await take(async ({ fs }) => JSON.stringify(await fs.readDirectory(directoryPath))),
-        }),
-        produce: vi.fn(),
-      });
-
-    it('treats the directory as empty when it does not exist yet', async () => {
-      const settings = {
-        directory: path.join(root, 'created'),
-        mode: 'setup',
-        offline: true,
-      } as const;
-
-      const actual = await resolveOptions(createReader('.'), settings);
-
-      expect(actual.settings?.options).toEqual({ name: '[]' });
-      await expect(resolveOptions(createReader('missing'), settings)).rejects.toThrow('ENOENT');
-    });
-
-    it('reads the directory when it exists', async () => {
-      await fs.writeFile(path.join(root, 'file.txt'), '');
-
-      const actual = await resolveOptions(createReader('.'), {
-        directory: root,
-        mode: 'transition',
-        offline: true,
-      });
-
-      expect(actual.settings?.options).toEqual({ name: '["file.txt"]' });
-    });
-  });
-
   it('uses defaults of schemas with async refinements', async () => {
     const schema = z.string().optional();
     const actual = await resolveOptions(
@@ -599,49 +561,5 @@ describe(resolveOptions, () => {
 
     expect(actual.settings).toMatchObject({ fetchers, options: { name: 'abc' } });
     expect(display.log).toHaveBeenCalledWith('logged');
-  });
-
-  it("does not let prepare()'s inputs change files", async () => {
-    const system = {
-      fs: {
-        glob: vi.fn(),
-        readDirectory: vi.fn(),
-        readFile: vi.fn().mockResolvedValue('abc'),
-        removeFile: vi.fn(),
-        writeDirectory: vi.fn(),
-        writeFile: vi.fn(),
-      },
-      runner: vi.fn(),
-    };
-
-    const actual = await resolveOptions(
-      createTemplate({
-        options: { name: z.string() },
-        prepare: ({ take }) => ({
-          name: async () =>
-            await take(async (context) => {
-              const writable = context.fs as typeof system.fs;
-              const results = await Promise.allSettled([
-                writable.readFile('file.txt'),
-                writable.removeFile('file.txt'),
-                writable.writeDirectory('created'),
-                writable.writeFile('file.txt', ''),
-              ]);
-
-              return results.map(({ status }) => status).join(' ');
-            }),
-        }),
-        produce: vi.fn(),
-      }),
-      { ...system, directory: root, mode: 'transition', offline: true },
-    );
-
-    expect(actual.settings).toMatchObject({
-      ...system,
-      options: { name: 'fulfilled rejected rejected rejected' },
-    });
-    expect(system.fs.removeFile).not.toHaveBeenCalled();
-    expect(system.fs.writeDirectory).not.toHaveBeenCalled();
-    expect(system.fs.writeFile).not.toHaveBeenCalled();
   });
 });

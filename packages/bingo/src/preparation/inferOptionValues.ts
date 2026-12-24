@@ -10,9 +10,6 @@ export interface InferOptionValuesSettings<OptionsShape extends AnyShape> extend
   PrepareOptionsSettings<OptionsShape>,
   'existing'
 > {
-  /**
-   * Any validated options from a config file.
-   */
   config?: Partial<InferredObject<OptionsShape>> | undefined;
 
   directory: string;
@@ -22,16 +19,10 @@ export interface InferOptionValuesSettings<OptionsShape extends AnyShape> extend
    */
   flags: object;
 
-  /**
-   * Repository name to fall back to, if in setup mode.
-   */
   repository?: string;
 }
 
 export interface InferredOptionValues<OptionsShape extends AnyShape> {
-  /**
-   * Any problems with values from the template's prepare().
-   */
   errors: OptionError[];
 
   /**

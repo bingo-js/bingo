@@ -21,9 +21,7 @@ export interface OptionError {
 
 /**
  * Finds values that a template's schemas don't allow, for values that didn't come from flags.
- * @param options Schemas of options the template takes in.
  * @param values Values typed as the schemas' outputs, such as those from a config file.
- * @param source Where the values came from, such as 'config file'.
  * @param overrides Already validated values that are used instead of any of the same name.
  */
 export const getInvalidOptions = async (
@@ -59,6 +57,9 @@ export const getInvalidOptions = async (
 
   return errors;
 };
+
+export const describeMissingOption = (option: string): string =>
+  `Missing required option: --${option}.`;
 
 export const joinOptionErrors = (errors: OptionError[]): string =>
   errors.map((error) => error.message).join('\n');
@@ -122,9 +123,6 @@ const containsPipe = (schema: z.core.$ZodType, seen = new Set<z.core.$ZodType>()
   );
 };
 
-/**
- * All the places that the different kinds of Zod schemas keep the schemas inside of them.
- */
 interface InnerSchemas extends z.core.$ZodTypeDef {
   catchall?: z.core.$ZodType;
   element?: z.core.$ZodType;
