@@ -436,7 +436,7 @@ describe(runModeTransition, () => {
 
     expect(actual).toEqual({
       error: new Error(
-        'Transitioning a repository cloned from a/b clears all of its files, but this one has files ignored by Git that would be deleted:\n- .env\n- my file.txt\nMove or delete them, then re-run.',
+        'Transitioning a repository cloned from a/b clears all of its files, but this one has files ignored by Git that would be deleted:\n- .env\n- my file.txt\nMove or delete them, then re-run. Or, use --skip-clear to update it in place.',
       ),
       status: cliStatuses.error,
     });
@@ -466,7 +466,7 @@ describe(runModeTransition, () => {
 
     expect(actual).toEqual({
       error: new Error(
-        `Transitioning a repository cloned from a/b clears all of its files, but this one has files ignored by Git that would be deleted:\n${Array.from({ length: 10 }, (_, i) => `- file-${String(i)}`).join('\n')}\n- ...and 2 more\nMove or delete them, then re-run.`,
+        `Transitioning a repository cloned from a/b clears all of its files, but this one has files ignored by Git that would be deleted:\n${Array.from({ length: 10 }, (_, i) => `- file-${String(i)}`).join('\n')}\n- ...and 2 more\nMove or delete them, then re-run. Or, use --skip-clear to update it in place.`,
       ),
       status: cliStatuses.error,
     });
@@ -492,7 +492,7 @@ describe(runModeTransition, () => {
 
     expect(actual).toEqual({
       error: new Error(
-        `Transitioning a repository cloned from a/b clears all of its files, but this one has files ignored by Git that would be deleted:\n${Array.from({ length: 10 }, (_, i) => `- file-${String(i)}`).join('\n')}\nMove or delete them, then re-run.`,
+        `Transitioning a repository cloned from a/b clears all of its files, but this one has files ignored by Git that would be deleted:\n${Array.from({ length: 10 }, (_, i) => `- file-${String(i)}`).join('\n')}\nMove or delete them, then re-run. Or, use --skip-clear to update it in place.`,
       ),
       status: cliStatuses.error,
     });

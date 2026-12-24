@@ -130,7 +130,7 @@ export const runModeTransition = async <
                 ...(ignoredFiles.length > maxListedIgnoredFiles
                   ? [`- ...and ${String(ignoredFiles.length - maxListedIgnoredFiles)} more`]
                   : []),
-                'Move or delete them, then re-run.',
+                'Move or delete them, then re-run. Or, use --skip-clear to update it in place.',
               ].join('\n')
             : `Transitioning a repository cloned from ${repositoryLocator} clears all of its files, but it couldn't be determined whether this one has files ignored by Git. Make sure git is installed and this is a git repository, then re-run.`,
         ),
