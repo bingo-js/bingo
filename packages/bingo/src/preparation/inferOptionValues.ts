@@ -1,5 +1,5 @@
 import type { AnyShape, InferredObject } from '../types/shapes.ts';
-import { getInvalidOptions, omitErrored, type OptionError } from './optionErrors.ts';
+import { type ValidatedOptions, validateOptions } from './optionErrors.ts';
 import {
   type HasOptionsAndMaybePrepare,
   prepareOptions,
@@ -11,24 +11,12 @@ export interface InferOptionValuesSettings<OptionsShape extends AnyShape> extend
   'existing'
 > {
   config?: Partial<InferredObject<OptionsShape>> | undefined;
-
   directory: string;
 
   /**
    * Any validated flags, which may include ones that aren't template options.
    */
   flags: object;
-
-  repository?: string;
-}
-
-export interface InferredOptionValues<OptionsShape extends AnyShape> {
-  errors: OptionError[];
-
-  /**
-   * All known valid values, without options that are missing or only have a schema default.
-   */
-  values: Partial<InferredObject<OptionsShape>>;
 }
 
 /**
@@ -37,33 +25,14 @@ export interface InferredOptionValues<OptionsShape extends AnyShape> {
  */
 export const inferOptionValues = async <OptionsShape extends AnyShape>(
   template: HasOptionsAndMaybePrepare<OptionsShape>,
-  { config, directory, flags, repository, ...settings }: InferOptionValuesSettings<OptionsShape>,
-): Promise<InferredOptionValues<OptionsShape>> => {
-  const existing = {
-    ...config,
-    ...Object.fromEntries(
-      Object.entries(flags).filter(([key]) => Object.hasOwn(template.options, key)),
-    ),
-  } as Partial<InferredObject<OptionsShape>>;
+  { config, directory, flags, ...settings }: InferOptionValuesSettings<OptionsShape>,
+): Promise<ValidatedOptions<OptionsShape>> => {
+  const templateFlags = Object.fromEntries(
+    Object.entries(flags).filter(([key]) => key in template.options),
+  ) as Partial<InferredObject<OptionsShape>>;
+  const existing = { ...config, ...templateFlags, directory };
 
-  const prepared = await prepareOptions(template, {
-    ...settings,
-    directory,
-    existing: { ...existing, directory },
-  });
+  const prepared = await prepareOptions(template, { ...settings, directory, existing });
 
-  // Bingo chose the directory and any fallback repository, so those aren't the template's errors.
-  const errors = await getInvalidOptions(template.options, prepared, 'inferred', {
-    ...existing,
-    directory,
-  });
-
-  return {
-    errors,
-    values: {
-      ...(repository !== undefined && { repository }),
-      ...flags,
-      ...omitErrored(prepared, errors),
-    },
-  };
+  return await validateOptions(template.options, prepared, 'inferred', existing);
 };

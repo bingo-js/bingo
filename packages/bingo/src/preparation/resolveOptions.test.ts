@@ -34,8 +34,6 @@ const template = createTemplate({
   produce: vi.fn(),
 });
 
-const noSkips = { files: undefined, requests: undefined, scripts: undefined };
-
 let root: string;
 
 const list = async () => await fs.readdir(root, { recursive: true });
@@ -55,8 +53,14 @@ describe(resolveOptions, () => {
       const directory = path.join(root, 'nested/created');
 
       const actual = await resolveOptions(template, {
-        args: ['--directory', directory, '--name', 'abc', '--offline', '--skip-requests'],
-        mode: 'setup',
+        args: [
+          `--directory=${directory}`,
+          '--name=abc',
+          '--offline',
+          '--skip-files',
+          '--skip-requests',
+          '--skip-scripts',
+        ],
       });
 
       expect(actual).toEqual({
@@ -65,32 +69,10 @@ describe(resolveOptions, () => {
           mode: 'setup',
           offline: true,
           options: { access: 'public', name: 'abc' },
-          skips: { ...noSkips, requests: true },
+          skips: { files: true, requests: true, scripts: true },
         },
       });
       expect(await list()).toEqual([]);
-    });
-
-    it('does not include undefined system settings, as those would override created ones', async () => {
-      const actual = await resolveOptions(template, {
-        args: ['--name', 'abc'],
-        directory: path.join(root, 'created'),
-        mode: 'setup',
-      });
-
-      expect(actual.settings).toBeDefined();
-      expect(actual.settings).not.toHaveProperty('fetchers');
-      expect(actual.settings).not.toHaveProperty('fs');
-      expect(actual.settings).not.toHaveProperty('runner');
-    });
-
-    it('is used when no mode is given and the directory does not exist', async () => {
-      const actual = await resolveOptions(template, {
-        args: ['--name', 'abc'],
-        directory: path.join(root, 'created'),
-      });
-
-      expect(actual.settings?.mode).toBe('setup');
     });
 
     it('returns every flag, option, and missing error together', async () => {
@@ -113,10 +95,6 @@ describe(resolveOptions, () => {
       expect(actual).toEqual({
         errors: [
           {
-            message: 'Unknown CLI flag: --ports. Did you mean --port?',
-            option: 'ports',
-          },
-          {
             message: expect.stringContaining('Invalid value for --access ("unknown"): '),
             option: 'access',
           },
@@ -124,23 +102,10 @@ describe(resolveOptions, () => {
             message: expect.stringContaining('Invalid value for --port ("abc"): '),
             option: 'port',
           },
-          {
-            message: "create does not know how to parse --rich's Zod type on the CLI: object",
-            option: 'rich',
-          },
+          { message: '--rich needs a value.', option: 'rich' },
+          { message: 'Unknown CLI flag: --ports. Did you mean --port?', option: 'ports' },
           { message: 'Missing required option: --name.', option: 'name' },
         ],
-      });
-    });
-
-    it("returns errors for Bingo's own flags only once when the template also has them as options", async () => {
-      const actual = await resolveOptions(
-        createTemplate({ options: { repository: z.string() }, produce: vi.fn() }),
-        { args: ['--repository'], mode: 'setup' },
-      );
-
-      expect(actual).toEqual({
-        errors: [{ message: '--repository needs a value.', option: 'repository' }],
       });
     });
 
@@ -186,14 +151,9 @@ describe(resolveOptions, () => {
         args: ['--repository', directory],
         mode: 'setup',
       });
-      const fromBoth = await resolveOptions(templateWithLocation, {
-        args: ['--directory', directory, '--repository', 'abc'],
-        mode: 'setup',
-      });
 
       expect(fromDirectory.settings?.options).toEqual({ directory, repository: directory });
       expect(fromRepository.settings?.options).toEqual({ directory, repository: directory });
-      expect(fromBoth.settings?.options).toEqual({ directory, repository: 'abc' });
     });
 
     it("runs prepare()'s commands in the closest directory that exists", async () => {
@@ -202,18 +162,18 @@ describe(resolveOptions, () => {
           options: { name: z.string() },
           prepare: ({ files, take }) => ({
             name: async () =>
-              await take(async ({ runner }) => {
+              await take(async ({ offline, runner }) => {
                 const { stdout } = await runner(`node -p process.cwd()`);
 
-                return [String(stdout), JSON.stringify(files)].join(' ');
+                return [stdout, JSON.stringify(files), offline].join(' ');
               }),
           }),
           produce: vi.fn(),
         }),
-        { directory: path.join(root, 'nested/created'), mode: 'setup', offline: true },
+        { args: ['--offline'], directory: path.join(root, 'nested/created'), mode: 'setup' },
       );
 
-      expect(actual.settings?.options).toEqual({ name: `${root} {}` });
+      expect(actual.settings?.options).toEqual({ name: `${root} {} true` });
     });
   });
 
@@ -259,7 +219,7 @@ describe(resolveOptions, () => {
           offline: true,
           options: { first: 'flag', fourth: 'default', second: 'config', third: 'prepare' },
           refinements,
-          skips: noSkips,
+          skips: {},
         },
       });
       expect(mockTryImportConfig.mock.calls).toEqual([
@@ -280,7 +240,6 @@ describe(resolveOptions, () => {
     });
 
     it('uses a provided config file instead of finding one', async () => {
-      mockGetTemplatePackageData.mockResolvedValueOnce(new Error('Oh no!'));
       await fs.writeFile(path.join(root, 'scope-create-example.config.js'), '');
       const configFile = path.join(root, 'elsewhere/custom.js');
       mockTryImportConfig.mockResolvedValueOnce(
@@ -337,11 +296,12 @@ describe(resolveOptions, () => {
       });
     });
 
-    it('returns errors for invalid config file and inferred values, without giving invalid ones to prepare()', async () => {
+    it('returns errors for invalid config file and inferred values, without giving invalid values to prepare()', async () => {
       const prepare = vi.fn(() => ({ inferred: 'a', name: 'prepare' }));
       const templateWithPrepare = createTemplate({
         options: {
           configured: z.string().min(2),
+          flagged: z.string().min(2),
           inferred: z.string().min(2),
           name: z.string(),
           overridden: z.string().min(2),
@@ -354,7 +314,7 @@ describe(resolveOptions, () => {
       );
 
       const actual = await resolveOptions(templateWithPrepare, {
-        args: ['--overridden', 'abc'],
+        args: ['--flagged', 'a', '--overridden', 'abc'],
         configFile: 'custom.js',
         directory: root,
         offline: true,
@@ -363,11 +323,15 @@ describe(resolveOptions, () => {
       expect(actual).toEqual({
         errors: [
           {
-            message: expect.stringContaining('Invalid config file value for --configured ("a"): '),
+            message: expect.stringContaining('Invalid value for --flagged ("a"): '),
+            option: 'flagged',
+          },
+          {
+            message: expect.stringContaining('Invalid config file value for --configured: '),
             option: 'configured',
           },
           {
-            message: expect.stringContaining('Invalid inferred value for --inferred ("a"): '),
+            message: expect.stringContaining('Invalid inferred value for --inferred: '),
             option: 'inferred',
           },
         ],
@@ -430,52 +394,6 @@ describe(resolveOptions, () => {
     ]);
   });
 
-  it("tells prepare()'s inputs whether they are offline", async () => {
-    const actual = await resolveOptions(
-      createTemplate({
-        options: { name: z.string() },
-        prepare: ({ take }) => ({ name: () => take(({ offline }) => String(offline)) }),
-        produce: vi.fn(),
-      }),
-      { args: ['--offline'], directory: root, mode: 'transition' },
-    );
-
-    expect(actual.settings?.options).toEqual({ name: 'true' });
-  });
-
-  it('passes on flags for skips', async () => {
-    const actual = await resolveOptions(template, {
-      args: ['--name', 'abc', '--skip-files', '--skip-requests', '--skip-scripts'],
-      directory: root,
-      mode: 'transition',
-    });
-
-    expect(actual.settings?.skips).toEqual({ files: true, requests: true, scripts: true });
-  });
-
-  it('does not need the template package when --mode is setup', async () => {
-    mockGetTemplatePackageData.mockResolvedValueOnce(new Error('Oh no!'));
-
-    const actual = await resolveOptions(template, {
-      args: ['--mode', 'setup', '--name', 'abc'],
-      directory: path.join(root, 'created'),
-    });
-
-    expect(actual.settings?.mode).toBe('setup');
-  });
-
-  it('allows schemas that cannot be parsed from flags when no flag is given', async () => {
-    const actual = await resolveOptions(
-      createTemplate({
-        options: { rich: z.object({ value: z.string() }).optional() },
-        produce: vi.fn(),
-      }),
-      { directory: path.join(root, 'created'), mode: 'setup' },
-    );
-
-    expect(actual.settings?.options).toEqual({});
-  });
-
   it('reports coerced options as missing instead of coercing undefined', async () => {
     const actual = await resolveOptions(
       createTemplate({
@@ -494,51 +412,7 @@ describe(resolveOptions, () => {
     });
   });
 
-  it('does not give invalid flags to prepare()', async () => {
-    const prepare = vi.fn(() => ({}));
-
-    await resolveOptions(createTemplate({ ...template, prepare }), {
-      args: ['--access', 'unknown'],
-      directory: root,
-      mode: 'transition',
-      offline: true,
-    });
-
-    expect(prepare).toHaveBeenCalledWith(expect.objectContaining({ options: { directory: root } }));
-  });
-
-  it('uses defaults of schemas with async refinements', async () => {
-    const schema = z.string().optional();
-    const actual = await resolveOptions(
-      createTemplate({
-        options: {
-          name: schema.refine(async (value) => {
-            await Promise.resolve();
-            return value !== 'abc';
-          }),
-        },
-        produce: vi.fn(),
-      }),
-      { directory: path.join(root, 'created'), mode: 'setup' },
-    );
-
-    expect(actual.settings?.options).toEqual({});
-  });
-
-  it('gives prepare() the provided display, fetchers, and class-based file system', async () => {
-    class FileSystem {
-      contents = 'abc';
-      glob = vi.fn();
-      readDirectory = vi.fn();
-      removeFile = vi.fn();
-      writeDirectory = vi.fn();
-      writeFile = vi.fn();
-
-      async readFile() {
-        await Promise.resolve();
-        return this.contents;
-      }
-    }
+  it('gives prepare() the provided display and system', async () => {
     const display = { item: vi.fn(), log: vi.fn() };
     const fetchers = { fetch: vi.fn(), octokit: {} as Octokit };
 
@@ -546,20 +420,17 @@ describe(resolveOptions, () => {
       createTemplate({
         options: { name: z.string() },
         prepare: ({ log, take }) => ({
-          name: async () => {
+          name: () => {
             log('logged');
-            return await take(async (context) => {
-              expect(context.fetchers).toBe(fetchers);
-              return await context.fs.readFile('file.txt');
-            });
+            return take((context) => String(context.fetchers === fetchers));
           },
         }),
         produce: vi.fn(),
       }),
-      { directory: root, display, fetchers, fs: new FileSystem(), mode: 'transition' },
+      { directory: root, display, fetchers, mode: 'transition' },
     );
 
-    expect(actual.settings).toMatchObject({ fetchers, options: { name: 'abc' } });
+    expect(actual.settings).toMatchObject({ fetchers, options: { name: 'true' } });
     expect(display.log).toHaveBeenCalledWith('logged');
   });
 });

@@ -17,7 +17,7 @@ import type { Template } from '../types/templates.ts';
 import { fillDefaultOptions } from './fillDefaultOptions.ts';
 import { findLocation } from './findLocation.ts';
 import { inferOptionValues } from './inferOptionValues.ts';
-import { getInvalidOptions, omitErrored, type OptionError } from './optionErrors.ts';
+import { type OptionError, validateOptions } from './optionErrors.ts';
 
 /**
  * Bingo's own flags that have an equivalent in `runTemplate`'s settings.
@@ -118,32 +118,29 @@ export const resolveOptions = async <OptionsShape extends AnyShape, Refinements>
   // This finds the calling file from the call stack, so it can't come after another await.
   const templatePackage =
     packageName === undefined ? await getTemplatePackageData() : { name: packageName };
+  if (templatePackage instanceof Error) {
+    return { errors: [{ message: templatePackage.message }] };
+  }
 
-  const bingoFlags = await collectZodArgs(args, flagsShape);
+  const { errors, values: flags } = await collectZodArgs(args, flagsShape);
   const optionFlags = await collectZodArgs(args, template.options);
-  const errors = [
-    ...getUnknownFlags(bingoFlags.values, template.options).map(({ flag, suggestion }) => ({
+  errors.push(
+    ...optionFlags.errors,
+    ...getUnknownFlags(flags, template.options).map(({ flag, suggestion }) => ({
       message: `Unknown CLI flag: --${flag}.${suggestion ? ` Did you mean --${suggestion}?` : ''}`,
       option: flag,
     })),
-    ...bingoFlags.errors,
-    ...optionFlags.errors,
-    ...optionFlags.unsupported,
-  ];
-  if (bingoFlags.errors.length) {
-    return fail(errors);
-  }
+  );
 
-  const flags = bingoFlags.values;
   const location = await findLocation({
     configFile,
     directory: directory ?? flags.directory,
+    from: templatePackage.name,
     mode: mode ?? flags.mode,
     repository: flags.repository,
-    templatePackage,
   });
-  if ('message' in location) {
-    return fail([...errors, location]);
+  if (location instanceof Error) {
+    return fail([...errors, { message: location.message, option: 'directory' }]);
   }
 
   const config = await readConfigSettings(location.configFile, '.', template);
@@ -151,14 +148,11 @@ export const resolveOptions = async <OptionsShape extends AnyShape, Refinements>
     return fail([...errors, { message: config.message }]);
   }
 
-  const configOptions = config?.options ?? {};
-  errors.push(
-    ...(await getInvalidOptions(
-      template.options,
-      configOptions,
-      'config file',
-      optionFlags.values,
-    )),
+  const configured = await validateOptions(
+    template.options,
+    config?.options ?? {},
+    'config file',
+    optionFlags.values,
   );
 
   const isSetup = location.mode === 'setup';
@@ -173,19 +167,20 @@ export const resolveOptions = async <OptionsShape extends AnyShape, Refinements>
     offline: offline ?? flags.offline,
   };
 
-  // Invalid values are left out so that prepare() is only given ones that match its types.
   const inferred = await inferOptionValues(template, {
     ...shared,
-    config: omitErrored(configOptions, errors),
+    config: configured.values,
     display,
     files: shared.files ?? {},
-    flags: omitErrored(optionFlags.values, errors),
-    repository: isSetup ? location.directory : undefined,
+    flags: optionFlags.values,
     runner: system.runner ?? createSystemRunner(getClosestExistingDirectory(location.directory)),
   });
-  const { missing, options } = await fillDefaultOptions(template.options, inferred.values);
+  const { missing, options } = await fillDefaultOptions(template.options, {
+    ...(isSetup && { repository: location.directory }),
+    ...inferred.values,
+  });
 
-  errors.push(...inferred.errors, ...missing);
+  errors.push(...configured.errors, ...inferred.errors, ...missing);
   if (errors.length) {
     return fail(errors);
   }

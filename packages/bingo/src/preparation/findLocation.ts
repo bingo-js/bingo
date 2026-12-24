@@ -2,14 +2,13 @@ import { existsSync } from 'node:fs';
 
 import { readProductionSettings } from '../cli/readProductionSettings.ts';
 import type { ProductionMode } from '../types/modes.ts';
-import { describeMissingOption, type OptionError } from './optionErrors.ts';
 
 export interface FindLocationSettings {
   configFile: string | undefined;
   directory: string | undefined;
+  from: string;
   mode: ProductionMode | undefined;
   repository: string | undefined;
-  templatePackage: Error | { name: string };
 }
 
 export interface Location {
@@ -21,41 +20,32 @@ export interface Location {
 export const findLocation = async ({
   configFile,
   directory,
+  from,
   mode = configFile === undefined ? undefined : 'transition',
   repository,
-  templatePackage,
-}: FindLocationSettings): Promise<Location | OptionError> => {
-  if (mode !== 'setup') {
-    if (templatePackage instanceof Error && configFile === undefined) {
-      return { message: templatePackage.message };
-    }
+}: FindLocationSettings): Promise<Error | Location> => {
+  const found =
+    mode === 'setup' ? { mode } : await readProductionSettings({ directory, from, mode });
+  if (found instanceof Error) {
+    return found;
+  }
 
-    const found = await readProductionSettings({
-      directory,
-      from: templatePackage instanceof Error ? undefined : templatePackage.name,
-      mode,
-    });
-    if (found instanceof Error) {
-      return { message: found.message, option: 'directory' };
-    }
-    if (found.mode === 'transition') {
-      return {
-        configFile: configFile ?? found.configFile,
-        directory: directory ?? '.',
-        mode: 'transition',
-      };
-    }
+  if (found.mode === 'transition') {
+    return {
+      configFile: configFile ?? found.configFile,
+      directory: directory ?? '.',
+      mode: 'transition',
+    };
   }
 
   const newDirectory = directory ?? repository;
   if (!newDirectory) {
-    return { message: describeMissingOption('directory'), option: 'directory' };
+    return new Error('Missing required option: --directory.');
   }
 
   return existsSync(newDirectory)
-    ? {
-        message: `Invalid value for --directory (${JSON.stringify(newDirectory)}): That directory already exists. Please choose another one.`,
-        option: 'directory',
-      }
+    ? new Error(
+        `Invalid value for --directory (${JSON.stringify(newDirectory)}): That directory already exists. Please choose another one.`,
+      )
     : { directory: newDirectory, mode: 'setup' };
 };

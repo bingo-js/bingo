@@ -3,7 +3,7 @@ import { intakeDirectory } from 'bingo-fs';
 
 import { createSystemContextWithAuth } from '../../contexts/createSystemContextWithAuth.ts';
 import { inferOptionValues } from '../../preparation/inferOptionValues.ts';
-import { getInvalidOptions, joinOptionErrors } from '../../preparation/optionErrors.ts';
+import { joinOptionErrors, validateOptions } from '../../preparation/optionErrors.ts';
 import { runTemplate } from '../../runners/runTemplate.ts';
 import type { AnyShape } from '../../types/shapes.ts';
 import type { RequestedSkips } from '../../types/skips.ts';
@@ -91,7 +91,7 @@ export const runModeTransition = async <
     return { error: loadedConfig, status: cliStatuses.error };
   }
 
-  const configErrors = await getInvalidOptions(
+  const { errors: configErrors } = await validateOptions(
     template.options,
     loadedConfig?.options ?? {},
     'config file',
@@ -178,7 +178,7 @@ export const runModeTransition = async <
   }
 
   const baseOptions = await promptForOptionSchemas(template, {
-    existing: inferred ? inferred.values : providedOptions,
+    existing: { ...providedOptions, ...(inferred && inferred.values) },
     system,
   });
   if (baseOptions.cancelled) {

@@ -9,20 +9,15 @@ import {
 
 import type { z } from 'zod';
 
-import { toError } from '../../errors/toError.ts';
 import type { OptionError } from '../../preparation/optionErrors.ts';
 import type { AnyShape, InferredObject } from '../../types/shapes.ts';
+import { tryCatchError } from '../../utils/tryCatch.ts';
 
 export interface CollectedZodArgs<OptionsShape extends AnyShape> {
   errors: OptionError[];
 
   /**
-   * Errors for flags whose schemas can't be parsed from the CLI.
-   */
-  unsupported: OptionError[];
-
-  /**
-   * Values of all flags. Any that have errors are left as they were in the args.
+   * Values of all flags, with any that have errors set to undefined.
    */
   values: Partial<InferredObject<OptionsShape>>;
 }
@@ -41,14 +36,11 @@ export const collectZodArgs = async <OptionsShape extends AnyShape>(
   options: OptionsShape,
 ): Promise<CollectedZodArgs<OptionsShape>> => {
   const argsOptions: ParseArgsOptionsConfig = {};
-  const unsupportedMessages = new Map<string, string>();
 
   for (const [key, value] of Object.entries(options)) {
     const argsOption = zodValueToArgsOption(key, value);
 
-    if (argsOption instanceof Error) {
-      unsupportedMessages.set(key, argsOption.message);
-    } else {
+    if (!(argsOption instanceof Error)) {
       argsOptions[key] = argsOption;
     }
   }
@@ -61,35 +53,26 @@ export const collectZodArgs = async <OptionsShape extends AnyShape>(
   const errors: OptionError[] = [];
   const parsed: Record<string, unknown> = { ...values };
 
-  for (const key of Object.keys(argsOptions)) {
+  for (const [key, schema] of Object.entries(options)) {
     if (values[key] === undefined) {
       continue;
     }
 
-    try {
-      const value = await coerceValue(options[key], values[key]);
-      const { error } = await options[key].safeParseAsync(value);
+    const value = await coerceValue(schema, values[key]);
+    const result = await tryCatchError(schema.safeParseAsync(value));
+    const message =
+      result instanceof Error
+        ? result.message
+        : result.error && describeInvalidValue(key, values[key], result.error);
 
-      if (error) {
-        errors.push({ message: describeInvalidValue(key, values[key], error), option: key });
-      } else {
-        parsed[key] = value;
-      }
-    } catch (error) {
-      errors.push({
-        message: `Invalid value for --${key} (${JSON.stringify(values[key])}): ${toError(error).message}`,
-        option: key,
-      });
+    if (message !== undefined) {
+      errors.push({ message, option: key });
     }
+
+    parsed[key] = message === undefined ? value : undefined;
   }
 
-  return {
-    errors,
-    unsupported: Array.from(unsupportedMessages)
-      .filter(([option]) => values[option] !== undefined)
-      .map(([option, message]) => ({ message, option })),
-    values: parsed as Partial<InferredObject<OptionsShape>>,
-  };
+  return { errors, values: parsed as Partial<InferredObject<OptionsShape>> };
 };
 
 const describeInvalidValue = (key: string, value: unknown, error: z.ZodError) =>

@@ -379,7 +379,7 @@ describe(runModeTransition, () => {
 
     expect(actual).toEqual({
       error: expect.objectContaining({
-        message: expect.stringMatching(/^Invalid config file value for --kind \("unknown"\): .*$/),
+        message: expect.stringMatching(/^Invalid config file value for --kind: .*$/),
       }),
       status: cliStatuses.error,
     });
@@ -436,7 +436,7 @@ describe(runModeTransition, () => {
     });
 
     expect(mockLog.warn).toHaveBeenCalledWith(
-      expect.stringContaining('Invalid inferred value for --port ("abc"): '),
+      expect.stringContaining('Invalid inferred value for --port: '),
     );
     expect(mockPromptForOptionSchemas).toHaveBeenCalledWith(
       expect.anything(),

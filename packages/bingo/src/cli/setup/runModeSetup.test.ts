@@ -231,7 +231,12 @@ describe(runModeSetup, () => {
     expect(mockPromptForOptionSchemas).toHaveBeenLastCalledWith(
       expect.anything(),
       expect.objectContaining({
-        existing: { owner: 'abc', port: 3000, repository: 'test-directory' },
+        existing: {
+          directory: 'test-directory',
+          owner: 'abc',
+          port: 3000,
+          repository: 'test-directory',
+        },
       }),
     );
   });
@@ -253,11 +258,13 @@ describe(runModeSetup, () => {
     });
 
     expect(mockLog.warn).toHaveBeenCalledWith(
-      expect.stringContaining('Invalid inferred value for --port ("abc"): '),
+      expect.stringContaining('Invalid inferred value for --port: '),
     );
     expect(mockPromptForOptionSchemas).toHaveBeenLastCalledWith(
       expect.anything(),
-      expect.objectContaining({ existing: { repository: 'test-directory' } }),
+      expect.objectContaining({
+        existing: { directory: 'test-directory', repository: 'test-directory' },
+      }),
     );
   });
 

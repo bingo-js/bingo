@@ -91,7 +91,6 @@ export const runModeSetup = async <
     ...(repoVisibility === 'public' ? {} : { 'repo-visibility': repoVisibility }),
   };
 
-  const repository = requestedRepository ?? directory;
   const inferred = await runSpinnerTask(
     display,
     'Inferring default options from system',
@@ -102,7 +101,6 @@ export const runModeSetup = async <
         directory,
         flags: providedOptions,
         offline,
-        repository,
       });
     },
   );
@@ -114,8 +112,14 @@ export const runModeSetup = async <
     prompts.log.warn(joinOptionErrors(inferred.errors));
   }
 
+  const repository = requestedRepository ?? directory;
   const baseOptions = await promptForOptionSchemas(template, {
-    existing: inferred.values,
+    existing: {
+      directory,
+      repository,
+      ...providedOptions,
+      ...inferred.values,
+    },
     system,
   });
   if (baseOptions.cancelled) {
