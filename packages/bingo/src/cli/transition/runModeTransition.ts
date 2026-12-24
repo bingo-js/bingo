@@ -229,8 +229,7 @@ export const runModeTransition = async <
     };
   }
 
-  // Existing commits are only replaced if GitHub made them from the template. If creating a remote
-  // added a commit after existing ones, that's also kept, as it has the user's uncommitted changes.
+  // A commit made after existing ones when creating a remote has the user's uncommitted changes.
   const amend = repositoryLocator
     ? committed || !!existingCommit?.isGitHubInitialCommit
     : committed && !existingCommit;

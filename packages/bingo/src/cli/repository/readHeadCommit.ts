@@ -2,8 +2,6 @@ import type { SystemRunner } from 'bingo-systems';
 
 export interface HeadCommit {
   hash: string;
-
-  /** Whether this is the only commit GitHub puts in a repository it creates from a template. */
   isGitHubInitialCommit: boolean;
 }
 

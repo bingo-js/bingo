@@ -102,6 +102,15 @@ describe(createInitialCommit, () => {
     ]);
   });
 
+  test('does not restore the given commit when push is false and committing fails', async () => {
+    const runner = vi.fn().mockResolvedValue({ failed: true });
+
+    const actual = await createInitialCommit(runner, { amend: true, force: 'abc123', push: false });
+
+    expect(actual).toBeUndefined();
+    expect(runner).toHaveBeenCalledTimes(2);
+  });
+
   test('returns undefined when a full force push fails', async () => {
     const runner = vi.fn().mockResolvedValue({ failed: true });
 

@@ -97,7 +97,6 @@ describe('runModeTransition with real Git repositories', { timeout: 30_000 }, ()
 
   const getMessages = (cwd: string) => git(cwd, ['log', '--format=%s', 'main']).split('\n');
 
-  /** Stands in for GitHub creating a repository from the template. */
   const createRemoteFromTemplate = async () => {
     const seed = path.join(root, 'seed');
     git(root, ['init', '--bare', remote]);

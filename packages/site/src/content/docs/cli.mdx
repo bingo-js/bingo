@@ -106,9 +106,7 @@ When enabled, Bingo will:
 
 When disabled, Bingo will not create a remote repository and will skip requests ([`--skip-requests`](#--skip-requests) will default to `true`).
 
-In [transition mode](/execution#transition-mode), commits already in the local repository are kept as they are.
-Tags are too, unless the repository is a copy of the template.
-Any uncommitted changes are committed and pushed after them, followed by a new commit with any changes from the template.
+When creating a remote for an existing local repository, your commits are kept, with any uncommitted changes and template changes committed and pushed after them.
 
 ### `--repository`
 

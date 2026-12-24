@@ -2,13 +2,8 @@ import type { SystemRunner, SystemRunnerResult } from 'bingo-systems';
 
 export interface CreateInitialCommitSettings {
   amend?: boolean;
-
-  /**
-   * Which commits on the remote may be overwritten: any of them, or only the one with this hash.
-   * @default true
-   */
+  /** A commit hash only allows overwriting that commit on the remote. */
   force?: boolean | string;
-
   push: boolean;
 }
 
@@ -41,7 +36,7 @@ export const createInitialCommit = async (
   }
 
   return new Error(
-    "Could not push to the main branch on GitHub. Nothing there was overwritten, and the changes are committed locally. If it has commits that aren't in this repository, run `git pull --rebase` before pushing.",
+    "Could not push to the main branch on GitHub. Nothing there was overwritten, and your changes are still in this repository. If there are commits on GitHub that you don't have, run `git pull --rebase` before pushing.",
     { cause: result },
   );
 };
