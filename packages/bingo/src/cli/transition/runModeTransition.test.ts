@@ -10,6 +10,7 @@ import { runModeTransition } from './runModeTransition.ts';
 const mockLog = {
   error: vi.fn(),
   message: vi.fn(),
+  warn: vi.fn(),
 };
 
 const mockCancel = Symbol('cancel');
@@ -378,7 +379,7 @@ describe(runModeTransition, () => {
 
     expect(actual).toEqual({
       error: expect.objectContaining({
-        message: expect.stringMatching(/^Invalid config file value for --kind: .*$/),
+        message: expect.stringMatching(/^Invalid config file value for --kind \("unknown"\): .*$/),
       }),
       status: cliStatuses.error,
     });
@@ -418,10 +419,11 @@ describe(runModeTransition, () => {
     );
   });
 
-  it('returns an error before prompting for options when an inferred value is invalid', async () => {
+  it('warns about invalid inferred values and leaves them to be prompted for', async () => {
     mockPrepareOptions.mockResolvedValueOnce({ port: 'abc' });
+    mockPromptForOptionSchemas.mockResolvedValueOnce({ cancelled: true, prompted: {} });
 
-    const actual = await runModeTransition({
+    await runModeTransition({
       argv,
       configFile: undefined,
       display,
@@ -433,13 +435,13 @@ describe(runModeTransition, () => {
       }),
     });
 
-    expect(actual).toEqual({
-      error: expect.objectContaining({
-        message: expect.stringContaining('Invalid inferred value for --port: '),
-      }),
-      status: cliStatuses.error,
-    });
-    expect(mockPromptForOptionSchemas).not.toHaveBeenCalled();
+    expect(mockLog.warn).toHaveBeenCalledWith(
+      expect.stringContaining('Invalid inferred value for --port ("abc"): '),
+    );
+    expect(mockPromptForOptionSchemas).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ existing: {} }),
+    );
   });
 
   it('returns an error without clearing the existing repository when it has uncommitted changes and a forked repository locator is available', async () => {

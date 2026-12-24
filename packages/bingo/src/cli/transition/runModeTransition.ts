@@ -99,7 +99,7 @@ export const runModeTransition = async <
   );
   if (configErrors.length) {
     logRerunSuggestion(rerunCommand, rerunOptions);
-    return { error: joinOptionErrors(configErrors), status: cliStatuses.error };
+    return { error: new Error(joinOptionErrors(configErrors)), status: cliStatuses.error };
   }
 
   // Templates infer options from files on disk, so clearing must happen before
@@ -174,8 +174,7 @@ export const runModeTransition = async <
     return { status: cliStatuses.error };
   }
   if (inferred && inferred.errors.length) {
-    logRerunSuggestion(rerunCommand, rerunOptions);
-    return { error: joinOptionErrors(inferred.errors), status: cliStatuses.error };
+    prompts.log.warn(joinOptionErrors(inferred.errors));
   }
 
   const baseOptions = await promptForOptionSchemas(template, {

@@ -9,6 +9,7 @@ import {
 
 import type { z } from 'zod';
 
+import { toError } from '../../errors/toError.ts';
 import type { OptionError } from '../../preparation/optionErrors.ts';
 import type { AnyShape, InferredObject } from '../../types/shapes.ts';
 
@@ -30,13 +31,9 @@ export const parseZodArgs = async <OptionsShape extends AnyShape>(
   args: string[],
   options: OptionsShape,
 ): Promise<Error | InferredObject<OptionsShape>> => {
-  try {
-    const { errors, values } = await collectZodArgs(args, options);
+  const { errors, values } = await collectZodArgs(args, options);
 
-    return errors.length ? new Error(errors[0].message) : (values as InferredObject<OptionsShape>);
-  } catch (error) {
-    return error instanceof Error ? error : new Error(String(error));
-  }
+  return errors.length ? new Error(errors[0].message) : (values as InferredObject<OptionsShape>);
 };
 
 export const collectZodArgs = async <OptionsShape extends AnyShape>(
@@ -69,14 +66,18 @@ export const collectZodArgs = async <OptionsShape extends AnyShape>(
       continue;
     }
 
-    const value = await coerceValue(options[key], values[key]);
-    const result = await options[key].safeParseAsync(value);
+    try {
+      const value = await coerceValue(options[key], values[key]);
+      const { error } = await options[key].safeParseAsync(value);
 
-    if (result.success) {
-      parsed[key] = value;
-    } else {
+      if (error) {
+        errors.push({ message: describeInvalidValue(key, values[key], error), option: key });
+      } else {
+        parsed[key] = value;
+      }
+    } catch (error) {
       errors.push({
-        message: describeInvalidValue(key, values[key], result.error),
+        message: `Invalid value for --${key} (${JSON.stringify(values[key])}): ${toError(error).message}`,
         option: key,
       });
     }

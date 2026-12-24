@@ -111,8 +111,7 @@ export const runModeSetup = async <
     return { status: cliStatuses.error };
   }
   if (inferred.errors.length) {
-    logRerunSuggestion(rerunCommand, rerunOptions);
-    return { error: joinOptionErrors(inferred.errors), status: cliStatuses.error };
+    prompts.log.warn(joinOptionErrors(inferred.errors));
   }
 
   const baseOptions = await promptForOptionSchemas(template, {

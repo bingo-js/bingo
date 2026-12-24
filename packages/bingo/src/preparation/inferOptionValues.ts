@@ -1,5 +1,5 @@
 import type { AnyShape, InferredObject } from '../types/shapes.ts';
-import { getInvalidOptions, type OptionError } from './optionErrors.ts';
+import { getInvalidOptions, omitErrored, type OptionError } from './optionErrors.ts';
 import {
   type HasOptionsAndMaybePrepare,
   prepareOptions,
@@ -29,10 +29,13 @@ export interface InferOptionValuesSettings<OptionsShape extends AnyShape> extend
 }
 
 export interface InferredOptionValues<OptionsShape extends AnyShape> {
+  /**
+   * Any problems with values from the template's prepare().
+   */
   errors: OptionError[];
 
   /**
-   * All known values. Options that are missing or only have a schema default aren't included.
+   * All known valid values, without options that are missing or only have a schema default.
    */
   values: Partial<InferredObject<OptionsShape>>;
 }
@@ -58,16 +61,18 @@ export const inferOptionValues = async <OptionsShape extends AnyShape>(
     existing: { ...existing, directory },
   });
 
+  // Bingo chose the directory and any fallback repository, so those aren't the template's errors.
+  const errors = await getInvalidOptions(template.options, prepared, 'inferred', {
+    ...existing,
+    directory,
+  });
+
   return {
-    // Bingo chose the directory and any fallback repository, so those aren't the template's errors.
-    errors: await getInvalidOptions(template.options, prepared, 'inferred', {
-      ...existing,
-      directory,
-    }),
+    errors,
     values: {
       ...(repository !== undefined && { repository }),
       ...flags,
-      ...prepared,
+      ...omitErrored(prepared, errors),
     },
   };
 };

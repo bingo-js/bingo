@@ -93,11 +93,30 @@ describe(getInvalidOptions, () => {
     expect(await act(schema, value)).toEqual([]);
   });
 
-  it('throws an error thrown by a schema', async () => {
+  it('includes what is allowed by unions', async () => {
+    const schema = z.union([z.literal('a'), z.literal('b')]);
+
+    expect(await act(schema, 'c')).toEqual([
+      'Invalid inferred value for --value ("c"): Invalid input: expected "a" or Invalid input: expected "b"',
+    ]);
+  });
+
+  it('includes errors thrown by a schema', async () => {
     const schema = z.string().refine(() => {
       throw new Error('Oh no!');
     });
 
-    await expect(act(schema, 'a')).rejects.toThrow('Oh no!');
+    expect(await act(schema, 'a')).toEqual(['Invalid inferred value for --value ("a"): Oh no!']);
+  });
+
+  it('allows any value for a recursive schema that never repeats', async () => {
+    const createSchema = (): z.ZodType =>
+      z.object({
+        get child() {
+          return createSchema().optional();
+        },
+      });
+
+    expect(await act(createSchema(), {})).toEqual([]);
   });
 });

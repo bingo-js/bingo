@@ -24,7 +24,7 @@ import type { ProductionMode } from '../types/modes.ts';
 import type { AnyShape, InferredObject } from '../types/shapes.ts';
 import type { Template } from '../types/templates.ts';
 import { inferOptionValues } from './inferOptionValues.ts';
-import { getInvalidOptions, type OptionError } from './optionErrors.ts';
+import { getInvalidOptions, omitErrored, type OptionError } from './optionErrors.ts';
 
 /**
  * Bingo's own flags that have an equivalent in `runTemplate`'s settings.
@@ -192,8 +192,12 @@ export const resolveOptions = async <OptionsShape extends AnyShape, Refinements>
   });
   const { missing, options } = await fillDefaults(template.options, inferred.values);
 
-  const errored = new Set(errors.map((error) => error.option));
-  errors.push(...[...inferred.errors, ...missing].filter((error) => !errored.has(error.option)));
+  // An option might have an invalid flag, then an invalid inferred value, then still be missing.
+  for (const error of [...inferred.errors, ...missing]) {
+    if (errors.every(({ option }) => option !== error.option)) {
+      errors.push(error);
+    }
+  }
 
   if (errors.length) {
     return { errors };
@@ -266,11 +270,6 @@ const fillDefaults = async <OptionsShape extends AnyShape>(shape: OptionsShape, 
 };
 
 const describeMissingOption = (option: string) => `Missing required option: --${option}.`;
-
-const omitErrored = <Values extends object>(values: Values, errors: OptionError[]) =>
-  Object.fromEntries(
-    Object.entries(values).filter(([key]) => errors.every(({ option }) => option !== key)),
-  ) as Partial<Values>;
 
 const readFiles = async (directory: string) =>
   await intakeDirectory(directory, { exclude: /node_modules|^\.git$/ });

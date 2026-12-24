@@ -330,7 +330,7 @@ describe(parseZodArgs, () => {
 
     const actual = await parseZodArgs(['--name=a'], options);
 
-    expect(actual).toEqual(new Error('Oh no!'));
+    expect(actual).toEqual(new Error('Invalid value for --name ("a"): Oh no!'));
   });
 
   test('array without a value', async () => {
@@ -347,7 +347,9 @@ describe(parseZodArgs, () => {
       }),
     };
 
-    expect(await parseZodArgs(['--name=a'], options)).toEqual(new Error('Oh no!'));
+    expect(await parseZodArgs(['--name=a'], options)).toEqual(
+      new Error('Invalid value for --name ("a"): Non-error thrown: Oh no!'),
+    );
   });
 
   test('multiple issues are all reported', async () => {

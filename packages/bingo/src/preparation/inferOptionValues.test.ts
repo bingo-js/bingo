@@ -56,7 +56,10 @@ describe(inferOptionValues, () => {
       },
     );
 
-    expect(actual.errors).toEqual([expect.objectContaining({ option: 'inferred' })]);
+    expect(actual).toEqual({
+      errors: [expect.objectContaining({ option: 'inferred' })],
+      values: { config: 'abc', directory, flag: 'abc' },
+    });
   });
 
   it('does not validate the directory or fallback repository, as neither the user nor template chose them', async () => {

@@ -1,6 +1,7 @@
 import type { z } from 'zod';
 
 import type { AnyShape } from '../types/shapes.ts';
+import { tryCatchError } from '../utils/tryCatch.ts';
 
 /**
  * Describes why an option, or something needed to resolve options, can't be used.
@@ -44,10 +45,13 @@ export const getInvalidOptions = async (
       continue;
     }
 
-    const { error } = await options[option].safeParseAsync(value);
-    if (error) {
+    const parsed = await tryCatchError(options[option].safeParseAsync(value));
+    const problem =
+      parsed instanceof Error ? parsed.message : parsed.error?.issues.map(describeIssue).join('; ');
+
+    if (problem !== undefined) {
       errors.push({
-        message: `Invalid ${source} value for --${option}: ${error.issues.map(describeIssue).join('; ')}`,
+        message: `Invalid ${source} value for --${option}${describeValue(value)}: ${problem}`,
         option,
       });
     }
@@ -56,11 +60,30 @@ export const getInvalidOptions = async (
   return errors;
 };
 
-export const joinOptionErrors = (errors: OptionError[]): Error =>
-  new Error(errors.map((error) => error.message).join('\n'));
+export const joinOptionErrors = (errors: OptionError[]): string =>
+  errors.map((error) => error.message).join('\n');
 
-const describeIssue = ({ message, path }: z.core.$ZodIssue) =>
-  path.length ? `${path.map(String).join('.')}: ${message}` : message;
+export const omitErrored = <Values extends object>(
+  values: Values,
+  errors: OptionError[],
+): Partial<Values> =>
+  Object.fromEntries(
+    Object.entries(values).filter(([key]) => errors.every(({ option }) => option !== key)),
+  ) as Partial<Values>;
+
+// Other types of values, such as objects, might be too long to print.
+const describeValue = (value: unknown) =>
+  ['boolean', 'number', 'string'].includes(typeof value) ? ` (${JSON.stringify(value)})` : '';
+
+const describeIssue = (issue: z.core.$ZodIssue): string => {
+  // Unions' own messages don't include what any of their options are.
+  const message =
+    issue.code === 'invalid_union' && issue.errors.length
+      ? issue.errors.flat().map(describeIssue).join(' or ')
+      : issue.message;
+
+  return issue.path.length ? `${issue.path.map(String).join('.')}: ${message}` : message;
+};
 
 /**
  * Whether a schema or any schema inside of it might output a value that it wouldn't take as input.
@@ -68,6 +91,11 @@ const describeIssue = ({ message, path }: z.core.$ZodIssue) =>
 const containsPipe = (schema: z.core.$ZodType, seen = new Set<z.core.$ZodType>()): boolean => {
   if (seen.has(schema)) {
     return false;
+  }
+
+  // Recursive schemas can create new ones each time, so assume the worst instead of never ending.
+  if (seen.size > 1000) {
+    return true;
   }
 
   seen.add(schema);

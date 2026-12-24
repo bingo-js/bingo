@@ -79,9 +79,10 @@ describe(resolveOptions, () => {
         mode: 'setup',
       });
 
-      expect(Object.keys(actual.settings ?? {})).toEqual(
-        expect.not.arrayContaining(['fetchers', 'fs', 'runner']),
-      );
+      expect(actual.settings).toBeDefined();
+      expect(actual.settings).not.toHaveProperty('fetchers');
+      expect(actual.settings).not.toHaveProperty('fs');
+      expect(actual.settings).not.toHaveProperty('runner');
     });
 
     it('is used when no mode is given and the directory does not exist', async () => {
@@ -292,6 +293,7 @@ describe(resolveOptions, () => {
       });
 
       expect(actual.settings).toMatchObject({ mode: 'transition', options: { name: 'config' } });
+      expect(mockGetTemplatePackageData).not.toHaveBeenCalled();
       expect(mockTryImportConfig.mock.calls).toEqual([[configFile]]);
     });
 
@@ -357,11 +359,11 @@ describe(resolveOptions, () => {
       expect(actual).toEqual({
         errors: [
           {
-            message: expect.stringContaining('Invalid config file value for --configured: '),
+            message: expect.stringContaining('Invalid config file value for --configured ("a"): '),
             option: 'configured',
           },
           {
-            message: expect.stringContaining('Invalid inferred value for --inferred: '),
+            message: expect.stringContaining('Invalid inferred value for --inferred ("a"): '),
             option: 'inferred',
           },
         ],
@@ -409,6 +411,32 @@ describe(resolveOptions, () => {
     });
 
     expect(actual.settings).toMatchObject({ directory: root, mode: 'transition', offline: false });
+  });
+
+  it('uses a requested setup mode even if the directory has a config file', async () => {
+    await fs.writeFile(path.join(root, 'scope-create-example.config.js'), '');
+
+    const actual = await resolveOptions(template, {
+      args: ['--mode', 'setup', '--name', 'abc'],
+      directory: root,
+    });
+
+    expect(actual.errors).toEqual([
+      { message: expect.stringContaining('already exists'), option: 'directory' },
+    ]);
+  });
+
+  it("tells prepare()'s inputs whether they are offline", async () => {
+    const actual = await resolveOptions(
+      createTemplate({
+        options: { name: z.string() },
+        prepare: ({ take }) => ({ name: () => take(({ offline }) => String(offline)) }),
+        produce: vi.fn(),
+      }),
+      { args: ['--offline'], directory: root, mode: 'transition' },
+    );
+
+    expect(actual.settings?.options).toEqual({ name: 'true' });
   });
 
   it('passes on flags for skips', async () => {

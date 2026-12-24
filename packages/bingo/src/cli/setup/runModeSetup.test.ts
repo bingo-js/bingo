@@ -236,12 +236,12 @@ describe(runModeSetup, () => {
     );
   });
 
-  it('returns an error before prompting for options when an inferred value is invalid', async () => {
-    mockPromptForOptionSchemas.mockClear();
+  it('warns about invalid inferred values and leaves them to be prompted for', async () => {
     mockPromptForDirectory.mockResolvedValueOnce('test-directory');
     mockPrepareOptions.mockResolvedValueOnce({ port: 'abc' });
+    mockPromptForOptionSchemas.mockResolvedValueOnce({ cancelled: true, prompted: {} });
 
-    const actual = await runModeSetup({
+    await runModeSetup({
       argv,
       display,
       from,
@@ -252,14 +252,13 @@ describe(runModeSetup, () => {
       }),
     });
 
-    expect(actual).toEqual({
-      error: expect.objectContaining({
-        message: expect.stringContaining('Invalid inferred value for --port: '),
-      }),
-      status: cliStatuses.error,
-    });
-    expect(logRerunSuggestion).toHaveBeenCalledWith(rerunCommand, {});
-    expect(mockPromptForOptionSchemas).not.toHaveBeenCalled();
+    expect(mockLog.warn).toHaveBeenCalledWith(
+      expect.stringContaining('Invalid inferred value for --port ("abc"): '),
+    );
+    expect(mockPromptForOptionSchemas).toHaveBeenLastCalledWith(
+      expect.anything(),
+      expect.objectContaining({ existing: { repository: 'test-directory' } }),
+    );
   });
 
   it('returns an error status when an owner flag has no value', async () => {
