@@ -21,7 +21,7 @@ describe(getGitHubInitialCommit, () => {
   });
 
   it.each([
-    ['there are no commits', ''],
+    ['there are no commits', undefined],
     ['it has a parent', commit.replace('author', 'parent 789abc\nauthor')],
     ['it has another committer', commit.replace('GitHub', 'Test')],
     ['it was amended', commit.replace(/94 -0400\nsig/, '95 -0400\nsig')],

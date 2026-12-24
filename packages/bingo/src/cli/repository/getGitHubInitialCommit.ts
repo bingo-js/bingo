@@ -11,5 +11,5 @@ export const getGitHubInitialCommit = async (runner: SystemRunner): Promise<stri
     /\nauthor .+> (.+)\ncommitter GitHub <noreply@github\.com> \1\n/.test(commit) &&
     commit.endsWith('\n\n    Initial commit');
 
-  return isFromGitHub ? /^commit (\w+)/.exec(commit)?.[1] : undefined;
+  return isFromGitHub ? commit.split(/\s/, 2)[1] : undefined;
 };
