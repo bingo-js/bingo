@@ -23,7 +23,7 @@ export interface InferOptionValuesSettings<OptionsShape extends AnyShape> extend
   flags: object;
 
   /**
-   * Repository name to fall back to, if in setup mode.
+   * Repository name to fall back to, if in setup mode and the template allows it.
    */
   repository?: string;
 }
@@ -57,15 +57,14 @@ export const inferOptionValues = async <OptionsShape extends AnyShape>(
     existing: { ...existing, directory: settings.directory },
   });
 
+  // The template's author and user didn't choose this value, so it's not an error if it's invalid.
+  const fallback = repository === undefined ? {} : { repository };
+  const fallbackErrors = await getInvalidOptions(template.options, fallback, 'inferred', {});
+
   return {
-    errors: await getInvalidOptions(
-      template.options,
-      { repository, ...prepared },
-      'inferred',
-      existing,
-    ),
+    errors: await getInvalidOptions(template.options, prepared, 'inferred', existing),
     values: {
-      ...(repository !== undefined && { repository }),
+      ...(!fallbackErrors.length && fallback),
       ...flags,
       ...prepared,
     },

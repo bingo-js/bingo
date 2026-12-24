@@ -40,6 +40,9 @@ describe(getInvalidOptions, () => {
     ['transform in a union', z.union([z.string().transform(Number), z.boolean()]), 3],
     ['transform with a valid output', z.string().transform(Number).pipe(z.number().min(2)), 3],
     ['preprocess', z.preprocess(String, z.string().transform(Number)), 3],
+    ['pipe to a coercion', z.string().pipe(z.coerce.number()), 3],
+    ['wrapped pipe', z.string().pipe(z.coerce.date()).nullable().optional(), new Date()],
+    ['wrapped pipe that is null', z.string().pipe(z.coerce.date()).nullable().optional(), null],
   ])('allows a valid output of a schema with a(n) %s', async (_, schema, value) => {
     expect(await act(schema, value)).toEqual([]);
   });
@@ -49,6 +52,7 @@ describe(getInvalidOptions, () => {
     ['async refinement', asyncSchema, 'b'],
     ['transform with an invalid output', z.string().transform(Number).pipe(z.number().min(2)), 1],
     ['preprocess', z.preprocess(String, z.string()), 3],
+    ['nullable', z.string().nullable().optional(), 3],
   ])('reports an invalid output of a schema with a(n) %s', async (_, schema, value) => {
     expect(await act(schema, value)).toHaveLength(1);
   });

@@ -280,12 +280,16 @@ const relativeToCwd = (filePath: string | undefined) =>
 const readFiles = async (directory: string) =>
   await intakeDirectory(directory, { exclude: /node_modules|^\.git$/ });
 
-const createReadOnlyFileSystem = (base?: ReadingFileSystem): WritingFileSystem => {
+const createReadOnlyFileSystem = (
+  base: ReadingFileSystem = createReadingFileSystem(),
+): WritingFileSystem => {
   const refuse = () =>
     Promise.reject(new Error('Files cannot be changed while resolving options.'));
 
   return {
-    ...(base ?? createReadingFileSystem()),
+    glob: async (patterns) => await base.glob(patterns),
+    readDirectory: async (directoryPath) => await base.readDirectory(directoryPath),
+    readFile: async (filePath) => await base.readFile(filePath),
     removeFile: refuse,
     writeDirectory: refuse,
     writeFile: refuse,

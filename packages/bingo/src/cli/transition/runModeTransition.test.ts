@@ -24,7 +24,7 @@ vi.mock('@clack/prompts', () => ({
 
 vi.mock('bingo-fs');
 
-const mockPrepareOptions = vi.fn();
+const mockPrepareOptions = vi.fn().mockResolvedValue({});
 
 vi.mock('../../preparation/prepareOptions.js', () => ({
   get prepareOptions() {
@@ -385,6 +385,37 @@ describe(runModeTransition, () => {
     expect(mockCheckUncommittedChanges).not.toHaveBeenCalled();
     expect(mockClearTemplateFiles).not.toHaveBeenCalled();
     expect(mockLogRerunSuggestion).toHaveBeenCalledWith(rerunCommand, { port: 3000 });
+  });
+
+  it('uses values from flags, the config file, and prepare()', async () => {
+    const templateWithSources = createTemplate({
+      options: { config: z.string(), flag: z.string(), prepared: z.string() },
+      produce: vi.fn(),
+    });
+    mockReadConfigSettings.mockResolvedValueOnce({
+      options: { config: 'config', flag: 'config' },
+      template: templateWithSources,
+    });
+    mockPrepareOptions.mockImplementationOnce((_, { existing }: { existing: object }) =>
+      Promise.resolve({ prepared: 'prepared', ...existing }),
+    );
+    mockPromptForOptionSchemas.mockResolvedValueOnce({ cancelled: true, prompted: {} });
+
+    await runModeTransition({
+      argv: [...argv, '--flag', 'flag'],
+      configFile: 'example.config.ts',
+      display,
+      from,
+      rerunCommand,
+      template: templateWithSources,
+    });
+
+    expect(mockPromptForOptionSchemas).toHaveBeenCalledWith(
+      templateWithSources,
+      expect.objectContaining({
+        existing: { config: 'config', directory: '.', flag: 'flag', prepared: 'prepared' },
+      }),
+    );
   });
 
   it('returns an error before prompting for options when an inferred value is invalid', async () => {

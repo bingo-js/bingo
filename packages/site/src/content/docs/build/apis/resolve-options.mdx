@@ -15,10 +15,13 @@ It finds the same option values that [`runTemplateCli`](/build/apis/run-template
 
 It returns a Promise for an object with either:
 
-- `errors`: an array of objects describing everything that's missing or invalid, each with:
+- `errors`: an array of objects describing what's missing or invalid, each with:
   - `message`: description of the problem
   - `option`: name of the option, if the problem is specific to one
 - `settings`: an object that can be passed to [`runTemplate`](/build/apis/run-template)
+
+If there's a problem with Bingo's own flags, the directory, or the config file, then other missing or invalid options might not be in `errors` yet.
+Any errors thrown by the template itself, such as in its `prepare()`, cause the Promise to reject.
 
 For example, this script runs a template with the script's CLI args, or logs why it couldn't:
 
@@ -50,7 +53,7 @@ Each option's value comes from the first of these that has one:
 4. Its schema's default value
 
 As in the CLI, a template's `directory` option is always the directory being run in.
-In [setup mode](/execution#setup-mode), its `repository` option falls back to the directory too.
+In [setup mode](/execution#setup-mode), its `repository` option falls back to the directory too, if the option's schema allows it.
 
 :::caution
 The `fs` given to the template's [Inputs](/build/details/inputs) can't change files.
@@ -98,9 +101,14 @@ As in the CLI, it's an error for the directory to already exist in setup mode, o
 
 ### `files`
 
-Existing files to give to the template in transition mode, in the format returned by [`intake`](/build/packages/bingo-fs#intake).
+Existing files to give to the template in transition mode, in the format returned by [`intakeDirectory`](/build/packages/bingo-fs#intakedirectory).
 
 If not provided, all files in the directory are read, except for `.git` and `node_modules`.
+
+:::note
+In a new copy of the template's own repository, the CLI clears existing files before inferring options.
+`resolveOptions` never deletes files, so the template will be given them.
+:::
 
 ### `mode`
 

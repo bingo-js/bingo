@@ -16,10 +16,13 @@ export interface CollectedZodArgs<OptionsShape extends AnyShape> {
   errors: OptionError[];
 
   /**
-   * Errors for flags whose schemas can't be parsed from the CLI, so their values are left as-is.
+   * Errors for flags whose schemas can't be parsed from the CLI.
    */
   unsupported: OptionError[];
 
+  /**
+   * Values of all flags. Any that have errors are left as they were in the args.
+   */
   values: Partial<InferredObject<OptionsShape>>;
 }
 
@@ -76,8 +79,6 @@ export const collectZodArgs = async <OptionsShape extends AnyShape>(
         message: describeInvalidValue(key, values[key], result.error),
         option: key,
       });
-      // eslint-disable-next-line @typescript-eslint/no-dynamic-delete
-      delete parsed[key];
     }
   }
 

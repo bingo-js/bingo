@@ -2,6 +2,7 @@ import * as fs from 'node:fs/promises';
 import * as os from 'node:os';
 import path from 'node:path';
 
+import type { Octokit } from 'octokit';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 
@@ -220,6 +221,8 @@ describe(resolveOptions, () => {
     it('uses flags, then the config file, then prepare(), then schema defaults', async () => {
       await fs.writeFile(path.join(root, 'scope-create-example.config.js'), '');
       await fs.writeFile(path.join(root, 'README.md'), 'abc');
+      await fs.mkdir(path.join(root, 'node_modules'));
+      await fs.mkdir(path.join(root, '.git'));
 
       const templateWithSources = createTemplate({
         options: {
@@ -368,6 +371,20 @@ describe(resolveOptions, () => {
       );
     });
 
+    it('defaults to the current directory, without filling in a repository option', async () => {
+      const actual = await resolveOptions(
+        createTemplate({
+          options: { directory: z.string(), repository: z.string() },
+          produce: vi.fn(),
+        }),
+        { files: {}, mode: 'transition' },
+      );
+
+      expect(actual).toEqual({
+        errors: [{ message: 'Missing required option: --repository.', option: 'repository' }],
+      });
+    });
+
     it('gives provided files to both prepare() and the settings', async () => {
       const files = { 'package.json': ['abc'] as [string] };
       const actual = await resolveOptions(
@@ -381,6 +398,106 @@ describe(resolveOptions, () => {
 
       expect(actual.settings).toMatchObject({ files, options: { name: JSON.stringify(files) } });
     });
+  });
+
+  it('uses settings instead of their equivalent flags', async () => {
+    const actual = await resolveOptions(template, {
+      args: ['--directory', 'other', '--mode', 'setup', '--name', 'abc', '--offline'],
+      directory: root,
+      mode: 'transition',
+      offline: false,
+    });
+
+    expect(actual.settings).toMatchObject({ directory: root, mode: 'transition', offline: false });
+  });
+
+  it('passes on flags for skips', async () => {
+    const actual = await resolveOptions(template, {
+      args: ['--name', 'abc', '--skip-files', '--skip-requests', '--skip-scripts'],
+      directory: root,
+      mode: 'transition',
+    });
+
+    expect(actual.settings?.skips).toEqual({ files: true, requests: true, scripts: true });
+  });
+
+  it('does not need the template package when --mode is setup', async () => {
+    mockGetTemplatePackageData.mockResolvedValueOnce(new Error('Oh no!'));
+
+    const actual = await resolveOptions(template, {
+      args: ['--mode', 'setup', '--name', 'abc'],
+      directory: path.join(root, 'created'),
+    });
+
+    expect(actual.settings?.mode).toBe('setup');
+  });
+
+  it('allows schemas that cannot be parsed from flags when no flag is given', async () => {
+    const actual = await resolveOptions(
+      createTemplate({
+        options: { rich: z.object({ value: z.string() }).optional() },
+        produce: vi.fn(),
+      }),
+      { directory: path.join(root, 'created'), mode: 'setup' },
+    );
+
+    expect(actual.settings?.options).toEqual({});
+  });
+
+  it('uses defaults of schemas with async refinements', async () => {
+    const schema = z.string().optional();
+    const actual = await resolveOptions(
+      createTemplate({
+        options: {
+          name: schema.refine(async (value) => {
+            await Promise.resolve();
+            return value !== 'abc';
+          }),
+        },
+        produce: vi.fn(),
+      }),
+      { directory: path.join(root, 'created'), mode: 'setup' },
+    );
+
+    expect(actual.settings?.options).toEqual({});
+  });
+
+  it('gives prepare() the provided display, fetchers, and class-based file system', async () => {
+    class FileSystem {
+      contents = 'abc';
+      glob = vi.fn();
+      readDirectory = vi.fn();
+      removeFile = vi.fn();
+      writeDirectory = vi.fn();
+      writeFile = vi.fn();
+
+      async readFile() {
+        await Promise.resolve();
+        return this.contents;
+      }
+    }
+    const display = { item: vi.fn(), log: vi.fn() };
+    const fetchers = { fetch: vi.fn(), octokit: {} as Octokit };
+
+    const actual = await resolveOptions(
+      createTemplate({
+        options: { name: z.string() },
+        prepare: ({ log, take }) => ({
+          name: async () => {
+            log('logged');
+            return await take(async (context) => {
+              expect(context.fetchers).toBe(fetchers);
+              return await context.fs.readFile('file.txt');
+            });
+          },
+        }),
+        produce: vi.fn(),
+      }),
+      { directory: root, display, fetchers, fs: new FileSystem(), mode: 'transition' },
+    );
+
+    expect(actual.settings).toMatchObject({ fetchers, options: { name: 'abc' } });
+    expect(display.log).toHaveBeenCalledWith('logged');
   });
 
   it("does not let prepare()'s inputs change files", async () => {

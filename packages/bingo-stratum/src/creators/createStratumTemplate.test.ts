@@ -50,6 +50,18 @@ describe('createStratumTemplate', () => {
     expect(actual).toEqual({ files: { 'example.txt': 'example' } });
   });
 
+  it('converts preset names in configs to the format used by the preset option', () => {
+    const template = base.createStratumTemplate({
+      presets: [base.createPreset({ about: { name: 'Common Stuff' }, blocks: [] })],
+    });
+
+    expect(template.createConfig({ options: { name: 'abc', preset: 'Common Stuff' } })).toEqual({
+      options: { name: 'abc', preset: 'common-stuff' },
+      template,
+    });
+    expect(template.createConfig()).toEqual({ template });
+  });
+
   it('can be passed to runTemplateCli', () => {
     const template = base.createStratumTemplate({
       presets: [preset],

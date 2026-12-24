@@ -49,7 +49,7 @@ vi.mock('../loggers/logStartText', () => ({
   },
 }));
 
-const mockPrepareOptions = vi.fn();
+const mockPrepareOptions = vi.fn().mockResolvedValue({});
 
 vi.mock('../../preparation/prepareOptions.js', () => ({
   get prepareOptions() {
@@ -252,6 +252,7 @@ describe(runModeSetup, () => {
       }),
       status: cliStatuses.error,
     });
+    expect(logRerunSuggestion).toHaveBeenCalledWith(rerunCommand, {});
     expect(mockPromptForOptionSchemas).not.toHaveBeenCalled();
   });
 
