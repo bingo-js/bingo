@@ -429,15 +429,16 @@ describe(resolveOptions, () => {
     expect(actual.settings?.options).toEqual({ port: 3000 });
   });
 
-  it('gives prepare() the provided display and system', async () => {
+  it('uses the provided display and system', async () => {
     const display = { item: vi.fn(), log: vi.fn() };
     const fetchers = { fetch: vi.fn(), octokit: {} as Octokit };
     const runner = vi.fn().mockResolvedValue({ stdout: 'ran' });
 
     const actual = await resolveOptions(
       createTemplate({
-        options: { name: z.string() },
+        options: { id: z.string().optional(), name: z.string() },
         prepare: ({ log, take }) => ({
+          id: 123 as unknown as string,
           name: () => {
             log('logged');
             return take(async (context) => {
@@ -451,7 +452,10 @@ describe(resolveOptions, () => {
       { directory: root, display, fetchers, mode: 'transition', runner },
     );
 
-    expect(actual.settings).toMatchObject({ fetchers, options: { name: 'ran' }, runner });
-    expect(display.log).toHaveBeenCalledWith('logged');
+    expect(actual.settings).toMatchObject({ fetchers, options: { id: 123, name: 'ran' }, runner });
+    expect(display.log.mock.calls).toEqual([
+      ['logged'],
+      [expect.stringContaining('Invalid inferred value for --id: ')],
+    ]);
   });
 });

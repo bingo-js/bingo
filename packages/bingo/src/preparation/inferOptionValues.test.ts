@@ -45,4 +45,30 @@ describe(inferOptionValues, () => {
       values: { config: 'abc', directory, flag: 'abc' },
     });
   });
+
+  it('logs and keeps invalid inferred values for options that are not required', async () => {
+    const display = { item: vi.fn(), log: vi.fn() };
+    const invalid = 123 as unknown as string;
+
+    const actual = await inferOptionValues(
+      {
+        options: {
+          defaulted: z.string().default('abc'),
+          optional: z.string().optional(),
+          required: z.string(),
+        },
+        prepare: () => ({ defaulted: invalid, optional: invalid, required: invalid }),
+      },
+      { directory, display, flags: {}, offline: true },
+    );
+
+    expect(actual).toEqual({
+      errors: [expect.objectContaining({ option: 'required' })],
+      values: { defaulted: invalid, directory, optional: invalid },
+    });
+    expect(display.log.mock.calls).toEqual([
+      [expect.stringContaining('Invalid inferred value for --defaulted: ')],
+      [expect.stringContaining('Invalid inferred value for --optional: ')],
+    ]);
+  });
 });

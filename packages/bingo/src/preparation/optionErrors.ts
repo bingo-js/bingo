@@ -20,7 +20,7 @@ export interface OptionError {
 }
 
 export interface ValidatedOptions<OptionsShape extends AnyShape> {
-  errors: OptionError[];
+  errors: Required<OptionError>[];
 
   /**
    * The provided values, without any that have errors.
@@ -38,7 +38,7 @@ export const validateOptions = async <OptionsShape extends AnyShape>(
   source: string,
   overrides: object,
 ): Promise<ValidatedOptions<OptionsShape>> => {
-  const errors: OptionError[] = [];
+  const errors: Required<OptionError>[] = [];
   const valid: Record<string, unknown> = {};
 
   for (const [option, value] of Object.entries(values)) {

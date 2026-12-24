@@ -1,5 +1,6 @@
+import { createDisplay } from '../contexts/createDisplay.ts';
 import type { AnyShape, InferredObject } from '../types/shapes.ts';
-import { type ValidatedOptions, validateOptions } from './optionErrors.ts';
+import { type OptionError, type ValidatedOptions, validateOptions } from './optionErrors.ts';
 import {
   type HasOptionsAndMaybePrepare,
   prepareOptions,
@@ -21,17 +22,39 @@ export interface InferOptionValuesSettings<OptionsShape extends AnyShape> extend
 
 /**
  * Merges option values in order of flags, then config file, then the template's prepare().
+ * Invalid values from prepare() are errors for required options, and otherwise logged and kept.
  */
 export const inferOptionValues = async <OptionsShape extends AnyShape>(
   template: HasOptionsAndMaybePrepare<OptionsShape>,
-  { config, directory, flags, ...settings }: InferOptionValuesSettings<OptionsShape>,
+  {
+    config,
+    directory,
+    display = createDisplay(),
+    flags,
+    ...settings
+  }: InferOptionValuesSettings<OptionsShape>,
 ): Promise<ValidatedOptions<OptionsShape>> => {
   const templateFlags = Object.fromEntries(
     Object.entries(flags).filter(([key]) => key in template.options),
   ) as Partial<InferredObject<OptionsShape>>;
   const existing = { ...config, ...templateFlags, directory };
 
-  const prepared = await prepareOptions(template, { ...settings, directory, existing });
+  const prepared = await prepareOptions(template, { ...settings, directory, display, existing });
 
-  return await validateOptions(template.options, prepared, 'inferred', existing);
+  const validated = await validateOptions(template.options, prepared, 'inferred', existing);
+  const errors: Required<OptionError>[] = [];
+  const kept: Record<string, unknown> = {};
+
+  for (const error of validated.errors) {
+    const { option } = error;
+
+    if ((await template.options[option].safeParseAsync(undefined)).success) {
+      display.log(error.message);
+      kept[option] = (prepared as Record<string, unknown>)[option];
+    } else {
+      errors.push(error);
+    }
+  }
+
+  return { errors, values: { ...validated.values, ...kept } };
 };

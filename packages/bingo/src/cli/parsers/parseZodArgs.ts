@@ -41,7 +41,7 @@ export const collectZodArgs = async <OptionsShape extends AnyShape>(
     options: argsOptions,
     strict: false,
   });
-  const errors: OptionError[] = [];
+  const errors: Required<OptionError>[] = [];
   const parsed: Record<string, unknown> = { ...values };
 
   for (const [key, schema] of Object.entries(options)) {

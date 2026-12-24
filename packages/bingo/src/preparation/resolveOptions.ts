@@ -54,7 +54,7 @@ export interface ResolveOptionsSettings extends Partial<BingoSystem> {
   directory?: string;
 
   /**
-   * Receives anything logged by the template's `prepare()`, instead of the console.
+   * Receives anything logged while preparing options, instead of the console.
    */
   display?: Display;
 
@@ -125,7 +125,7 @@ export const resolveOptions = async <OptionsShape extends AnyShape, Refinements>
   const bingoFlags = await collectZodArgs(args, flagsShape);
   const optionFlags = await collectZodArgs(args, template.options);
   const flags = bingoFlags.values;
-  const errors = [
+  const errors: OptionError[] = [
     ...bingoFlags.errors,
     ...optionFlags.errors,
     ...getUnknownFlags(flags, template.options).map(({ flag, suggestion }) => ({
