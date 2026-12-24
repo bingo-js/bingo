@@ -601,6 +601,25 @@ describe(runModeTransition, () => {
     });
   });
 
+  it('suggests the same directory and mode again when they are in argv and readConfigSettings resolves an error', async () => {
+    mockReadConfigSettings.mockResolvedValueOnce(new Error('Oh no!'));
+
+    await runModeTransition({
+      argv: ['--directory', 'packages/web', '--mode', 'transition'],
+      configFile: 'example.config.ts',
+      directory: 'packages/web',
+      display,
+      from,
+      rerunCommand,
+      template: templateWithRepository,
+    });
+
+    expect(mockLogRerunSuggestion).toHaveBeenCalledExactlyOnceWith(rerunCommand, {
+      directory: 'packages/web',
+      mode: 'transition',
+    });
+  });
+
   it('updates in place and suggests --skip-clear again when skipClear is true', async () => {
     mockPromptForOptionSchemas.mockResolvedValueOnce({
       prompted: promptedOptions,
