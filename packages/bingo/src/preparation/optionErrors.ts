@@ -20,9 +20,8 @@ export interface OptionError {
 }
 
 /**
- * Finds values that a template's schemas don't allow, for values that didn't come from flags.
- * @param values Values typed as the schemas' outputs, such as those from a config file.
- * @param overrides Already validated values that are used instead of any of the same name.
+ * Validates values that are typed as the schemas' outputs, such as those from a config file.
+ * Any that are also in the already validated overrides are skipped.
  */
 export const getInvalidOptions = async (
   options: AnyShape,
