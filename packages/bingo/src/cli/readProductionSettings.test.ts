@@ -97,8 +97,8 @@ describe(readProductionSettings, () => {
     expect(actual).toEqual({ configFile, mode: 'transition' });
   });
 
-  it('returns only mode: setup when a config file and .git are found with mode setup', async () => {
-    mockReaddir.mockResolvedValueOnce(['.git', 'create-example.config.ts']);
+  it('returns only mode: setup when a config file is found with mode setup', async () => {
+    mockReaddir.mockResolvedValueOnce(['create-example.config.ts']);
 
     const actual = await readProductionSettings({
       from: 'create-example',
