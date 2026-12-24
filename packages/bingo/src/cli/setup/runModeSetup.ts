@@ -179,7 +179,7 @@ export const runModeSetup = async <
       async () => {
         const commitError = await prepareGitRepository(remote, system.runner);
 
-        // Without a remote to push to, the created files are still usable without a commit.
+        // Creating files locally still works on machines where Git can't commit.
         return remote && commitError;
       },
     ));
@@ -199,6 +199,7 @@ export const runModeSetup = async <
     return {
       outro: cliMessages.leaving,
       status: cliStatuses.error,
+      suggestions: creation.suggestions,
     };
   }
 

@@ -242,6 +242,7 @@ export const runModeTransition = async <
     ? {
         outro: cliMessages.leaving,
         status: cliStatuses.error,
+        suggestions: creation.suggestions,
       }
     : {
         outro: repositoryLocator ? cliMessages.new : cliMessages.done,

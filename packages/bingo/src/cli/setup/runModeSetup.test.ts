@@ -476,7 +476,7 @@ describe(runModeSetup, () => {
       prompted: {},
     });
     mockResolveLocalRepository.mockResolvedValueOnce({ remote, repositoryType: 'none' });
-    mockRunTemplate.mockResolvedValueOnce({ creation: {} });
+    mockRunTemplate.mockResolvedValueOnce({ creation: {}, suggestions: ['Suggestion.'] });
     mockPrepareGitRepository.mockResolvedValueOnce(commitError);
 
     const actual = await runModeSetup({
@@ -487,7 +487,7 @@ describe(runModeSetup, () => {
       template,
     });
 
-    expect(actual).toMatchObject({ status });
+    expect(actual).toMatchObject({ status, suggestions: ['Suggestion.'] });
     expect(vi.mocked(display.logError).mock.calls).toEqual(remote ? [[commitError]] : []);
   });
 

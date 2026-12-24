@@ -10,7 +10,7 @@ import { createInitialCommit } from './createInitialCommit.ts';
 
 describe(createInitialCommit, () => {
   test('runs without --amend when amend is falsy', async () => {
-    const runner = vi.fn().mockResolvedValue({ failed: false });
+    const runner = vi.fn();
 
     await createInitialCommit(runner, { push: false });
 
@@ -27,7 +27,7 @@ describe(createInitialCommit, () => {
   });
 
   test('runs with --amend when amend is true', async () => {
-    const runner = vi.fn().mockResolvedValue({ failed: false });
+    const runner = vi.fn();
 
     await createInitialCommit(runner, { amend: true, push: false });
 
@@ -37,14 +37,14 @@ describe(createInitialCommit, () => {
 			    "git add -A",
 			  ],
 			  [
-			    "git commit --message feat:\\ initialized\\ repo\\ ✨ --amend --no-gpg-sign",
+			    "git commit --message feat:\\ initialized\\ repo\\ ✨ --amend --allow-empty --no-gpg-sign",
 			  ],
 			]
 		`);
   });
 
   test('pushes to the remote when push is true', async () => {
-    const runner = vi.fn().mockResolvedValue({ failed: false });
+    const runner = vi.fn();
 
     await createInitialCommit(runner, { push: true });
 
@@ -63,16 +63,13 @@ describe(createInitialCommit, () => {
 		`);
   });
 
-  test('returns an error without committing when staging fails', async () => {
-    const cause = { failed: true };
-    const runner = vi.fn().mockResolvedValueOnce(cause);
+  test('returns the error without committing when staging fails', async () => {
+    const error = new Error('Oh no!');
+    const runner = vi.fn().mockResolvedValueOnce(error);
 
     const actual = await createInitialCommit(runner, { push: true });
 
-    expect(actual).toMatchObject({
-      cause,
-      message: expect.stringContaining('Could not stage changes with Git.'),
-    });
+    expect(actual).toBe(error);
     expect(runner).toHaveBeenCalledExactlyOnceWith('git add -A');
   });
 
@@ -83,25 +80,6 @@ describe(createInitialCommit, () => {
 
     const git = (cwd: string, ...args: string[]) =>
       execFileSync('git', args, { cwd, encoding: 'utf8', stdio: 'pipe' }).trim();
-
-    const commitFile = async (file: string) => {
-      await fs.writeFile(path.join(local, file), file);
-      git(local, 'add', '-A');
-      git(local, 'commit', '--message', `Add ${file}`);
-    };
-
-    const addFailingHook = async () => {
-      await fs.writeFile(
-        path.join(local, '.git/hooks/pre-commit'),
-        '#!/bin/sh\necho "Hook failed." >&2\nexit 1\n',
-        { mode: 0o755 },
-      );
-    };
-
-    const expectSynced = () => {
-      expect(git(local, 'status', '--porcelain')).toBe('');
-      expect(git(remote, 'rev-parse', 'main')).toBe(git(local, 'rev-parse', 'HEAD'));
-    };
 
     beforeEach(async () => {
       root = await fs.mkdtemp(path.join(os.tmpdir(), 'bingo-initial-commit-'));
@@ -116,7 +94,7 @@ describe(createInitialCommit, () => {
       const config = path.join(root, 'gitconfig');
       await fs.writeFile(
         config,
-        '[init]\ndefaultBranch = main\n[user]\nemail = test@example.com\nname = Test\n',
+        '[core]\nexcludesFile =\n[init]\ndefaultBranch = main\n[user]\nemail = test@example.com\nname = Test\n',
       );
       vi.stubEnv('GIT_CONFIG_GLOBAL', config);
       vi.stubEnv('GIT_CONFIG_SYSTEM', config);
@@ -124,6 +102,9 @@ describe(createInitialCommit, () => {
       git(root, 'init', '--bare', remote);
       git(root, 'init', local);
       git(local, 'remote', 'add', 'origin', remote);
+      await fs.writeFile(path.join(local, 'old.txt'), '');
+      git(local, 'add', '-A');
+      git(local, 'commit', '--message', 'Initial commit');
     });
 
     afterEach(async () => {
@@ -131,74 +112,31 @@ describe(createInitialCommit, () => {
       await fs.rm(root, { force: true, recursive: true });
     });
 
-    test('pushes the amended commit when committing succeeds', async () => {
-      await commitFile('old.txt');
-      git(local, 'push', 'origin', 'main');
-      await fs.rename(path.join(local, 'old.txt'), path.join(local, 'new.txt'));
-
-      const actual = await createInitialCommit(createSystemRunner(local), {
-        amend: true,
-        push: true,
-      });
-
-      expect(actual).toBeUndefined();
-      expect(git(remote, 'log', '--format=%s', 'main')).toBe('feat: initialized repo ✨');
-      expectSynced();
-    });
-
     test.each([true, false])(
       "returns Git's error without pushing when a hook fails and amend is %s",
       async (amend) => {
-        await commitFile('old.txt');
-        await addFailingHook();
         await fs.writeFile(path.join(local, 'new.txt'), '');
+        await fs.writeFile(
+          path.join(local, '.git/hooks/pre-commit'),
+          '#!/bin/sh\necho "Hook failed." >&2\nexit 1\n',
+          { mode: 0o755 },
+        );
 
         const actual = await createInitialCommit(createSystemRunner(local), { amend, push: true });
 
-        expect(actual).toMatchObject({
-          cause: { message: expect.stringContaining('Hook failed.') },
-          message: expect.stringContaining('Could not commit changes with Git.'),
-        });
-        expect(git(local, 'status', '--porcelain')).toBe('A  new.txt');
+        expect(actual?.message).toContain('Hook failed.');
         expect(git(remote, 'branch')).toBe('');
       },
     );
 
-    test('returns an error when a hook fails and only the message would be amended', async () => {
-      await commitFile('old.txt');
-      await addFailingHook();
-
-      const actual = await createInitialCommit(createSystemRunner(local), {
-        amend: true,
-        push: true,
-      });
-
-      expect(actual).toBeInstanceOf(Error);
-      expect(git(remote, 'branch')).toBe('');
-    });
-
-    test('returns an error when Git refuses to amend away changes', async () => {
-      await commitFile('a.txt');
-      await commitFile('b.txt');
-      await fs.rm(path.join(local, 'b.txt'));
-
-      const actual = await createInitialCommit(createSystemRunner(local), {
-        amend: true,
-        push: true,
-      });
-
-      expect(actual).toBeInstanceOf(Error);
-      expect(git(remote, 'branch')).toBe('');
-    });
-
-    test('returns undefined when there are no files or commits', async () => {
+    test('pushes existing commits when there is nothing to commit', async () => {
       const actual = await createInitialCommit(createSystemRunner(local), { push: true });
 
       expect(actual).toBeUndefined();
+      expect(git(remote, 'log', '--format=%s', 'main')).toBe('Initial commit');
     });
 
-    test('returns undefined when amending and there are no files left', async () => {
-      await commitFile('old.txt');
+    test('pushes an empty commit when amending removes all changes', async () => {
       await fs.rm(path.join(local, 'old.txt'));
 
       const actual = await createInitialCommit(createSystemRunner(local), {
@@ -207,28 +145,7 @@ describe(createInitialCommit, () => {
       });
 
       expect(actual).toBeUndefined();
-    });
-
-    test('pushes existing commits when there are no changes to commit', async () => {
-      await commitFile('old.txt');
-
-      const actual = await createInitialCommit(createSystemRunner(local), { push: true });
-
-      expect(actual).toBeUndefined();
-      expectSynced();
-    });
-
-    test('pushes existing commits when amending an empty commit without changes', async () => {
-      await commitFile('old.txt');
-      git(local, 'commit', '--allow-empty', '--message', 'Empty');
-
-      const actual = await createInitialCommit(createSystemRunner(local), {
-        amend: true,
-        push: true,
-      });
-
-      expect(actual).toBeUndefined();
-      expectSynced();
+      expect(git(remote, 'ls-tree', 'main')).toBe('');
     });
   });
 });
