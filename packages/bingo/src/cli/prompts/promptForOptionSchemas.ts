@@ -24,16 +24,13 @@ export interface PromptedOptionsProduced<Options extends object> {
   prompted: PromptedValues;
 }
 
-/**
- * Prompted values before any transforms, so that they can be suggested as CLI flags.
- */
 export type PromptedValues = Record<string, unknown>;
 
 export interface PromptForOptionsSettings<OptionsShape extends AnyShape> {
   existing: Partial<InferredObject<OptionsShape>>;
 
   /**
-   * Options provided by the user, which are never prompted for, even if transformed to undefined.
+   * Options to never prompt for, even if they were transformed to undefined.
    */
   provided?: object;
   system: SystemContext;
@@ -62,7 +59,7 @@ export const promptForOptionSchemas = async <OptionsShape extends AnyShape, Refi
       const omitted = await tryCatchSafe(schema.safeParseAsync(undefined));
 
       if (omitted?.success) {
-        // Schemas such as z.coerce.string() allow undefined, but only by converting it to 'undefined'.
+        // z.coerce.string() allows undefined, but only by converting it to 'undefined'.
         if (schema._zod.optin !== undefined && omitted.data !== undefined) {
           completed[key] = omitted.data;
         }

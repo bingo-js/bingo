@@ -235,7 +235,6 @@ export default createTemplate({
 #### Options with Transforms
 
 Options may use the Zod `.transform()` method to accept values in more than one format.
-Values from CLI flags, prompts, and [configuration files](/configuration#options) are run through their option's schema, so [`prepare()`](#prepare) and [`produce()`](#produce) only receive transformed values.
 
 For example, this template's `email` option can be a single string or an object:
 
@@ -260,12 +259,6 @@ export default createTemplate({
 ```
 
 Running that template with `--email hello@example.com` would provide `{ github: "hello@example.com", npm: "hello@example.com" }` to `produce()`.
-
-Values returned by `prepare()` are not run through schemas, so they should already be in the transformed format.
-
-:::caution
-Transforms may be run more than once on the same provided value, so they shouldn't have side effects.
-:::
 
 #### Options for Setup
 

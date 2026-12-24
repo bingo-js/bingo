@@ -49,7 +49,6 @@ export const createStratumTemplate = <OptionsShape extends AnyShape>(
     ),
     createConfig: (config) => ({
       ...config,
-      // Presets may be referred to by name, but the preset option's schema only allows slugs.
       ...(config?.options?.preset && {
         options: { ...config.options, preset: slugifyName(config.options.preset) },
       }),

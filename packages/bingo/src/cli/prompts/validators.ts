@@ -11,9 +11,6 @@ export const validateNewDirectory = (value?: string): string | undefined => {
     : validateText(value);
 };
 
-/**
- * @returns Why a value doesn't match a schema, if it doesn't.
- */
 export const getComplaint = async (
   schema: z.ZodType,
   value: unknown,

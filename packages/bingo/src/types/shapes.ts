@@ -30,8 +30,7 @@ export type InferredObject<OptionsShape extends AnyShape | undefined> =
     : undefined;
 
 /**
- * Given an object containing Zod schemas, produces the values users may provide for it.
- * These differ from {@link InferredObject} for any schemas with transforms.
+ * Given an object containing Zod schemas, produces the values users may provide for it, before any transforms.
  * @example
  * ```ts
  * ProvidedOptions<{ value: z.ZodPipe<z.ZodString, z.ZodTransform<number, string>> }>

@@ -21,7 +21,7 @@ export interface TestOptionsContext<OptionsShape extends AnyShape> extends Parti
   Omit<OptionsContext<InferredObject<OptionsShape>>, 'options'>
 > {
   /**
-   * Any values to simulate being provided by the user, as taken in by the options' schemas.
+   * Any values to simulate being provided by the user.
    */
   options?: ProvidedOptions<OptionsShape>;
 }

@@ -11,9 +11,6 @@ import type { z } from 'zod';
 
 import type { AnyShape, ProvidedOptions } from '../../types/shapes.ts';
 
-/**
- * @returns Flag values validated by their schemas, but without running any transforms on them.
- */
 export const parseZodArgs = async <OptionsShape extends AnyShape>(
   args: string[],
   options: OptionsShape,
@@ -65,9 +62,6 @@ const describeInvalidValue = (key: string, value: unknown, error: z.ZodError) =>
         .map((issue) => issue.message)
         .join('; ')}`;
 
-/**
- * Converts a string from the CLI to the literal, boolean, or number its schema takes in, if any.
- */
 export const coerceValue = async (schema: z.ZodType, value: unknown): Promise<unknown> => {
   const def = schema.def;
 
@@ -178,7 +172,7 @@ const zodPipeToArgsOption = (
     return zodValueToArgsOption(key, def.in as z.ZodType);
   }
 
-  // z.preprocess() takes in unknown values, so they're strings unless it's for a boolean.
+  // z.preprocess() schemas don't describe what type they take in.
   const output = zodValueToArgsOption(key, def.out as z.ZodType);
 
   return !(output instanceof Error) && output.type === 'boolean' ? output : { type: 'string' };

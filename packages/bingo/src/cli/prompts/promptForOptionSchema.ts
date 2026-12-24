@@ -8,9 +8,6 @@ import { isZodDefaultDef } from '../schemas/isZodDefaultDef.ts';
 import { type PromptFriendlyZodDef } from '../schemas/types.ts';
 import { validatorFromSchema } from './validators.ts';
 
-/**
- * @returns The provided value before any transforms, or a Clack cancellation symbol.
- */
 export const promptForOptionSchema = async (
   key: string,
   schema: z.ZodType,

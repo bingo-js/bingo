@@ -3,8 +3,7 @@ import type { Template } from '../../types/templates.ts';
 import { tryCatchSafe } from '../../utils/tryCatch.ts';
 
 /**
- * Bingo fills in the directory option itself, such as with '.' in transition mode.
- * If its schema doesn't allow that directory, this leaves out the schema so it isn't an error.
+ * Bingo fills in the directory option itself, so its schema not allowing that isn't a user error.
  */
 export const allowDirectoryOption = async <OptionsShape extends AnyShape, Refinements>(
   template: Template<OptionsShape, Refinements>,

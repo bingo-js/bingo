@@ -37,7 +37,7 @@ await prepareOptions(template);
 ```
 
 :::tip
-If the Template does not define a `prepare()`, then only options from [`settings.existing`](#existing) will be returned.
+If the Template does not define a `prepare()`, then [`settings.existing`](#existing) will be returned.
 :::
 
 ## Settings
@@ -88,10 +88,7 @@ If you are finding your input or template still sends requests offline, file a b
 
 ### `existing`
 
-Any number of options defined by the template's [`options` schema](/build/apis/create-template#options), as a user would provide them.
-
-Each value is run through its option's schema, including [any transforms](/build/apis/create-template#options-with-transforms).
-`prepareOptions` throws an error if a value doesn't match its schema.
+Any number of options defined by the template's [`options` schema](/build/apis/create-template#options).
 
 Providing `existing` in the settings object prevents any default values defined in `prepare()` from being used.
 

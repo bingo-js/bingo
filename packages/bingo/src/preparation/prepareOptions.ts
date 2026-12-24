@@ -28,7 +28,7 @@ export interface PrepareOptionsSettings<
   display?: Display;
 
   /**
-   * Any values explicitly provided by the user, as taken in by the options' schemas.
+   * Any values explicitly provided by the user.
    */
   existing?: ProvidedOptions<OptionsShape>;
   files?: CreatedDirectory;
@@ -37,8 +37,7 @@ export interface PrepareOptionsSettings<
 
 /**
  * Loads inferred values for any options not explicitly provided in settings,
- * if the base's prepare exists. Returns only the provided options otherwise.
- * Provided options are run through their schemas, including any transforms.
+ * if the base's prepare exists. Returns the existing settings otherwise.
  * @see {@link http://create.bingo/build/apis/prepare-options}
  */
 export const prepareOptions = async <OptionsShape extends AnyShape>(
