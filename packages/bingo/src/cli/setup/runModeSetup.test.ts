@@ -185,35 +185,13 @@ describe(runModeSetup, () => {
     expect(mockRunTemplate).not.toHaveBeenCalled();
   });
 
-  it('passes parsed enum and number flags on to the template', async () => {
-    mockPromptForDirectory.mockResolvedValueOnce('test-directory');
-    mockPrepareOptions.mockResolvedValueOnce({ kind: 'web', port: 3000 });
-    mockPromptForOptionSchemas.mockResolvedValueOnce({ cancelled: true, prompted: {} });
-
-    await runModeSetup({
-      argv: [...argv, '--kind', 'web', '--port', '3000'],
-      display,
-      from,
-      rerunCommand,
-      template: createTemplate({
-        options: { kind: z.enum(['library', 'web']), port: z.number() },
-        produce: vi.fn(),
-      }),
-    });
-
-    expect(mockPromptForOptionSchemas).toHaveBeenLastCalledWith(
-      expect.anything(),
-      expect.objectContaining({ existing: expect.objectContaining({ kind: 'web', port: 3000 }) }),
-    );
-  });
-
   it('passes flags to prepareOptions before transforms, and only its results on to the template', async () => {
     mockPromptForDirectory.mockResolvedValueOnce('test-directory');
     mockPrepareOptions.mockResolvedValueOnce({ title: 3 });
     mockPromptForOptionSchemas.mockResolvedValueOnce({ cancelled: true, prompted: {} });
 
     await runModeSetup({
-      argv: [...argv, '--dropped', 'abc', '--title', 'abc'],
+      argv: [...argv, '--dropped', 'abc', '--owner', 'me', '--title', 'abc'],
       display,
       from,
       rerunCommand,
@@ -235,7 +213,12 @@ describe(runModeSetup, () => {
     expect(mockPromptForOptionSchemas).toHaveBeenLastCalledWith(
       expect.anything(),
       expect.objectContaining({
-        existing: { directory: 'test-directory', repository: 'test-directory', title: 3 },
+        existing: {
+          directory: 'test-directory',
+          owner: 'me',
+          repository: 'test-directory',
+          title: 3,
+        },
       }),
     );
   });

@@ -26,10 +26,6 @@ export interface PrepareOptionsSettings<
 > extends Partial<BingoSystem> {
   directory?: string;
   display?: Display;
-
-  /**
-   * Any values explicitly provided by the user.
-   */
   existing?: ProvidedOptions<OptionsShape>;
   files?: CreatedDirectory;
   offline?: boolean;
