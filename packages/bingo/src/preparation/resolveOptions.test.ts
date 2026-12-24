@@ -117,25 +117,6 @@ describe(resolveOptions, () => {
       });
     });
 
-    it('returns an error when the directory already exists', async () => {
-      await fs.writeFile(path.join(root, 'file.txt'), '');
-
-      const actual = await resolveOptions(template, {
-        args: ['--name', 'abc'],
-        directory: root,
-        mode: 'setup',
-      });
-
-      expect(actual).toEqual({
-        errors: [
-          {
-            message: `Invalid value for --directory (${JSON.stringify(root)}): That directory already exists. Please choose another one.`,
-            option: 'directory',
-          },
-        ],
-      });
-    });
-
     it('fills in directory and repository options', async () => {
       const directory = path.join(root, 'created');
       const templateWithLocation = createTemplate({
@@ -390,7 +371,10 @@ describe(resolveOptions, () => {
     });
 
     expect(actual.errors).toEqual([
-      { message: expect.stringContaining('already exists'), option: 'directory' },
+      {
+        message: `Invalid value for --directory (${JSON.stringify(root)}): That directory already exists. Please choose another one.`,
+        option: 'directory',
+      },
     ]);
   });
 
@@ -404,12 +388,25 @@ describe(resolveOptions, () => {
         },
         produce: vi.fn(),
       }),
-      { directory: path.join(root, 'created'), mode: 'setup' },
+      { directory: path.join(root, 'created'), mode: 'setup', offline: true },
     );
 
     expect(actual).toEqual({
       errors: [{ message: 'Missing required option: --name.', option: 'name' }],
     });
+  });
+
+  it('does not transform inferred values, as they are already outputs', async () => {
+    const actual = await resolveOptions(
+      createTemplate({
+        options: { port: z.string().transform(Number) },
+        prepare: () => ({ port: 3000 }),
+        produce: vi.fn(),
+      }),
+      { directory: path.join(root, 'created'), mode: 'setup', offline: true },
+    );
+
+    expect(actual.settings?.options).toEqual({ port: 3000 });
   });
 
   it('gives prepare() the provided display and system', async () => {
