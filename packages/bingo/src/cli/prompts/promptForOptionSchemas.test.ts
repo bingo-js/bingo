@@ -144,6 +144,27 @@ describe(promptForOptionSchemas, () => {
     expect(mockPromptForOptionSchema).not.toHaveBeenCalled();
   });
 
+  it('prompts when the schema throws an error for an omitted value', async () => {
+    mockPromptForOptionSchema.mockResolvedValueOnce('a,b');
+    const template = createTemplate({
+      options: {
+        value: z.preprocess((value) => (value as string).split(','), z.array(z.string())),
+      },
+      produce: vi.fn(),
+    });
+
+    const actual = await promptForOptionSchemas(template, {
+      existing: {},
+      system,
+    });
+
+    expect(actual).toEqual({
+      cancelled: false,
+      completed: { directory, value: ['a', 'b'] },
+      prompted: { value: 'a,b' },
+    });
+  });
+
   it('leaves out an omitted option when its schema would coerce undefined', async () => {
     const template = createTemplate({
       options: { value: z.coerce.string() },

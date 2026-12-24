@@ -18,6 +18,15 @@ export const resolveRemoteRepositoryToCreate = async <
   system: BingoSystem,
   template: Template<OptionsShape, Refinements>,
 ): Promise<Error | RepositoryLocator> => {
+  // Transforms can turn these options into objects, despite their types.
+  if (
+    [locator.owner, locator.repository].some((name: unknown) => name && typeof name === 'object')
+  ) {
+    return new Error(
+      "--remote requested, but this template's owner and repository options are not string-likes.",
+    );
+  }
+
   if (locator.owner) {
     return (await isOwnerAccessible(system.fetchers.octokit, locator.owner))
       ? { owner: locator.owner, repository: locator.repository }

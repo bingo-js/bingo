@@ -1,5 +1,6 @@
 import type { AnyShape } from '../../types/shapes.ts';
 import type { Template } from '../../types/templates.ts';
+import { tryCatchSafe } from '../../utils/tryCatch.ts';
 
 /**
  * Bingo fills in the directory option itself, such as with '.' in transition mode.
@@ -10,7 +11,7 @@ export const allowDirectoryOption = async <OptionsShape extends AnyShape, Refine
   directory: string,
 ): Promise<Template<OptionsShape, Refinements>> => {
   const { directory: schema, ...options } = template.options as Partial<AnyShape>;
-  const parsed = await schema?.safeParseAsync(directory);
+  const allowed = !schema || (await tryCatchSafe(schema.safeParseAsync(directory)))?.success;
 
-  return parsed?.success === false ? { ...template, options: options as OptionsShape } : template;
+  return allowed ? template : { ...template, options: options as OptionsShape };
 };

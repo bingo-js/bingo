@@ -250,7 +250,15 @@ describe(runModeSetup, () => {
     );
   });
 
-  it('keeps the directory and repository when their schemas do not allow them', async () => {
+  it.each([
+    ['do not allow', z.string().max(3)],
+    [
+      'throw for',
+      z.string().transform(() => {
+        throw new Error('Oh no!');
+      }),
+    ],
+  ])('keeps the directory and repository when their schemas %s them', async (_, schema) => {
     mockPromptForDirectory.mockResolvedValueOnce('test-directory');
     mockPrepareOptions.mockResolvedValueOnce({});
     mockPromptForOptionSchemas.mockResolvedValueOnce({ cancelled: true, prompted: {} });
@@ -261,7 +269,7 @@ describe(runModeSetup, () => {
       from,
       rerunCommand,
       template: createTemplate({
-        options: { directory: z.string().max(3), repository: z.string().max(3) },
+        options: { directory: schema, repository: schema },
         produce: vi.fn(),
       }),
     });

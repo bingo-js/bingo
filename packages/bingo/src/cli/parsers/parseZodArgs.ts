@@ -65,7 +65,10 @@ const describeInvalidValue = (key: string, value: unknown, error: z.ZodError) =>
         .map((issue) => issue.message)
         .join('; ')}`;
 
-const coerceValue = async (schema: z.ZodType, value: unknown): Promise<unknown> => {
+/**
+ * Converts a string from the CLI to the literal, boolean, or number its schema takes in, if any.
+ */
+export const coerceValue = async (schema: z.ZodType, value: unknown): Promise<unknown> => {
   const def = schema.def;
 
   switch (def.type) {

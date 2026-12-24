@@ -5,6 +5,7 @@ import type { SystemContext } from '../../types/system.ts';
 import type { Template } from '../../types/templates.ts';
 import { getSchemaDefaultValue } from '../../utils/getSchemaDefaultValue.ts';
 import { getSchemaDescription } from '../../utils/getSchemaDescription.ts';
+import { tryCatchSafe } from '../../utils/tryCatch.ts';
 import { promptForOptionSchema } from './promptForOptionSchema.ts';
 
 export type PromptedOptions<Options extends object> =
@@ -57,9 +58,9 @@ export const promptForOptionSchemas = async <OptionsShape extends AnyShape, Refi
 
     const defaultValue = getSchemaDefaultValue(schema);
     if (defaultValue === undefined) {
-      const omitted = await schema.safeParseAsync(undefined);
+      const omitted = await tryCatchSafe(schema.safeParseAsync(undefined));
 
-      if (omitted.success) {
+      if (omitted?.success) {
         // Schemas such as z.coerce.string() allow undefined, but only by converting it to 'undefined'.
         if (schema._zod.optin !== undefined && omitted.data !== undefined) {
           completed[key] = omitted.data;

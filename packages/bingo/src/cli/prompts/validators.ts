@@ -21,7 +21,9 @@ export const validatorFromSchema = (
   coerce: (value?: string) => unknown = (value) => value,
 ) => {
   return async (value?: string): Promise<string | undefined> => {
-    const result = await tryCatchError(schema.safeParseAsync(coerce(value)));
+    const result = await tryCatchError(
+      (async () => await schema.safeParseAsync(await coerce(value)))(),
+    );
 
     return result instanceof Error
       ? result.message

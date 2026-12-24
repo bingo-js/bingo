@@ -361,6 +361,9 @@ describe(runModeTransition, () => {
   });
 
   it('keeps the directory when its schema does not allow it', async () => {
+    mockGetForkedRepositoryLocator.mockResolvedValueOnce('a/b');
+    mockCheckUncommittedChanges.mockResolvedValueOnce('clean');
+    mockListIgnoredFiles.mockResolvedValueOnce([]);
     mockPromptForOptionSchemas.mockResolvedValueOnce({ cancelled: true, prompted: {} });
 
     await runModeTransition({
@@ -370,8 +373,8 @@ describe(runModeTransition, () => {
       from,
       rerunCommand,
       template: createTemplate({
+        ...templateWithRepository,
         options: { directory: z.string().min(2) },
-        produce: vi.fn(),
       }),
     });
 
@@ -418,9 +421,11 @@ describe(runModeTransition, () => {
       expect.anything(),
       expect.objectContaining({
         existing: { both: 3, config: 2 },
-        provided: { both: 'abc', config: 'ab', dropped: 'abc' },
       }),
     );
+    expect(
+      (mockPromptForOptionSchemas.mock.lastCall?.[1] as { provided: object }).provided,
+    ).toStrictEqual({ both: 'abc', config: 'ab', dropped: 'abc' });
   });
 
   it('passes parsed enum and number flags on to the template', async () => {

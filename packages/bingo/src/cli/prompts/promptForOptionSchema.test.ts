@@ -201,4 +201,51 @@ describe(promptForOptionSchema, () => {
 
     expect(mockText).toHaveBeenCalledWith(expect.objectContaining({ placeholder: undefined }));
   });
+
+  it('coerces text when the schema is a union of a number and an object', async () => {
+    mockText.mockResolvedValueOnce('3000');
+
+    const actual = await promptForOptionSchema(
+      'port',
+      z.union([z.number(), z.object({ port: z.number() })]).transform((port) => ({ port })),
+      undefined,
+      undefined,
+    );
+    const { validate } = mockText.mock.lastCall?.[0] as {
+      validate: (text: string) => Promise<string | undefined>;
+    };
+
+    expect(actual).toBe(3000);
+    expect(await validate('3000')).toBeUndefined();
+    expect(await validate('abc')).toBe('Invalid input');
+  });
+
+  it('returns the literal when the schema is a union of non-string literals', async () => {
+    mockSelect.mockResolvedValueOnce('2');
+
+    const actual = await promptForOptionSchema(
+      'version',
+      z.union([z.literal(1), z.literal(2)]),
+      undefined,
+      undefined,
+    );
+
+    expect(actual).toBe(2);
+  });
+
+  it('does not use an initial value when a boolean schema transforms its default', async () => {
+    mockConfirm.mockResolvedValueOnce(true);
+
+    await promptForOptionSchema(
+      'published',
+      z
+        .boolean()
+        .transform((published) => (published ? 'yes' : 'no'))
+        .default('no'),
+      undefined,
+      'no',
+    );
+
+    expect(mockConfirm).toHaveBeenCalledWith(expect.objectContaining({ initialValue: undefined }));
+  });
 });

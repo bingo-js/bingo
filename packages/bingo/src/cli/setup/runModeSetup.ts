@@ -9,6 +9,7 @@ import { runTemplate } from '../../runners/runTemplate.ts';
 import type { AnyShape, ProvidedOptions } from '../../types/shapes.ts';
 import type { RequestedSkips } from '../../types/skips.ts';
 import type { Template } from '../../types/templates.ts';
+import { tryCatchSafe } from '../../utils/tryCatch.ts';
 import type { ClackDisplay } from '../display/createClackDisplay.ts';
 import { runSpinnerTask } from '../display/runSpinnerTask.ts';
 import { logRerunSuggestion } from '../loggers/logRerunSuggestion.ts';
@@ -118,7 +119,8 @@ export const runModeSetup = async <
 
   const repository = requestedRepository ?? directory;
   const repositoryOption = (template.options as Partial<AnyShape>).repository;
-  const repositoryParsed = await repositoryOption?.safeParseAsync(repository);
+  const repositoryParsed =
+    repositoryOption && (await tryCatchSafe(repositoryOption.safeParseAsync(repository)));
   const baseOptions = await promptForOptionSchemas(template, {
     existing: {
       directory,

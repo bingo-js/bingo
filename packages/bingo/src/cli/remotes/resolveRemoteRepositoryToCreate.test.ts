@@ -164,6 +164,24 @@ describe(resolveRemoteRepositoryToCreate, () => {
     expect(actual).toEqual({ owner: stubOwner, repository: stubRepository });
   });
 
+  it.each([
+    ['owner', { owner: { name: 'abc' } as unknown as string, repository: stubRepository }],
+    ['repository', { owner: stubOwner, repository: { name: 'abc' } as unknown as string }],
+  ])('returns an error when the %s was transformed to an object', async (_, locator) => {
+    const actual = await resolveRemoteRepositoryToCreate(
+      locator,
+      mockSystem,
+      createTemplate({ produce: vi.fn() }),
+    );
+
+    expect(actual).toEqual(
+      new Error(
+        "--remote requested, but this template's owner and repository options are not string-likes.",
+      ),
+    );
+    expect(mockHasAccessToOwner).not.toHaveBeenCalled();
+  });
+
   it("applies the owner schema's changes to the prompted owner", async () => {
     mockPromptForOptionSchema.mockResolvedValueOnce(` ${stubOwner} `);
     mockHasAccessToOwner.mockResolvedValueOnce(true);

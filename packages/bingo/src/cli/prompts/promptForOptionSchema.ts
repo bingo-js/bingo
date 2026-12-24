@@ -3,6 +3,7 @@ import * as z from 'zod';
 
 import { getSchemaDescription } from '../../utils/getSchemaDescription.ts';
 import { getSchemaInner } from '../../utils/getSchemaInner.ts';
+import { coerceValue } from '../parsers/parseZodArgs.ts';
 import { isZodDefaultDef } from '../schemas/isZodDefaultDef.ts';
 import { type PromptFriendlyZodDef } from '../schemas/types.ts';
 import { validateNumber, validatorFromSchema } from './validators.ts';
@@ -38,7 +39,7 @@ export const promptForOptionSchema = async (
     switch (def.type) {
       case 'boolean': {
         value = await prompts.confirm({
-          initialValue: defaultValue as boolean,
+          initialValue: typeof defaultValue === 'boolean' ? defaultValue : undefined,
           message,
         });
         break;
@@ -69,7 +70,7 @@ export const promptForOptionSchema = async (
 
       case 'union':
         if (isLiteralUnion(def.options)) {
-          return await prompts.select({
+          const text = await prompts.select({
             initialValue: defaultValue as string,
             message,
             options: def.options.flatMap((option) =>
@@ -80,20 +81,31 @@ export const promptForOptionSchema = async (
               })),
             ),
           });
+
+          return await cancelOrCoerce(schema, text);
         }
       // falls through
 
-      default:
-        return await prompts.text({
+      default: {
+        const text = await prompts.text({
           message,
           placeholder,
-          validate: validatorFromSchema(schema),
+          validate: validatorFromSchema(
+            schema,
+            async (provided) => await coerceValue(schema, provided),
+          ),
         });
+
+        return await cancelOrCoerce(schema, text);
+      }
     }
   }
 
   return value;
 };
+
+const cancelOrCoerce = async (schema: z.ZodType, text: unknown) =>
+  prompts.isCancel(text) ? text : await coerceValue(schema, text);
 
 const isLiteralUnion = (options: readonly z.core.SomeType[]): options is readonly z.ZodLiteral[] =>
   options.every((option) => (option as z.ZodType).def.type === 'literal');
