@@ -1,6 +1,6 @@
 import { createDisplay } from '../contexts/createDisplay.ts';
 import type { AnyShape, InferredObject } from '../types/shapes.ts';
-import { type OptionError, type ValidatedOptions, validateOptions } from './optionErrors.ts';
+import { type ValidatedOptions, validateOptions } from './optionErrors.ts';
 import {
   type HasOptionsAndMaybePrepare,
   prepareOptions,
@@ -22,7 +22,6 @@ export interface InferOptionValuesSettings<OptionsShape extends AnyShape> extend
 
 /**
  * Merges option values in order of flags, then config file, then the template's prepare().
- * Invalid values from prepare() are errors for required options, and otherwise logged and kept.
  */
 export const inferOptionValues = async <OptionsShape extends AnyShape>(
   template: HasOptionsAndMaybePrepare<OptionsShape>,
@@ -41,20 +40,25 @@ export const inferOptionValues = async <OptionsShape extends AnyShape>(
 
   const prepared = await prepareOptions(template, { ...settings, directory, display, existing });
 
-  const validated = await validateOptions(template.options, prepared, 'inferred', existing);
-  const errors: Required<OptionError>[] = [];
-  const kept: Record<string, unknown> = {};
+  const { errors, values } = await validateOptions(
+    template.options,
+    prepared,
+    'inferred',
+    existing,
+  );
+  const requiredErrors: typeof errors = [];
 
-  for (const error of validated.errors) {
+  for (const error of errors) {
     const { option } = error;
 
+    // The CLI never prompts for optional options, so removing their values would lose them.
     if ((await template.options[option].safeParseAsync(undefined)).success) {
       display.log(error.message);
-      kept[option] = (prepared as Record<string, unknown>)[option];
+      values[option as keyof typeof values] = prepared[option];
     } else {
-      errors.push(error);
+      requiredErrors.push(error);
     }
   }
 
-  return { errors, values: { ...validated.values, ...kept } };
+  return { errors: requiredErrors, values };
 };

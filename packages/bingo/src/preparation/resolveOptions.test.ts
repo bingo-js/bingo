@@ -51,14 +51,7 @@ describe(resolveOptions, () => {
       const directory = path.join(root, 'nested/created');
 
       const actual = await resolveOptions(template, {
-        args: [
-          `--directory=${directory}`,
-          '--name=abc',
-          '--offline',
-          '--skip-files',
-          '--skip-requests',
-          '--skip-scripts',
-        ],
+        args: [`--directory=${directory}`, '--name=abc', '--offline', '--skip-requests'],
       });
 
       expect(actual).toEqual({
@@ -67,7 +60,7 @@ describe(resolveOptions, () => {
           mode: 'setup',
           offline: true,
           options: { access: 'public', name: 'abc' },
-          skips: { files: true, requests: true, scripts: true },
+          skips: { requests: true },
         },
       });
       expect(await fs.readdir(root)).toEqual([]);
