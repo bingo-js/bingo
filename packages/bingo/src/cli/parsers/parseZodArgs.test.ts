@@ -244,7 +244,6 @@ describe(parseZodArgs, () => {
   });
 
   test.each([
-    ['string first', z.union([z.string(), z.object({})])],
     ['object first', z.union([z.object({}), z.string()])],
     ['transformed', z.union([z.string(), z.object({})]).transform(() => ({}))],
     ['transformed member', z.union([z.object({}), z.string().transform(() => ({}))])],

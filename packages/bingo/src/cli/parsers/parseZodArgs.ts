@@ -10,6 +10,7 @@ import {
 import type { z } from 'zod';
 
 import type { AnyShape, ProvidedOptions } from '../../types/shapes.ts';
+import { getSchemaInner } from '../../utils/getSchemaInner.ts';
 
 export const parseZodArgs = async <OptionsShape extends AnyShape>(
   args: string[],
@@ -145,8 +146,14 @@ const zodValueToArgsOption = (
     case 'readonly':
       return zodValueToArgsOption(key, (def as z.core.$ZodOptionalDef).innerType as z.ZodType);
 
-    case 'pipe':
-      return zodPipeToArgsOption(key, def as z.core.$ZodPipeDef);
+    case 'pipe': {
+      const { in: input, out } = def as z.core.$ZodPipeDef;
+
+      // z.preprocess() schemas don't describe what type they take in.
+      return (input as z.ZodType).def.type === 'transform'
+        ? { type: zodValueTypeToArgsOptionType(getSchemaInner(out as z.ZodType).def) }
+        : zodValueToArgsOption(key, input as z.ZodType);
+    }
 
     case 'union': {
       const argsOption = (def as z.core.$ZodUnionDef).options
@@ -160,20 +167,6 @@ const zodValueToArgsOption = (
   }
 
   return new Error(`create does not know how to parse --${key}'s Zod type on the CLI: ${def.type}`);
-};
-
-const zodPipeToArgsOption = (
-  key: string,
-  def: z.core.$ZodPipeDef,
-): Error | ParseArgsOptionDescriptor => {
-  if ((def.in as z.ZodType).def.type !== 'transform') {
-    return zodValueToArgsOption(key, def.in as z.ZodType);
-  }
-
-  // z.preprocess() schemas don't describe what type they take in.
-  const output = zodValueToArgsOption(key, def.out as z.ZodType);
-
-  return !(output instanceof Error) && output.type === 'boolean' ? output : { type: 'string' };
 };
 
 const zodValueTypeToArgsOptionType = (def: z.core.$ZodTypeDef): ParseArgsOptionsType =>

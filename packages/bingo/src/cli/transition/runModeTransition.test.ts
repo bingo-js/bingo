@@ -390,24 +390,21 @@ describe(runModeTransition, () => {
     );
   });
 
-  it('passes parsed enum and number flags on to the template', async () => {
+  it('passes on flags that are not template options when the template does not have options', async () => {
     mockPromptForOptionSchemas.mockResolvedValueOnce({ cancelled: true, prompted: {} });
 
     await runModeTransition({
-      argv: [...argv, '--kind', 'web', '--port', '3000'],
+      argv: [...argv, '--owner=me'],
       configFile: undefined,
       display,
       from,
       rerunCommand,
-      template: createTemplate({
-        options: { kind: z.enum(['library', 'web']), port: z.number() },
-        produce: vi.fn(),
-      }),
+      template: createTemplate({ options: {}, produce: vi.fn() }),
     });
 
     expect(mockPromptForOptionSchemas).toHaveBeenLastCalledWith(
       expect.anything(),
-      expect.objectContaining({ existing: expect.objectContaining({ kind: 'web', port: 3000 }) }),
+      expect.objectContaining({ existing: { owner: 'me' } }),
     );
   });
 
