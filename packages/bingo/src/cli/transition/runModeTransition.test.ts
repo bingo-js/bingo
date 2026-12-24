@@ -360,27 +360,29 @@ describe(runModeTransition, () => {
     expect(mockLogRerunSuggestion).toHaveBeenCalledWith(rerunCommand, {});
   });
 
-  it('passes config file and flag options to prepareOptions before transforms, and its results on to the template', async () => {
+  it('passes config file and flag options to prepareOptions before transforms, and only its results on to the template', async () => {
     const zLength = z.string().transform((value) => value.length);
     mockReadConfigSettings.mockResolvedValueOnce({ options: { both: 'a', config: 'ab' } });
     mockPrepareOptions.mockResolvedValueOnce({ both: 3, config: 2 });
     mockPromptForOptionSchemas.mockResolvedValueOnce({ cancelled: true, prompted: {} });
 
     await runModeTransition({
-      argv: [...argv, '--both', 'abc'],
+      argv: [...argv, '--both', 'abc', '--dropped', 'abc'],
       configFile: 'example.config.ts',
       display,
       from,
       rerunCommand,
       template: createTemplate({
-        options: { both: zLength, config: zLength },
+        options: { both: zLength, config: zLength, dropped: z.string().transform(() => undefined) },
         produce: vi.fn(),
       }),
     });
 
     expect(mockPrepareOptions).toHaveBeenLastCalledWith(
       expect.anything(),
-      expect.objectContaining({ existing: { both: 'abc', config: 'ab', directory: '.' } }),
+      expect.objectContaining({
+        existing: { both: 'abc', config: 'ab', directory: '.', dropped: 'abc' },
+      }),
     );
     expect(mockPromptForOptionSchemas).toHaveBeenLastCalledWith(
       expect.anything(),

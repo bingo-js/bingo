@@ -69,8 +69,12 @@ export const runModeSetup = async <
     return { error: providedOptions, status: cliStatuses.error };
   }
 
+  const providedEntries = Object.entries(providedOptions);
+  const providedBaseOptions = Object.fromEntries(
+    providedEntries.filter(([key]) => !(key in template.options)),
+  );
   const providedTemplateOptions = Object.fromEntries(
-    Object.entries(providedOptions).filter(([key]) => key in template.options),
+    providedEntries.filter(([key]) => key in template.options),
   ) as ProvidedOptions<OptionsShape>;
 
   const directory = await promptForDirectory({
@@ -116,7 +120,7 @@ export const runModeSetup = async <
     existing: {
       directory,
       repository,
-      ...providedOptions,
+      ...providedBaseOptions,
       ...preparedOptions,
     },
     system,

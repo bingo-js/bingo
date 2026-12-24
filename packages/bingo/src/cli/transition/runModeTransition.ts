@@ -171,7 +171,7 @@ export const runModeTransition = async <
   }
 
   const baseOptions = await promptForOptionSchemas(template, {
-    existing: { ...providedOptions, ...preparedOptions } as Partial<InferredObject<OptionsShape>>,
+    existing: (preparedOptions || providedOptions) as Partial<InferredObject<OptionsShape>>,
     system,
   });
   if (baseOptions.cancelled) {

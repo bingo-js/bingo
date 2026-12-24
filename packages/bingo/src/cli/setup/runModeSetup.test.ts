@@ -187,7 +187,7 @@ describe(runModeSetup, () => {
 
   it('passes parsed enum and number flags on to the template', async () => {
     mockPromptForDirectory.mockResolvedValueOnce('test-directory');
-    mockPrepareOptions.mockResolvedValueOnce({});
+    mockPrepareOptions.mockResolvedValueOnce({ kind: 'web', port: 3000 });
     mockPromptForOptionSchemas.mockResolvedValueOnce({ cancelled: true, prompted: {} });
 
     await runModeSetup({
@@ -204,6 +204,39 @@ describe(runModeSetup, () => {
     expect(mockPromptForOptionSchemas).toHaveBeenLastCalledWith(
       expect.anything(),
       expect.objectContaining({ existing: expect.objectContaining({ kind: 'web', port: 3000 }) }),
+    );
+  });
+
+  it('passes flags to prepareOptions before transforms, and only its results on to the template', async () => {
+    mockPromptForDirectory.mockResolvedValueOnce('test-directory');
+    mockPrepareOptions.mockResolvedValueOnce({ title: 3 });
+    mockPromptForOptionSchemas.mockResolvedValueOnce({ cancelled: true, prompted: {} });
+
+    await runModeSetup({
+      argv: [...argv, '--dropped', 'abc', '--title', 'abc'],
+      display,
+      from,
+      rerunCommand,
+      template: createTemplate({
+        options: {
+          dropped: z.string().transform(() => undefined),
+          title: z.string().transform((title) => title.length),
+        },
+        produce: vi.fn(),
+      }),
+    });
+
+    expect(mockPrepareOptions).toHaveBeenLastCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        existing: { directory: 'test-directory', dropped: 'abc', title: 'abc' },
+      }),
+    );
+    expect(mockPromptForOptionSchemas).toHaveBeenLastCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        existing: { directory: 'test-directory', repository: 'test-directory', title: 3 },
+      }),
     );
   });
 
