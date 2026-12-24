@@ -187,7 +187,7 @@ export const resolveOptions = async <OptionsShape extends AnyShape, Refinements>
     flags: omitErrored(optionFlags, errors),
     fs: createReadOnlyFileSystem(directory, fs),
     offline,
-    repository: isSetup ? (flags.repository ?? directory) : undefined,
+    repository: isSetup ? directory : undefined,
     runner: runner ?? createSystemRunner(getClosestExistingDirectory(directory)),
   });
   const { missing, options } = await fillDefaults(template.options, inferred.values);

@@ -301,12 +301,17 @@ describe(resolveOptions, () => {
       mockTryImportConfig.mockResolvedValueOnce(new Error('Oh no!'));
 
       const actual = await resolveOptions(template, {
-        args: ['--name', 'abc'],
+        args: ['--names', 'abc'],
         configFile: 'custom.js',
         directory: root,
       });
 
-      expect(actual).toEqual({ errors: [{ message: 'Oh no!' }] });
+      expect(actual).toEqual({
+        errors: [
+          { message: 'Unknown CLI flag: --names. Did you mean --name?', option: 'names' },
+          { message: 'Oh no!' },
+        ],
+      });
     });
 
     it('returns an error when the template package cannot be found', async () => {
@@ -503,20 +508,41 @@ describe(resolveOptions, () => {
     expect(prepare).toHaveBeenCalledWith(expect.objectContaining({ options: { directory: root } }));
   });
 
-  it('gives prepare() an empty directory when it does not exist yet', async () => {
-    const actual = await resolveOptions(
+  describe("prepare()'s readDirectory", () => {
+    const createReader = (directoryPath: string) =>
       createTemplate({
         options: { name: z.string() },
         prepare: ({ take }) => ({
           name: async () =>
-            await take(async ({ fs }) => JSON.stringify(await fs.readDirectory('.'))),
+            await take(async ({ fs }) => JSON.stringify(await fs.readDirectory(directoryPath))),
         }),
         produce: vi.fn(),
-      }),
-      { directory: path.join(root, 'created'), mode: 'setup', offline: true },
-    );
+      });
 
-    expect(actual.settings?.options).toEqual({ name: '[]' });
+    it('treats the directory as empty when it does not exist yet', async () => {
+      const settings = {
+        directory: path.join(root, 'created'),
+        mode: 'setup',
+        offline: true,
+      } as const;
+
+      const actual = await resolveOptions(createReader('.'), settings);
+
+      expect(actual.settings?.options).toEqual({ name: '[]' });
+      await expect(resolveOptions(createReader('missing'), settings)).rejects.toThrow('ENOENT');
+    });
+
+    it('reads the directory when it exists', async () => {
+      await fs.writeFile(path.join(root, 'file.txt'), '');
+
+      const actual = await resolveOptions(createReader('.'), {
+        directory: root,
+        mode: 'transition',
+        offline: true,
+      });
+
+      expect(actual.settings?.options).toEqual({ name: '["file.txt"]' });
+    });
   });
 
   it('uses defaults of schemas with async refinements', async () => {
