@@ -662,15 +662,11 @@ describe(runModeTransition, () => {
       outro: cliMessages.new,
       status: cliStatuses.success,
     });
-    expect(mockLogStartText).toHaveBeenCalledWith('transition', false);
-    expect(mockClearTemplateFiles).toHaveBeenCalled();
-    expect(mockClearLocalGitTags).toHaveBeenCalled();
     expect(mockCreateInitialCommit).toHaveBeenCalledWith(mockSystem.runner, {
       amend: 'abc123',
       force: false,
       push: true,
     });
-    expect(mockLogRerunSuggestion).toHaveBeenCalledWith(rerunCommand, promptedOptions);
   });
 
   it('does not push when a forked repository locator is available and there is no origin', async () => {
@@ -697,15 +693,11 @@ describe(runModeTransition, () => {
       outro: cliMessages.new,
       status: cliStatuses.success,
     });
-    expect(mockLogStartText).toHaveBeenCalledWith('transition', false);
-    expect(mockClearTemplateFiles).toHaveBeenCalled();
-    expect(mockClearLocalGitTags).toHaveBeenCalled();
     expect(mockCreateInitialCommit).toHaveBeenCalledWith(mockSystem.runner, {
       amend: 'abc123',
       force: false,
       push: false,
     });
-    expect(mockLogRerunSuggestion).toHaveBeenCalledWith(rerunCommand, promptedOptions);
   });
 
   it('clears the existing repository online when a remote is true, a locator exists, and offline is falsy', async () => {

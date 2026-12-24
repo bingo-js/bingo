@@ -38,7 +38,7 @@ describe(createInitialCommit, () => {
   });
 
   test('pushes to the remote when push is true', async () => {
-    const runner = vi.fn();
+    const runner = vi.fn().mockResolvedValue({ failed: false });
 
     await createInitialCommit(runner, { push: true });
 
@@ -65,7 +65,7 @@ describe(createInitialCommit, () => {
       'git push -u origin main --force-with-lease=main:abc123',
     ],
   ])('pushes %s', async (_, amend, command) => {
-    const runner = vi.fn();
+    const runner = vi.fn().mockResolvedValue({ failed: false });
 
     await createInitialCommit(runner, { amend, force: false, push: true });
 

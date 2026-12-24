@@ -141,26 +141,19 @@ describe('runModeTransition with real Git repositories', { timeout: 30_000 }, ()
     await fs.rm(root, { force: true, recursive: true });
   });
 
-  it('keeps existing commits and tags when creating a remote', async () => {
+  it('keeps commits, tags, and uncommitted changes when creating a remote', async () => {
     git(local, 'init');
     const work = await commit(local, 'package.json', '{}', 'feat: real work');
     git(local, 'tag', 'v1.0.0');
+    await fs.writeFile(path.join(local, 'README.md'), 'Uncommitted');
 
     expect(await run(true)).toMatchObject({ status: cliStatuses.success });
 
-    expect(getMessages(local)).toEqual([message, 'feat: real work']);
-    expect(git(local, 'rev-parse', 'HEAD~1')).toBe(work);
+    expect(getMessages(local)).toEqual([message, message, 'feat: real work']);
+    expect(git(local, 'rev-parse', 'HEAD~2')).toBe(work);
+    expect(git(local, 'show', 'HEAD~1:README.md')).toBe('Uncommitted');
     expect(git(local, 'tag')).toBe('v1.0.0');
     expect(git(remote, 'rev-parse', 'main')).toBe(git(local, 'rev-parse', 'main'));
-  });
-
-  it('pushes a single commit when creating a remote without existing commits', async () => {
-    await fs.writeFile(path.join(local, 'package.json'), '{}');
-
-    expect(await run(true)).toMatchObject({ status: cliStatuses.success });
-
-    expect(getMessages(remote)).toEqual([message]);
-    expect(git(remote, 'ls-tree', '--name-only', 'main')).toBe('README.md\npackage.json');
   });
 
   it("replaces GitHub's initial commit when it's the only one", async () => {

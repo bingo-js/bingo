@@ -1,4 +1,4 @@
-import type { SystemRunner, SystemRunnerResult } from 'bingo-systems';
+import type { SystemRunner } from 'bingo-systems';
 
 export interface CreateInitialCommitSettings {
   /** Hash of the commit to replace, both locally and on the remote. */
@@ -12,17 +12,19 @@ export const createInitialCommit = async (
   { amend, force = true, push }: CreateInitialCommitSettings,
 ): Promise<Error | undefined> => {
   const lease = amend ? ` --force-with-lease=main:${amend}` : '';
-  let result: SystemRunnerResult | undefined;
 
-  for (const command of [
-    `git add -A`,
+  await runner('git add -A');
+  await runner(
     `git commit --message feat:\\ initialized\\ repo\\ ✨ ${amend ? '--amend ' : ''}--no-gpg-sign`,
-    ...(push ? [`git push -u origin main${force ? ' --force' : lease}`] : []),
-  ]) {
-    result = await runner(command);
+  );
+
+  if (!push) {
+    return undefined;
   }
 
-  return push && result?.failed
-    ? new Error('Could not push to the main branch on GitHub.', { cause: result })
+  const pushed = await runner(`git push -u origin main${force ? ' --force' : lease}`);
+
+  return pushed.failed
+    ? new Error('Could not push to the main branch on GitHub.', { cause: pushed })
     : undefined;
 };
