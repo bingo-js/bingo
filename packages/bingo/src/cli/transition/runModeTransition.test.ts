@@ -664,6 +664,7 @@ describe(runModeTransition, () => {
       outro: cliMessages.new,
       status: cliStatuses.success,
     });
+    expect(mockGetRemoteBranchError).not.toHaveBeenCalled();
     expect(mockCreateInitialCommit).toHaveBeenCalledWith(mockSystem.runner, {
       amend: true,
       push: false,

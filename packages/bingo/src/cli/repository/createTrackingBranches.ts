@@ -5,7 +5,7 @@ export const createTrackingBranches = async (
   remote: RepositoryLocator | undefined,
   runner: SystemRunner,
 ): Promise<void> => {
-  await runner('git init -b main');
+  await runner('git -c init.defaultBranch=main init');
 
   if (remote) {
     await runner(`git remote add origin https://github.com/${remote.owner}/${remote.repository}`);

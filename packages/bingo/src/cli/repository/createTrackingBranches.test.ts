@@ -11,7 +11,7 @@ describe(createTrackingBranches, () => {
     expect(runner.mock.calls).toMatchInlineSnapshot(`
 			[
 			  [
-			    "git init -b main",
+			    "git -c init.defaultBranch=main init",
 			  ],
 			  [
 			    "git remote add origin https://github.com/TestOwner/test-repository",

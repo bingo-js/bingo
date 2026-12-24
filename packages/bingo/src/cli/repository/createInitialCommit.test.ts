@@ -80,6 +80,27 @@ describe(createInitialCommit, () => {
     expect(actual).toBeUndefined();
   });
 
+  test('returns undefined when pushing fails because there are no files', async () => {
+    const runner = vi
+      .fn()
+      .mockResolvedValueOnce({ failed: false })
+      .mockResolvedValueOnce({ failed: true })
+      .mockResolvedValueOnce({ failed: true })
+      .mockResolvedValueOnce({ failed: false, stdout: '' });
+
+    const actual = await createInitialCommit(runner, { push: true });
+
+    expect(actual).toBeUndefined();
+  });
+
+  test('returns an error when every command fails', async () => {
+    const runner = vi.fn().mockResolvedValue({ failed: true });
+
+    const actual = await createInitialCommit(runner, { push: true });
+
+    expect(actual).toBeInstanceOf(AggregateError);
+  });
+
   test('returns an error with each failure when pushing fails', async () => {
     const commitFailure = Object.assign(new Error('Commit failed.'), { failed: true });
     const pushFailure = Object.assign(new Error('Push failed.'), { failed: true });
@@ -87,7 +108,8 @@ describe(createInitialCommit, () => {
       .fn()
       .mockResolvedValueOnce({ failed: false })
       .mockResolvedValueOnce(commitFailure)
-      .mockResolvedValueOnce(pushFailure);
+      .mockResolvedValueOnce(pushFailure)
+      .mockResolvedValueOnce({ failed: false, stdout: 'README.md' });
 
     const actual = await createInitialCommit(runner, { push: true });
 

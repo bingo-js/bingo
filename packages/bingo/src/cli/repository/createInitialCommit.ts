@@ -20,7 +20,13 @@ export const createInitialCommit = async (
   }
 
   // Committing fails when there's nothing to commit, so that alone isn't reported.
-  return push && results.at(-1)?.failed
+  if (!push || !results.at(-1)?.failed) {
+    return undefined;
+  }
+
+  // Pushing fails when there's nothing to push, such as in setup mode with --skip-files.
+  const files = await runner('git ls-files');
+  return files.failed || files.stdout
     ? new AggregateError(
         results.filter((result) => result.failed),
         'Could not push to the main branch on GitHub.',
