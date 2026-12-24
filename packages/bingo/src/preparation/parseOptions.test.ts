@@ -28,10 +28,10 @@ describe(parseOptions, () => {
     const options = {
       missing: z.string().default('abc'),
       required: z.string(),
-      undefined: z.string().transform(Number),
+      skipped: z.string().transform(Number),
     };
 
-    expect(await parseOptions(options, { undefined: undefined })).toEqual({});
+    expect(await parseOptions(options, { skipped: undefined })).toEqual({});
   });
 
   it('keeps values that do not have a schema', async () => {

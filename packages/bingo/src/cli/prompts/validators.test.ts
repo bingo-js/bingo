@@ -71,6 +71,16 @@ describe('validators', () => {
       expect(await validate('6')).toMatch(/Too big/);
     });
 
+    it("returns a transform's error message when it throws", async () => {
+      const validate = validatorFromSchema(
+        z.string().transform(() => {
+          throw new Error('Oh no!');
+        }),
+      );
+
+      expect(await validate('abc')).toBe('Oh no!');
+    });
+
     it('validates when the schema has an async transform', async () => {
       const validate = validatorFromSchema(z.email().transform((value) => Promise.resolve(value)));
 

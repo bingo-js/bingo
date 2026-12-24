@@ -471,6 +471,7 @@ However, some properties will cause `testTemplate` to throw an error if they're 
 ### `options` {#testtemplate-options}
 
 Simulated user-provided [template options](/build/apis/create-template#options) may be provided under `options`.
+As with [`produceTemplate`](/build/apis/produce-template#options), they are given directly to the template, without running [any transforms](/build/apis/create-template#options-with-transforms).
 
 For example, this test asserts that a template creates an `.nvmrc` file with content equal to its `version` option:
 

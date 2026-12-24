@@ -171,4 +171,34 @@ describe(promptForOptionSchema, () => {
     expect(await validate('201')).toMatch(/Too big/);
     expect(await validate('abc')).toBe('Please enter a numeric value.');
   });
+
+  it('prompts for text when the schema is a union of a literal and a string', async () => {
+    mockText.mockResolvedValueOnce('abc');
+
+    const actual = await promptForOptionSchema(
+      'title',
+      z.union([z.literal('auto'), z.string()]),
+      undefined,
+      undefined,
+    );
+
+    expect(actual).toBe('abc');
+    expect(mockSelect).not.toHaveBeenCalled();
+  });
+
+  it('does not use a placeholder when the default value is not a string', async () => {
+    mockText.mockResolvedValueOnce('a,b');
+
+    await promptForOptionSchema(
+      'words',
+      z
+        .string()
+        .transform((words) => words.split(','))
+        .default(['abc']),
+      undefined,
+      ['abc'],
+    );
+
+    expect(mockText).toHaveBeenCalledWith(expect.objectContaining({ placeholder: undefined }));
+  });
 });

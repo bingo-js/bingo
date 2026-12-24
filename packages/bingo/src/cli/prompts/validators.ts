@@ -2,6 +2,8 @@ import * as fs from 'node:fs';
 
 import type { z } from 'zod';
 
+import { tryCatchError } from '../../utils/tryCatch.ts';
+
 export const validateNewDirectory = (value?: string): string | undefined => {
   return value && fs.existsSync(value)
     ? `That directory already exists. Please choose another one.`
@@ -19,9 +21,11 @@ export const validatorFromSchema = (
   coerce: (value?: string) => unknown = (value) => value,
 ) => {
   return async (value?: string): Promise<string | undefined> => {
-    return (
-      (await schema.safeParseAsync(coerce(value))).error?.issues[0].message ?? validateText(value)
-    );
+    const result = await tryCatchError(schema.safeParseAsync(coerce(value)));
+
+    return result instanceof Error
+      ? result.message
+      : (result.error?.issues[0].message ?? validateText(value));
   };
 };
 

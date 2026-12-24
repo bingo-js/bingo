@@ -55,7 +55,8 @@ export const promptForOptionSchemas = async <OptionsShape extends AnyShape, Refi
       const omitted = await schema.safeParseAsync(undefined);
 
       if (omitted.success) {
-        if (omitted.data !== undefined) {
+        // Schemas such as z.coerce.string() allow undefined, but only by converting it to 'undefined'.
+        if (schema._zod.optin !== undefined && omitted.data !== undefined) {
           completed[key] = omitted.data;
         }
         continue;

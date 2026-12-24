@@ -192,6 +192,7 @@ describe(parseZodArgs, () => {
     expect(await parseZodArgs(args, { port: z.number().optional() })).toEqual({ port: 3000 });
     expect(await parseZodArgs(args, { port: z.number().default(1) })).toEqual({ port: 3000 });
     expect(await parseZodArgs(args, { port: z.number().nullable() })).toEqual({ port: 3000 });
+    expect(await parseZodArgs(args, { port: z.number().prefault(1) })).toEqual({ port: 3000 });
     expect(await parseZodArgs(args, { port: z.number().readonly() })).toEqual({ port: 3000 });
     expect(await parseZodArgs(args, { port: z.int() })).toEqual({ port: 3000 });
   });
@@ -248,9 +249,16 @@ describe(parseZodArgs, () => {
     ['object first', z.union([z.object({}), z.string()])],
     ['transformed', z.union([z.string(), z.object({})]).transform(() => ({}))],
     ['transformed member', z.union([z.object({}), z.string().transform(() => ({}))])],
+    ['preprocessed', z.preprocess((value) => ({ value }), z.object({ value: z.string() }))],
     ['transformed prefault', z.string().transform(Number).prefault('1')],
   ])('schema accepting a string or a rich value: %s', async (_, value) => {
     expect(await parseZodArgs(['--value', 'abc'], { value })).toEqual({ value: 'abc' });
+  });
+
+  test('preprocessed boolean without a value', async () => {
+    const options = { value: z.preprocess((value) => value, z.boolean()) };
+
+    expect(await parseZodArgs(['--value'], options)).toEqual({ value: true });
   });
 
   test('union of unsupported objects parsing failure', async () => {

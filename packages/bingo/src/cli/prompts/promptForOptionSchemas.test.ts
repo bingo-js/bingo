@@ -122,10 +122,24 @@ describe(promptForOptionSchemas, () => {
     expect(actual).toEqual({ cancelled: true, prompted: {} });
   });
 
+  it('leaves out an omitted option when its schema would coerce undefined', async () => {
+    const template = createTemplate({
+      options: { value: z.coerce.string() },
+      produce: vi.fn(),
+    });
+
+    const actual = await promptForOptionSchemas(template, {
+      existing: {},
+      system,
+    });
+
+    expect(actual).toEqual({ cancelled: false, completed: { directory }, prompted: {} });
+  });
+
   it('transforms prompted values only for completed options', async () => {
     mockPromptForOptionSchema.mockResolvedValueOnce('abc');
     const template = createTemplate({
-      options: { value: z.string().transform((value) => value.length) },
+      options: { value: z.string().transform((value) => Promise.resolve(value.length)) },
       produce: vi.fn(),
     });
 
@@ -144,10 +158,15 @@ describe(promptForOptionSchemas, () => {
   it('uses the transformed value of an omitted option when it does not need to be prompted for', async () => {
     const template = createTemplate({
       options: {
-        value: z
+        optional: z
           .string()
           .optional()
-          .transform((value) => value ?? 'fallback'),
+          .transform((value) => value?.length ?? 0),
+        withDefault: z
+          .string()
+          .default('abc')
+          .optional()
+          .transform((value) => value?.length ?? 0),
       },
       produce: vi.fn(),
     });
@@ -159,7 +178,7 @@ describe(promptForOptionSchemas, () => {
 
     expect(actual).toEqual({
       cancelled: false,
-      completed: { directory, value: 'fallback' },
+      completed: { directory, optional: 0, withDefault: 3 },
       prompted: {},
     });
     expect(mockPromptForOptionSchema).not.toHaveBeenCalled();

@@ -263,6 +263,10 @@ Running that template with `--email hello@example.com` would provide `{ github: 
 
 Values returned by `prepare()` are not run through schemas, so they should already be in the transformed format.
 
+:::caution
+Transforms may be run more than once on the same provided value, so they shouldn't have side effects.
+:::
+
 #### Options for Setup
 
 Templates on their own do are not required to have any particular named options.

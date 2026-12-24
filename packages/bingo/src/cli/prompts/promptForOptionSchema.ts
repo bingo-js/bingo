@@ -31,6 +31,7 @@ export const promptForOptionSchema = async (
   const message = description
     ? `What will the ${description} be? (--${key})`
     : `What will the --${key} be?`;
+  const placeholder = typeof defaultValue === 'string' ? defaultValue : undefined;
   let value: unknown;
 
   while (value === undefined || value === '') {
@@ -59,7 +60,7 @@ export const promptForOptionSchema = async (
         value = Number(
           await prompts.text({
             message,
-            placeholder: defaultValue as string,
+            placeholder,
             validate: async (text) =>
               validateNumber(text) ?? (await validatorFromSchema(schema, Number)(text)),
           }),
@@ -85,7 +86,7 @@ export const promptForOptionSchema = async (
       default:
         return await prompts.text({
           message,
-          placeholder: defaultValue as string,
+          placeholder,
           validate: validatorFromSchema(schema),
         });
     }

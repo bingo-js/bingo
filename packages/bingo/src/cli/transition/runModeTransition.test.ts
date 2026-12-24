@@ -357,6 +357,28 @@ describe(runModeTransition, () => {
       status: cliStatuses.error,
     });
     expect(mockClearTemplateFiles).not.toHaveBeenCalled();
+    expect(mockLogRerunSuggestion).toHaveBeenCalledWith(rerunCommand, {});
+  });
+
+  it('keeps the directory when its schema does not allow it', async () => {
+    mockPromptForOptionSchemas.mockResolvedValueOnce({ cancelled: true, prompted: {} });
+
+    await runModeTransition({
+      argv,
+      configFile: undefined,
+      display,
+      from,
+      rerunCommand,
+      template: createTemplate({
+        options: { directory: z.string().min(2) },
+        produce: vi.fn(),
+      }),
+    });
+
+    expect(mockPrepareOptions).toHaveBeenLastCalledWith(
+      expect.objectContaining({ options: {} }),
+      expect.objectContaining({ existing: { directory: '.' } }),
+    );
   });
 
   it('passes config file and flag options to prepareOptions before transforms, and only its results on to the template', async () => {
@@ -366,20 +388,29 @@ describe(runModeTransition, () => {
     mockPromptForOptionSchemas.mockResolvedValueOnce({ cancelled: true, prompted: {} });
 
     await runModeTransition({
-      argv: [...argv, '--both', 'abc'],
+      argv: [...argv, '--both', 'abc', '--dropped', 'abc'],
       configFile: 'example.config.ts',
       display,
       from,
       rerunCommand,
       template: createTemplate({
-        options: { both: zLength, config: zLength },
+        options: {
+          both: zLength,
+          config: zLength,
+          dropped: z
+            .string()
+            .transform(() => undefined)
+            .optional(),
+        },
         produce: vi.fn(),
       }),
     });
 
     expect(mockPrepareOptions).toHaveBeenLastCalledWith(
       expect.anything(),
-      expect.objectContaining({ existing: { both: 'abc', config: 'ab', directory: '.' } }),
+      expect.objectContaining({
+        existing: { both: 'abc', config: 'ab', directory: '.', dropped: 'abc' },
+      }),
     );
     expect(mockPromptForOptionSchemas).toHaveBeenLastCalledWith(
       expect.anything(),

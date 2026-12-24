@@ -164,6 +164,27 @@ describe(resolveRemoteRepositoryToCreate, () => {
     expect(actual).toEqual({ owner: stubOwner, repository: stubRepository });
   });
 
+  it("applies the owner schema's changes to the prompted owner", async () => {
+    mockPromptForOptionSchema.mockResolvedValueOnce(` ${stubOwner} `);
+    mockHasAccessToOwner.mockResolvedValueOnce(true);
+
+    const actual = await resolveRemoteRepositoryToCreate(
+      { repository: stubRepository },
+      {
+        ...mockSystem,
+        runner: vi.fn().mockResolvedValueOnce({}),
+      },
+      createTemplate({
+        options: {
+          owner: z.string().trim() as unknown,
+        },
+        produce: vi.fn(),
+      }),
+    );
+
+    expect(actual).toEqual({ owner: stubOwner, repository: stubRepository });
+  });
+
   it('re-prompts when the prompted owner is not accessible', async () => {
     const inaccessibleOwner = 'inaccessible-owner';
 

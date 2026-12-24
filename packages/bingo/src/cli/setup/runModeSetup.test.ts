@@ -249,6 +249,34 @@ describe(runModeSetup, () => {
     );
   });
 
+  it('keeps the directory and repository when their schemas do not allow them', async () => {
+    mockPromptForDirectory.mockResolvedValueOnce('test-directory');
+    mockPrepareOptions.mockResolvedValueOnce({});
+    mockPromptForOptionSchemas.mockResolvedValueOnce({ cancelled: true, prompted: {} });
+
+    await runModeSetup({
+      argv,
+      display,
+      from,
+      rerunCommand,
+      template: createTemplate({
+        options: { directory: z.string().max(3), repository: z.string().max(3) },
+        produce: vi.fn(),
+      }),
+    });
+
+    expect(mockPrepareOptions).toHaveBeenLastCalledWith(
+      expect.objectContaining({ options: { repository: expect.anything() } }),
+      expect.objectContaining({ existing: { directory: 'test-directory' } }),
+    );
+    expect(mockPromptForOptionSchemas).toHaveBeenLastCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        existing: { directory: 'test-directory', repository: 'test-directory' },
+      }),
+    );
+  });
+
   it('passes only template flags to prepareOptions', async () => {
     mockPrepareOptions.mockClear();
     mockPromptForDirectory.mockResolvedValueOnce('test-directory');

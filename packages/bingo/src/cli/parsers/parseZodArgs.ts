@@ -151,7 +151,7 @@ const zodValueToArgsOption = (
       return zodValueToArgsOption(key, (def as z.core.$ZodOptionalDef).innerType as z.ZodType);
 
     case 'pipe':
-      return zodValueToArgsOption(key, (def as z.core.$ZodPipeDef).in as z.ZodType);
+      return zodPipeToArgsOption(key, def as z.core.$ZodPipeDef);
 
     case 'union': {
       const argsOption = (def as z.core.$ZodUnionDef).options
@@ -165,6 +165,20 @@ const zodValueToArgsOption = (
   }
 
   return new Error(`create does not know how to parse --${key}'s Zod type on the CLI: ${def.type}`);
+};
+
+const zodPipeToArgsOption = (
+  key: string,
+  def: z.core.$ZodPipeDef,
+): Error | ParseArgsOptionDescriptor => {
+  if ((def.in as z.ZodType).def.type !== 'transform') {
+    return zodValueToArgsOption(key, def.in as z.ZodType);
+  }
+
+  // z.preprocess() takes in unknown values, so they're strings unless it's for a boolean.
+  const output = zodValueToArgsOption(key, def.out as z.ZodType);
+
+  return !(output instanceof Error) && output.type === 'boolean' ? output : { type: 'string' };
 };
 
 const zodValueTypeToArgsOptionType = (def: z.core.$ZodTypeDef): ParseArgsOptionsType =>

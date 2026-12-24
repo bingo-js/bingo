@@ -14,6 +14,7 @@ import { runSpinnerTask } from '../display/runSpinnerTask.ts';
 import { logRerunSuggestion } from '../loggers/logRerunSuggestion.ts';
 import { logStartText } from '../loggers/logStartText.ts';
 import { cliMessages } from '../messages.ts';
+import { allowDirectoryOption } from '../parsers/allowDirectoryOption.ts';
 import { parseZodArgs } from '../parsers/parseZodArgs.ts';
 import { promptForOptionSchemas } from '../prompts/promptForOptionSchemas.ts';
 import type { RepositoryVisibility } from '../remotes/types.ts';
@@ -97,11 +98,14 @@ export const runModeTransition = async <
     ...providedOptions,
     directory,
   } as ProvidedOptions<OptionsShape>;
+  const preparableTemplate = await allowDirectoryOption(template, directory);
 
   // Templates infer options from files on disk, so clearing must happen before
   // prepareOptions. It can't be undone, so it's refused on uncommitted changes.
   if (repositoryLocator) {
-    const parsedOptions = await tryCatchError(parseOptions(template.options, existingOptions));
+    const parsedOptions = await tryCatchError(
+      parseOptions(preparableTemplate.options, existingOptions),
+    );
     if (parsedOptions instanceof Error) {
       logRerunSuggestion(rerunCommand, rerunOptions);
       return { error: parsedOptions, status: cliStatuses.error };
@@ -162,7 +166,7 @@ export const runModeTransition = async <
       'Inferring options from existing repository',
       'Inferred options from existing repository',
       async () => {
-        return await prepareOptions(template, {
+        return await prepareOptions(preparableTemplate, {
           ...system,
           existing: existingOptions,
           offline,

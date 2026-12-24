@@ -14,6 +14,7 @@ import { runSpinnerTask } from '../display/runSpinnerTask.ts';
 import { logRerunSuggestion } from '../loggers/logRerunSuggestion.ts';
 import { logStartText } from '../loggers/logStartText.ts';
 import { cliMessages } from '../messages.ts';
+import { allowDirectoryOption } from '../parsers/allowDirectoryOption.ts';
 import { parseZodArgs } from '../parsers/parseZodArgs.ts';
 import { promptForDirectory } from '../prompts/promptForDirectory.ts';
 import { promptForOptionSchemas } from '../prompts/promptForOptionSchemas.ts';
@@ -103,7 +104,7 @@ export const runModeSetup = async <
     'Inferring default options from system',
     'Inferred default options from system',
     async () => {
-      return await prepareOptions(template, {
+      return await prepareOptions(await allowDirectoryOption(template, directory), {
         ...system,
         existing: { ...providedTemplateOptions, directory },
         offline,
