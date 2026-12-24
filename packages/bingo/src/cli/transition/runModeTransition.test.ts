@@ -114,6 +114,14 @@ vi.mock('../repository/checkUncommittedChanges.js', () => ({
   },
 }));
 
+const mockListIgnoredFiles = vi.fn().mockResolvedValue([]);
+
+vi.mock('../repository/listIgnoredFiles.js', () => ({
+  get listIgnoredFiles() {
+    return mockListIgnoredFiles;
+  },
+}));
+
 const mockClearTemplateFiles = vi.fn();
 
 vi.mock('./clearTemplateFiles.js', () => ({
@@ -409,6 +417,109 @@ describe(runModeTransition, () => {
     expect(mockPrepareOptions).not.toHaveBeenCalled();
     expect(mockPromptForOptionSchemas).not.toHaveBeenCalled();
     expect(mockLogRerunSuggestion).toHaveBeenCalledWith(rerunCommand, {});
+  });
+
+  it('returns an error listing ignored files without clearing the existing repository when a forked repository locator is available', async () => {
+    mockGetForkedRepositoryLocator.mockResolvedValueOnce('a/b');
+    mockGetGitRepositoryType.mockResolvedValueOnce('root');
+    mockCheckUncommittedChanges.mockResolvedValueOnce('clean');
+    mockListIgnoredFiles.mockResolvedValueOnce(['.env', 'my file.txt']);
+
+    const actual = await runModeTransition({
+      argv,
+      configFile: undefined,
+      display,
+      from,
+      rerunCommand,
+      template: templateWithRepository,
+    });
+
+    expect(actual).toEqual({
+      error: new Error(
+        'Transitioning a repository cloned from a/b clears all of its files, but this one has files ignored by Git that would be deleted:\n- .env\n- my file.txt\nMove or delete them, then re-run.',
+      ),
+      status: cliStatuses.error,
+    });
+    expect(mockListIgnoredFiles).toHaveBeenCalledWith(mockSystem.runner);
+    expect(mockClearTemplateFiles).not.toHaveBeenCalled();
+    expect(mockClearLocalGitTags).not.toHaveBeenCalled();
+    expect(mockPrepareOptions).not.toHaveBeenCalled();
+    expect(mockLogRerunSuggestion).toHaveBeenCalledWith(rerunCommand, {});
+  });
+
+  it('truncates a long list of ignored files', async () => {
+    mockGetForkedRepositoryLocator.mockResolvedValueOnce('a/b');
+    mockGetGitRepositoryType.mockResolvedValueOnce('root');
+    mockCheckUncommittedChanges.mockResolvedValueOnce('clean');
+    mockListIgnoredFiles.mockResolvedValueOnce(
+      Array.from({ length: 12 }, (_, i) => `file-${String(i)}`),
+    );
+
+    const actual = await runModeTransition({
+      argv,
+      configFile: undefined,
+      display,
+      from,
+      rerunCommand,
+      template: templateWithRepository,
+    });
+
+    expect(actual).toEqual({
+      error: new Error(
+        `Transitioning a repository cloned from a/b clears all of its files, but this one has files ignored by Git that would be deleted:\n${Array.from({ length: 10 }, (_, i) => `- file-${String(i)}`).join('\n')}\n- ...and 2 more\nMove or delete them, then re-run.`,
+      ),
+      status: cliStatuses.error,
+    });
+    expect(mockClearTemplateFiles).not.toHaveBeenCalled();
+  });
+
+  it('lists exactly the maximum number of ignored files without a truncation line', async () => {
+    mockGetForkedRepositoryLocator.mockResolvedValueOnce('a/b');
+    mockGetGitRepositoryType.mockResolvedValueOnce('root');
+    mockCheckUncommittedChanges.mockResolvedValueOnce('clean');
+    mockListIgnoredFiles.mockResolvedValueOnce(
+      Array.from({ length: 10 }, (_, i) => `file-${String(i)}`),
+    );
+
+    const actual = await runModeTransition({
+      argv,
+      configFile: undefined,
+      display,
+      from,
+      rerunCommand,
+      template: templateWithRepository,
+    });
+
+    expect(actual).toEqual({
+      error: new Error(
+        `Transitioning a repository cloned from a/b clears all of its files, but this one has files ignored by Git that would be deleted:\n${Array.from({ length: 10 }, (_, i) => `- file-${String(i)}`).join('\n')}\nMove or delete them, then re-run.`,
+      ),
+      status: cliStatuses.error,
+    });
+  });
+
+  it("returns an error without clearing the existing repository when ignored files can't be determined", async () => {
+    mockGetForkedRepositoryLocator.mockResolvedValueOnce('a/b');
+    mockGetGitRepositoryType.mockResolvedValueOnce('root');
+    mockCheckUncommittedChanges.mockResolvedValueOnce('clean');
+    mockListIgnoredFiles.mockResolvedValueOnce(undefined);
+
+    const actual = await runModeTransition({
+      argv,
+      configFile: undefined,
+      display,
+      from,
+      rerunCommand,
+      template: templateWithRepository,
+    });
+
+    expect(actual).toEqual({
+      error: new Error(
+        "Transitioning a repository cloned from a/b clears all of its files, but it couldn't be determined whether this one has files ignored by Git. Make sure git is installed and this is a git repository, then re-run.",
+      ),
+      status: cliStatuses.error,
+    });
+    expect(mockClearTemplateFiles).not.toHaveBeenCalled();
   });
 
   it("returns an error without clearing the existing repository when a forked repository locator is available and it isn't a Git repository", async () => {
