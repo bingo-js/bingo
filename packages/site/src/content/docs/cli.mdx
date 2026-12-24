@@ -103,6 +103,9 @@ When enabled, Bingo will:
 
 - Create a remote repository on GitHub if one does not exist, adding it as the `origin` remote
 - Apply any network requests specified by the template to the remote repository
+- Commit and push local files to the remote repository's `main` branch
+
+If you already have a local Git repository, its `main` branch must be checked out.
 
 When disabled, Bingo will not create a remote repository and will skip requests ([`--skip-requests`](#--skip-requests) will default to `true`).
 

@@ -18,6 +18,7 @@ import type { RepositoryVisibility } from '../remotes/types.ts';
 import { checkUncommittedChanges } from '../repository/checkUncommittedChanges.ts';
 import { clearLocalGitTags } from '../repository/clearLocalGitTags.ts';
 import { createInitialCommit } from '../repository/createInitialCommit.ts';
+import { getRemoteBranchError } from '../repository/getRemoteBranchError.ts';
 import { listIgnoredFiles } from '../repository/listIgnoredFiles.ts';
 import { resolveLocalRepository } from '../repository/resolveLocalRepository.ts';
 import { cliStatuses } from '../status.ts';
@@ -126,6 +127,12 @@ export const runModeTransition = async <
       };
     }
 
+    const branchError = requestedRemote && (await getRemoteBranchError(system.runner));
+    if (branchError) {
+      logRerunSuggestion(rerunCommand, rerunOptions);
+      return { error: branchError, status: cliStatuses.error };
+    }
+
     const cleared = await runSpinnerTask(
       display,
       `Clearing from ${repositoryLocator}`,
@@ -228,9 +235,9 @@ export const runModeTransition = async <
           'Creating initial commit',
           'Created initial commit',
           async () => {
-            await createInitialCommit(system.runner, {
+            return await createInitialCommit(system.runner, {
               amend: true,
-              push: !offline,
+              push: !!remote,
             });
           },
         )

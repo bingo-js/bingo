@@ -56,4 +56,47 @@ describe(createInitialCommit, () => {
 			]
 		`);
   });
+
+  test('returns undefined when only committing fails', async () => {
+    const runner = vi
+      .fn()
+      .mockResolvedValueOnce({ failed: false })
+      .mockResolvedValueOnce({ failed: true })
+      .mockResolvedValueOnce({ failed: false });
+
+    const actual = await createInitialCommit(runner, { push: true });
+
+    expect(actual).toBeUndefined();
+  });
+
+  test('returns undefined when committing fails and push is false', async () => {
+    const runner = vi
+      .fn()
+      .mockResolvedValueOnce({ failed: false })
+      .mockResolvedValueOnce({ failed: true });
+
+    const actual = await createInitialCommit(runner, { push: false });
+
+    expect(actual).toBeUndefined();
+  });
+
+  test('returns an error with each failure when pushing fails', async () => {
+    const commitFailure = Object.assign(new Error('Commit failed.'), { failed: true });
+    const pushFailure = Object.assign(new Error('Push failed.'), { failed: true });
+    const runner = vi
+      .fn()
+      .mockResolvedValueOnce({ failed: false })
+      .mockResolvedValueOnce(commitFailure)
+      .mockResolvedValueOnce(pushFailure);
+
+    const actual = await createInitialCommit(runner, { push: true });
+
+    expect(actual).toEqual(
+      new AggregateError(
+        [commitFailure, pushFailure],
+        'Could not push to the main branch on GitHub.',
+      ),
+    );
+    expect((actual as AggregateError).errors).toEqual([commitFailure, pushFailure]);
+  });
 });

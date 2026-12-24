@@ -14,8 +14,12 @@ vi.mock('./createTrackingBranches.js', () => ({
   createTrackingBranches: vi.fn(),
 }));
 
+const mockClearLocalGitTags = vi.fn();
+
 vi.mock('./clearLocalGitTags.js', () => ({
-  clearLocalGitTags: vi.fn(),
+  get clearLocalGitTags() {
+    return mockClearLocalGitTags;
+  },
 }));
 
 describe(prepareGitRepository, () => {
@@ -38,5 +42,15 @@ describe(prepareGitRepository, () => {
     expect(mockCreateInitialCommit).toHaveBeenCalledWith(runner, {
       push: false,
     });
+  });
+
+  it('returns the error from createInitialCommit after clearing tags', async () => {
+    const error = new Error('Oh no!');
+    mockCreateInitialCommit.mockResolvedValueOnce(error);
+
+    const actual = await prepareGitRepository(undefined, vi.fn());
+
+    expect(actual).toBe(error);
+    expect(mockClearLocalGitTags).toHaveBeenCalled();
   });
 });
