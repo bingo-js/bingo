@@ -122,15 +122,22 @@ export const resolveOptions = async <OptionsShape extends AnyShape, Refinements>
     return { errors: [{ message: templatePackage.message }] };
   }
 
-  const { errors, values: flags } = await collectZodArgs(args, flagsShape);
+  const bingoFlags = await collectZodArgs(args, flagsShape);
   const optionFlags = await collectZodArgs(args, template.options);
-  errors.push(
+  const flags = bingoFlags.values;
+  const errors = [
+    ...bingoFlags.errors,
     ...optionFlags.errors,
     ...getUnknownFlags(flags, template.options).map(({ flag, suggestion }) => ({
       message: `Unknown CLI flag: --${flag}.${suggestion ? ` Did you mean --${suggestion}?` : ''}`,
       option: flag,
     })),
-  );
+  ];
+
+  // Running prepare() with the wrong --directory, --mode, or --offline would be misleading.
+  if (bingoFlags.errors.length) {
+    return fail(errors);
+  }
 
   const location = await findLocation({
     configFile,
@@ -171,6 +178,7 @@ export const resolveOptions = async <OptionsShape extends AnyShape, Refinements>
     ...shared,
     config: configured.values,
     display,
+    // In setup mode, the CLI creates an empty directory before running prepare().
     files: shared.files ?? {},
     flags: optionFlags.values,
     runner: system.runner ?? createSystemRunner(getClosestExistingDirectory(location.directory)),

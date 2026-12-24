@@ -241,9 +241,9 @@ describe(runModeSetup, () => {
     );
   });
 
-  it('warns about invalid inferred values and leaves them to be prompted for', async () => {
+  it('warns about invalid inferred values and leaves only them to be prompted for', async () => {
     mockPromptForDirectory.mockResolvedValueOnce('test-directory');
-    mockPrepareOptions.mockResolvedValueOnce({ port: 'abc' });
+    mockPrepareOptions.mockResolvedValueOnce({ name: 'abc', port: 'abc' });
     mockPromptForOptionSchemas.mockResolvedValueOnce({ cancelled: true, prompted: {} });
 
     await runModeSetup({
@@ -252,7 +252,7 @@ describe(runModeSetup, () => {
       from,
       rerunCommand,
       template: createTemplate({
-        options: { port: z.number() },
+        options: { name: z.string(), port: z.number() },
         produce: vi.fn(),
       }),
     });
@@ -263,7 +263,7 @@ describe(runModeSetup, () => {
     expect(mockPromptForOptionSchemas).toHaveBeenLastCalledWith(
       expect.anything(),
       expect.objectContaining({
-        existing: { directory: 'test-directory', repository: 'test-directory' },
+        existing: { directory: 'test-directory', name: 'abc', repository: 'test-directory' },
       }),
     );
   });

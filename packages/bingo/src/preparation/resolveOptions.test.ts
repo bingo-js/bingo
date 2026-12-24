@@ -110,11 +110,28 @@ describe(resolveOptions, () => {
     });
 
     it('returns an error when there is no directory', async () => {
-      const actual = await resolveOptions(template, { args: ['--name', 'abc'], mode: 'setup' });
+      const actual = await resolveOptions(template, { args: ['--access', 'a'], mode: 'setup' });
 
       expect(actual).toEqual({
-        errors: [{ message: 'Missing required option: --directory.', option: 'directory' }],
+        errors: [
+          { message: expect.stringContaining('--access'), option: 'access' },
+          { message: 'Missing required option: --directory.', option: 'directory' },
+        ],
       });
+    });
+
+    it("does not run prepare() when one of Bingo's own flags is invalid", async () => {
+      const prepare = vi.fn();
+
+      const actual = await resolveOptions(createTemplate({ ...template, prepare }), {
+        args: ['--offline=yes'],
+        directory: path.join(root, 'created'),
+      });
+
+      expect(actual).toEqual({
+        errors: [{ message: expect.stringContaining('--offline'), option: 'offline' }],
+      });
+      expect(prepare).not.toHaveBeenCalled();
     });
 
     it('fills in directory and repository options', async () => {
@@ -132,9 +149,14 @@ describe(resolveOptions, () => {
         args: ['--repository', directory],
         mode: 'setup',
       });
+      const fromBoth = await resolveOptions(templateWithLocation, {
+        args: ['--directory', directory, '--repository', 'abc'],
+        mode: 'setup',
+      });
 
       expect(fromDirectory.settings?.options).toEqual({ directory, repository: directory });
       expect(fromRepository.settings?.options).toEqual({ directory, repository: directory });
+      expect(fromBoth.settings?.options).toEqual({ directory, repository: 'abc' });
     });
 
     it("runs prepare()'s commands in the closest directory that exists", async () => {
@@ -412,6 +434,7 @@ describe(resolveOptions, () => {
   it('gives prepare() the provided display and system', async () => {
     const display = { item: vi.fn(), log: vi.fn() };
     const fetchers = { fetch: vi.fn(), octokit: {} as Octokit };
+    const runner = vi.fn().mockResolvedValue({ stdout: 'ran' });
 
     const actual = await resolveOptions(
       createTemplate({
@@ -419,15 +442,18 @@ describe(resolveOptions, () => {
         prepare: ({ log, take }) => ({
           name: () => {
             log('logged');
-            return take((context) => String(context.fetchers === fetchers));
+            return take(async (context) => {
+              expect(context.fetchers).toBe(fetchers);
+              return (await context.runner('command')).stdout as string;
+            });
           },
         }),
         produce: vi.fn(),
       }),
-      { directory: root, display, fetchers, mode: 'transition' },
+      { directory: root, display, fetchers, mode: 'transition', runner },
     );
 
-    expect(actual.settings).toMatchObject({ fetchers, options: { name: 'true' } });
+    expect(actual.settings).toMatchObject({ fetchers, options: { name: 'ran' }, runner });
     expect(display.log).toHaveBeenCalledWith('logged');
   });
 });
