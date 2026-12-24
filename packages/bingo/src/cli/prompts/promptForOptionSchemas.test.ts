@@ -7,9 +7,13 @@ import type { SystemContext } from '../../types/system.ts';
 import { promptForOptionSchemas } from './promptForOptionSchemas.ts';
 
 const mockCancel = Symbol('cancel');
+const mockWarn = vi.fn();
 
 vi.mock('@clack/prompts', () => ({
   isCancel: (value: unknown) => value === mockCancel,
+  get log() {
+    return { warn: mockWarn };
+  },
 }));
 
 const mockPromptForOptionSchema = vi.fn();
@@ -105,6 +109,26 @@ describe(promptForOptionSchemas, () => {
       'very cool value',
       'abc',
     );
+  });
+
+  it('prompts again when the schema does not allow a prompted value', async () => {
+    mockPromptForOptionSchema.mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+    const template = createTemplate({
+      options: { accept: z.boolean().refine((value) => value, 'You must accept.') },
+      produce: vi.fn(),
+    });
+
+    const actual = await promptForOptionSchemas(template, {
+      existing: {},
+      system,
+    });
+
+    expect(actual).toEqual({
+      cancelled: false,
+      completed: { accept: true, directory },
+      prompted: { accept: true },
+    });
+    expect(mockWarn.mock.calls).toEqual([['You must accept.']]);
   });
 
   it('returns cancelled when a prompt is cancelled', async () => {

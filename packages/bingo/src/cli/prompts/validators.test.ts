@@ -1,7 +1,7 @@
 import { describe, expect, it, test, vi } from 'vitest';
 import { z } from 'zod';
 
-import { validateNewDirectory, validateNumber, validatorFromSchema } from './validators.ts';
+import { validateNewDirectory, validatorFromSchema } from './validators.ts';
 
 const mockExistsSync = vi.fn();
 
@@ -37,18 +37,6 @@ describe('validators', () => {
     });
   });
 
-  describe(validateNumber, () => {
-    test.each([
-      ['', undefined],
-      ['a', 'Please enter a numeric value.'],
-      ['a1', 'Please enter a numeric value.'],
-      ['0', undefined],
-      ['1', undefined],
-    ])('%j', (input, expected) => {
-      expect(validateNumber(input)).toEqual(expected);
-    });
-  });
-
   describe(validatorFromSchema, () => {
     const schema = z.string().refine((value) => value !== 'a', {
       error: "Value cannot be 'a'",
@@ -64,21 +52,22 @@ describe('validators', () => {
       expect(await validator(input)).toEqual(expected);
     });
 
-    it('validates the coerced value when given a coercer', async () => {
-      const validate = validatorFromSchema(z.number().max(5), Number);
+    it('validates the coerced value when the schema is a number', async () => {
+      const validate = validatorFromSchema(z.number().max(5));
 
       expect(await validate('5')).toBeUndefined();
       expect(await validate('6')).toMatch(/Too big/);
+      expect(await validate('a')).toMatch(/expected number/);
+      expect(await validate(undefined)).toBe('Please enter a value.');
     });
 
     it("returns a transform's error message when it throws", async () => {
-      const validate = validatorFromSchema(
-        z.string().transform(() => {
-          throw new Error('Oh no!');
-        }),
-      );
+      const schema = z.string().transform(() => {
+        throw new Error('Oh no!');
+      });
 
-      expect(await validate('abc')).toBe('Oh no!');
+      expect(await validatorFromSchema(schema)('abc')).toBe('Oh no!');
+      expect(await validatorFromSchema(z.union([schema, z.object({})]))('abc')).toBe('Oh no!');
     });
 
     it('validates when the schema has an async transform', async () => {

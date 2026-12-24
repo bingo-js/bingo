@@ -108,6 +108,19 @@ describe(promptForOptionSchema, () => {
     expect(actual).toBe(mockCancel);
   });
 
+  it('returns the cancellation when a prompt for a transformed number is cancelled', async () => {
+    mockText.mockResolvedValueOnce(mockCancel);
+
+    const actual = await promptForOptionSchema(
+      'count',
+      z.number().transform(String),
+      undefined,
+      undefined,
+    );
+
+    expect(actual).toBe(mockCancel);
+  });
+
   it('prompts for text when the schema is a string', async () => {
     mockText.mockResolvedValueOnce('My Title');
 
@@ -169,7 +182,6 @@ describe(promptForOptionSchema, () => {
     expect(actual).toBe(123);
     expect(await validate('123')).toBeUndefined();
     expect(await validate('201')).toMatch(/Too big/);
-    expect(await validate('abc')).toBe('Please enter a numeric value.');
   });
 
   it('prompts for text when the schema is a union of a literal and a string', async () => {

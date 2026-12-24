@@ -6,7 +6,7 @@ import { getSchemaInner } from '../../utils/getSchemaInner.ts';
 import { coerceValue } from '../parsers/parseZodArgs.ts';
 import { isZodDefaultDef } from '../schemas/isZodDefaultDef.ts';
 import { type PromptFriendlyZodDef } from '../schemas/types.ts';
-import { validateNumber, validatorFromSchema } from './validators.ts';
+import { validatorFromSchema } from './validators.ts';
 
 /**
  * @returns The provided value before any transforms, or a Clack cancellation symbol.
@@ -32,76 +32,54 @@ export const promptForOptionSchema = async (
   const message = description
     ? `What will the ${description} be? (--${key})`
     : `What will the --${key} be?`;
-  const placeholder = typeof defaultValue === 'string' ? defaultValue : undefined;
-  let value: unknown;
 
-  while (value === undefined || value === '') {
-    switch (def.type) {
-      case 'boolean': {
-        value = await prompts.confirm({
-          initialValue: typeof defaultValue === 'boolean' ? defaultValue : undefined,
-          message,
-        });
-        break;
-      }
+  switch (def.type) {
+    case 'boolean':
+      return await prompts.confirm({
+        initialValue: typeof defaultValue === 'boolean' ? defaultValue : undefined,
+        message,
+      });
 
-      case 'enum': {
-        const options = z.core.util.getEnumValues(def.entries).map((value) => ({ value })) as {
-          value: string;
-        }[];
+    case 'enum': {
+      const options = z.core.util.getEnumValues(def.entries).map((value) => ({ value })) as {
+        value: string;
+      }[];
 
-        return await prompts.select({
+      return await prompts.select({
+        initialValue: defaultValue as string,
+        message,
+        options,
+      });
+    }
+
+    case 'union':
+      if (isLiteralUnion(def.options)) {
+        const text = await prompts.select({
           initialValue: defaultValue as string,
           message,
-          options,
-        });
-      }
-
-      case 'number':
-        value = Number(
-          await prompts.text({
-            message,
-            placeholder,
-            validate: async (text) =>
-              validateNumber(text) ?? (await validatorFromSchema(schema, Number)(text)),
-          }),
-        );
-        break;
-
-      case 'union':
-        if (isLiteralUnion(def.options)) {
-          const text = await prompts.select({
-            initialValue: defaultValue as string,
-            message,
-            options: def.options.flatMap((option) =>
-              // TODO: Handle non-string-like schema data types
-              // https://github.com/bingo-js/bingo/issues/285
-              option.def.values.map((value) => ({
-                value: String(value),
-              })),
-            ),
-          });
-
-          return await cancelOrCoerce(schema, text);
-        }
-      // falls through
-
-      default: {
-        const text = await prompts.text({
-          message,
-          placeholder,
-          validate: validatorFromSchema(
-            schema,
-            async (provided) => await coerceValue(schema, provided),
+          options: def.options.flatMap((option) =>
+            // TODO: Handle non-string-like schema data types
+            // https://github.com/bingo-js/bingo/issues/285
+            option.def.values.map((value) => ({
+              value: String(value),
+            })),
           ),
         });
 
         return await cancelOrCoerce(schema, text);
       }
+    // falls through
+
+    default: {
+      const text = await prompts.text({
+        message,
+        placeholder: typeof defaultValue === 'string' ? defaultValue : undefined,
+        validate: validatorFromSchema(schema),
+      });
+
+      return await cancelOrCoerce(schema, text);
     }
   }
-
-  return value;
 };
 
 const cancelOrCoerce = async (schema: z.ZodType, text: unknown) =>

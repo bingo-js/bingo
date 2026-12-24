@@ -47,7 +47,8 @@ See the documentation for your specific template for additional `options` and `r
 ### `options`
 
 Any type-safe options the template has declared.
-These take in the same values as the template's CLI flags, along with any richer values such as objects.
+These accept the same values as the template's CLI flags, as well as any richer values such as objects.
+Numbers and booleans should be given as `3000` or `true`, rather than as strings.
 
 For example, this configuration keeps a repository up-to-date with [`@mfaith/create`](https://github.com/michaelfaith/mfaith-create), which requires a `preset` option to be specified:
 

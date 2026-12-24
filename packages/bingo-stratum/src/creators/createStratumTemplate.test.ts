@@ -80,6 +80,10 @@ describe('createStratumTemplate', () => {
     });
     const config = template.createConfig({ options: { email: 'a@b.c', preset: 'Example' } });
 
+    expect(template.createConfig({ options: { email: 'a@b.c' } }).options).toEqual({
+      email: 'a@b.c',
+    });
+
     const options = await prepareOptions(template, { existing: config.options, files: {} });
     const actual = await produceTemplate(template, {
       options: { email: { npm: '' }, preset: '', ...options },

@@ -7,6 +7,7 @@ import { getSchemaDefaultValue } from '../../utils/getSchemaDefaultValue.ts';
 import { getSchemaDescription } from '../../utils/getSchemaDescription.ts';
 import { tryCatchSafe } from '../../utils/tryCatch.ts';
 import { promptForOptionSchema } from './promptForOptionSchema.ts';
+import { getComplaint } from './validators.ts';
 
 export type PromptedOptions<Options extends object> =
   | PromptedOptionsCancelled
@@ -69,15 +70,26 @@ export const promptForOptionSchemas = async <OptionsShape extends AnyShape, Refi
       }
     }
 
-    const produced = await promptForOptionSchema(
-      key,
-      schema,
-      getSchemaDescription(schema),
-      defaultValue,
-    );
-    if (prompts.isCancel(produced)) {
-      return { cancelled: true, prompted };
-    }
+    let complaint: string | undefined;
+    let produced: unknown;
+
+    // Only text prompts validate their value while prompting.
+    do {
+      produced = await promptForOptionSchema(
+        key,
+        schema,
+        getSchemaDescription(schema),
+        defaultValue,
+      );
+      if (prompts.isCancel(produced)) {
+        return { cancelled: true, prompted };
+      }
+
+      complaint = await getComplaint(schema, produced);
+      if (complaint) {
+        prompts.log.warn(complaint);
+      }
+    } while (complaint);
 
     prompted[key] = produced;
     completed[key] = await schema.parseAsync(produced);
