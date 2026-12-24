@@ -114,7 +114,7 @@ describe('runModeTransition with real Git repositories', { timeout: 30_000 }, ()
     git(path.join(root, 'seed'), ['push', 'origin', 'main']);
   };
 
-  const run = async (settings?: { remote?: boolean }) =>
+  const run = async (settings?: { remote?: boolean; template?: typeof template }) =>
     await runModeTransition({
       argv: ['--owner', 'test-owner', '--repository', 'test-repository'],
       configFile: undefined,
@@ -193,14 +193,42 @@ describe('runModeTransition with real Git repositories', { timeout: 30_000 }, ()
       expect(git(remote, ['rev-parse', 'main'])).toBe(git(local, ['rev-parse', 'main']));
     });
 
-    it('keeps existing commits when there is a file named HEAD', async () => {
+    it('pushes a single commit when there were none yet and a file is named HEAD', async () => {
       git(local, ['init']);
-      const work = await commit(local, { HEAD: '', 'package.json': '{}' }, 'feat: real work');
+      await fs.writeFile(path.join(local, 'HEAD'), '');
+      await fs.writeFile(path.join(local, 'package.json'), '{}');
 
       expect(await run({ remote: true })).toMatchObject({ status: cliStatuses.success });
 
-      expect(getMessages(local)).toEqual([message, 'feat: real work']);
-      expect(git(local, ['rev-parse', 'main~1'])).toBe(work);
+      expect(getMessages(local)).toEqual([message]);
+      expect(git(remote, ['rev-parse', 'main'])).toBe(git(local, ['rev-parse', 'main']));
+    });
+
+    it('pushes a first commit when there were no files yet', async () => {
+      git(local, ['init']);
+
+      expect(
+        await run({ remote: true, template: { ...template, about: undefined } }),
+      ).toMatchObject({ status: cliStatuses.success });
+
+      expect(getMessages(local)).toEqual([message]);
+      expect(git(remote, ['rev-parse', 'main'])).toBe(git(local, ['rev-parse', 'main']));
+    });
+
+    it("doesn't push to an existing origin with an unrecognized URL", async () => {
+      await createRemoteFromTemplate();
+      pushSeed();
+      const existing = git(remote, ['rev-parse', 'main']);
+      git(local, ['init']);
+      git(local, ['remote', 'add', 'origin', 'backup.git']);
+      git(root, ['clone', '--bare', remote, path.join(local, 'backup.git')]);
+      await fs.writeFile(path.join(local, '.gitignore'), 'backup.git');
+      await commit(local, { 'package.json': '{}' }, 'feat: real work');
+
+      expect(await run({ remote: true })).toMatchObject({ status: cliStatuses.error });
+
+      expect(mockNewGitHubRepository).not.toHaveBeenCalled();
+      expect(git(path.join(local, 'backup.git'), ['rev-parse', 'main'])).toBe(existing);
     });
 
     it('adds a single commit after an existing one in a copy of the template', async () => {

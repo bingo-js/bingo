@@ -83,6 +83,11 @@ export const resolveLocalRepository = async <
     return { remote: undefined, repositoryType };
   }
 
+  // An origin with an unrecognized URL would otherwise be force-pushed to as if it were new.
+  if ((await system.runner('git remote get-url origin')).stdout) {
+    return failWith(new Error('--remote requested, but an origin remote already exists.'));
+  }
+
   if (!system.fetchers.octokit) {
     return failWith(
       new Error(

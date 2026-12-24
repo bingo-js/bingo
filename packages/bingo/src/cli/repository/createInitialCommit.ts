@@ -33,7 +33,7 @@ export const createInitialCommit = async (
   // Full force pushes are also made before there's anything to push, so they're allowed to fail.
   if (force !== true && result.failed) {
     throw new Error(
-      "Couldn't push to the main branch on origin. Nothing there was overwritten, and the changes are committed locally. If origin has commits that aren't in this repository, fetch and combine them with the local commit before pushing.",
+      "Couldn't push to the main branch on origin. Nothing there was overwritten, and the changes are committed locally. If origin has commits that aren't in this repository, run `git pull --rebase` before pushing.",
       { cause: result },
     );
   }

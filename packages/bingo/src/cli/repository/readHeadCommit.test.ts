@@ -4,6 +4,7 @@ import { readHeadCommit } from './readHeadCommit.ts';
 
 const createCommit = ({
   committer = 'GitHub <noreply@github.com>',
+  committerDate = '1784989594 -0400',
   extra = '',
   message = 'Initial commit',
   parent = '',
@@ -11,7 +12,7 @@ const createCommit = ({
   `commit abc123
 tree def456
 ${parent}author Test <test@example.com> 1784989594 -0400
-committer ${committer} 1784989594 -0400
+committer ${committer} ${committerDate}
 ${extra}
     ${message}
 `;
@@ -34,6 +35,7 @@ describe(readHeadCommit, () => {
     ['a signed commit GitHub made from a template', { extra: signature }, true],
     ['a commit with a parent', { parent: 'parent 789abc\n' }, false],
     ['a commit from another committer', { committer: 'Test <test@example.com>' }, false],
+    ['a commit amended after GitHub made it', { committerDate: '1784989595 -0400' }, false],
     ['a commit with another message', { message: 'feat: real work' }, false],
     ['a commit with a message body', { message: 'Initial commit\n    \n    Work.' }, false],
   ])('reads %s', async (_, commit, isGitHubInitialCommit) => {

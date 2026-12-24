@@ -15,13 +15,14 @@ export const readHeadCommit = async (runner: SystemRunner): Promise<HeadCommit |
     return undefined;
   }
 
-  const [header, ...message] = result.stdout.toString().split('\n\n');
+  const [header, message = ''] = result.stdout.toString().split('\n\n', 2);
 
   return {
     hash: header.split('\n', 1)[0].replace('commit ', ''),
     isGitHubInitialCommit:
       !/^parent /m.test(header) &&
-      /^committer GitHub <noreply@github\.com> /m.test(header) &&
-      message.join('\n\n').trim() === 'Initial commit',
+      // Codespaces also commit as GitHub, but amending there changes only the committer's date.
+      /^author .+> (.+)\ncommitter GitHub <noreply@github\.com> \1$/m.test(header) &&
+      message.trim() === 'Initial commit',
   };
 };
