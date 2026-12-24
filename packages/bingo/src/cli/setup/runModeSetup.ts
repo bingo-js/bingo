@@ -4,9 +4,10 @@ import * as prompts from '@clack/prompts';
 import { z } from 'zod';
 
 import { createSystemContextWithAuth } from '../../contexts/createSystemContextWithAuth.ts';
-import { prepareOptions } from '../../preparation/prepareOptions.ts';
+import { inferOptionValues } from '../../preparation/inferOptionValues.ts';
+import { joinOptionErrors } from '../../preparation/optionErrors.ts';
 import { runTemplate } from '../../runners/runTemplate.ts';
-import type { AnyShape, InferredObject } from '../../types/shapes.ts';
+import type { AnyShape } from '../../types/shapes.ts';
 import type { RequestedSkips } from '../../types/skips.ts';
 import type { Template } from '../../types/templates.ts';
 import type { ClackDisplay } from '../display/createClackDisplay.ts';
@@ -69,10 +70,6 @@ export const runModeSetup = async <
     return { error: providedOptions, status: cliStatuses.error };
   }
 
-  const providedTemplateOptions = Object.fromEntries(
-    Object.entries(providedOptions).filter(([key]) => key in template.options),
-  ) as Partial<InferredObject<OptionsShape>>;
-
   const directory = await promptForDirectory({
     requestedDirectory,
     requestedRepository,
@@ -94,31 +91,32 @@ export const runModeSetup = async <
     ...(repoVisibility === 'public' ? {} : { 'repo-visibility': repoVisibility }),
   };
 
-  const preparedOptions = await runSpinnerTask(
+  const repository = requestedRepository ?? directory;
+  const inferred = await runSpinnerTask(
     display,
     'Inferring default options from system',
     'Inferred default options from system',
     async () => {
-      return await prepareOptions(template, {
+      return await inferOptionValues(template, {
         ...system,
-        existing: { ...providedTemplateOptions, directory },
+        directory,
+        flags: providedOptions,
         offline,
+        repository,
       });
     },
   );
-  if (preparedOptions instanceof Error) {
+  if (inferred instanceof Error) {
     logRerunSuggestion(rerunCommand, rerunOptions);
     return { status: cliStatuses.error };
   }
+  if (inferred.errors.length) {
+    logRerunSuggestion(rerunCommand, rerunOptions);
+    return { error: joinOptionErrors(inferred.errors), status: cliStatuses.error };
+  }
 
-  const repository = requestedRepository ?? directory;
   const baseOptions = await promptForOptionSchemas(template, {
-    existing: {
-      directory,
-      repository,
-      ...providedOptions,
-      ...preparedOptions,
-    },
+    existing: inferred.values,
     system,
   });
   if (baseOptions.cancelled) {

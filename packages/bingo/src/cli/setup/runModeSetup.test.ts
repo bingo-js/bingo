@@ -146,7 +146,7 @@ describe(runModeSetup, () => {
 
   it('returns an error status when preparing options results in an error', async () => {
     mockPromptForDirectory.mockResolvedValueOnce('test-directory');
-    mockPrepareOptions.mockResolvedValueOnce(new Error('Oh no!'));
+    mockPrepareOptions.mockRejectedValueOnce(new Error('Oh no!'));
 
     const actual = await runModeSetup({
       argv,
@@ -230,6 +230,31 @@ describe(runModeSetup, () => {
     );
   });
 
+  it('returns an error before prompting for options when an inferred value is invalid', async () => {
+    mockPromptForOptionSchemas.mockClear();
+    mockPromptForDirectory.mockResolvedValueOnce('test-directory');
+    mockPrepareOptions.mockResolvedValueOnce({ port: 'abc' });
+
+    const actual = await runModeSetup({
+      argv,
+      display,
+      from,
+      rerunCommand,
+      template: createTemplate({
+        options: { port: z.number() },
+        produce: vi.fn(),
+      }),
+    });
+
+    expect(actual).toEqual({
+      error: expect.objectContaining({
+        message: expect.stringContaining('Invalid inferred value for --port: '),
+      }),
+      status: cliStatuses.error,
+    });
+    expect(mockPromptForOptionSchemas).not.toHaveBeenCalled();
+  });
+
   it('returns an error status when an owner flag has no value', async () => {
     const actual = await runModeSetup({
       argv: [...argv, '--owner'],
@@ -268,7 +293,7 @@ describe(runModeSetup, () => {
   it('preserves private remote options in rerun suggestions', async () => {
     vi.mocked(logRerunSuggestion).mockClear();
     mockPromptForDirectory.mockResolvedValueOnce('test-directory');
-    mockPrepareOptions.mockResolvedValueOnce(new Error('Oh no!'));
+    mockPrepareOptions.mockRejectedValueOnce(new Error('Oh no!'));
 
     await runModeSetup({
       argv,

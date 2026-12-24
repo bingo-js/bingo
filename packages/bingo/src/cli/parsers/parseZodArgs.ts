@@ -9,18 +9,46 @@ import {
 
 import type { z } from 'zod';
 
+import type { OptionError } from '../../preparation/optionErrors.ts';
 import type { AnyShape, InferredObject } from '../../types/shapes.ts';
+
+export interface CollectedZodArgs<OptionsShape extends AnyShape> {
+  errors: OptionError[];
+
+  /**
+   * Errors for flags whose schemas can't be parsed from the CLI, so their values are left as-is.
+   */
+  unsupported: OptionError[];
+
+  values: Partial<InferredObject<OptionsShape>>;
+}
 
 export const parseZodArgs = async <OptionsShape extends AnyShape>(
   args: string[],
   options: OptionsShape,
 ): Promise<Error | InferredObject<OptionsShape>> => {
+  try {
+    const { errors, values } = await collectZodArgs(args, options);
+
+    return errors.length ? new Error(errors[0].message) : (values as InferredObject<OptionsShape>);
+  } catch (error) {
+    return error instanceof Error ? error : new Error(String(error));
+  }
+};
+
+export const collectZodArgs = async <OptionsShape extends AnyShape>(
+  args: string[],
+  options: OptionsShape,
+): Promise<CollectedZodArgs<OptionsShape>> => {
   const argsOptions: ParseArgsOptionsConfig = {};
+  const unsupportedMessages = new Map<string, string>();
 
   for (const [key, value] of Object.entries(options)) {
     const argsOption = zodValueToArgsOption(key, value);
 
-    if (!(argsOption instanceof Error)) {
+    if (argsOption instanceof Error) {
+      unsupportedMessages.set(key, argsOption.message);
+    } else {
       argsOptions[key] = argsOption;
     }
   }
@@ -30,6 +58,7 @@ export const parseZodArgs = async <OptionsShape extends AnyShape>(
     options: argsOptions,
     strict: false,
   });
+  const errors: OptionError[] = [];
   const parsed: Record<string, unknown> = { ...values };
 
   for (const key of Object.keys(argsOptions)) {
@@ -38,21 +67,27 @@ export const parseZodArgs = async <OptionsShape extends AnyShape>(
     }
 
     const value = await coerceValue(options[key], values[key]);
-    let result;
-    try {
-      result = await options[key].safeParseAsync(value);
-    } catch (error) {
-      return error instanceof Error ? error : new Error(String(error));
-    }
+    const result = await options[key].safeParseAsync(value);
 
-    if (!result.success) {
-      return new Error(describeInvalidValue(key, values[key], result.error));
+    if (result.success) {
+      parsed[key] = value;
+    } else {
+      errors.push({
+        message: describeInvalidValue(key, values[key], result.error),
+        option: key,
+      });
+      // eslint-disable-next-line @typescript-eslint/no-dynamic-delete
+      delete parsed[key];
     }
-
-    parsed[key] = value;
   }
 
-  return parsed as InferredObject<OptionsShape>;
+  return {
+    errors,
+    unsupported: Array.from(unsupportedMessages)
+      .filter(([option]) => values[option] !== undefined)
+      .map(([option, message]) => ({ message, option })),
+    values: parsed as Partial<InferredObject<OptionsShape>>,
+  };
 };
 
 const describeInvalidValue = (key: string, value: unknown, error: z.ZodError) =>

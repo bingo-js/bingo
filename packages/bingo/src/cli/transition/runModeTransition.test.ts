@@ -355,6 +355,62 @@ describe(runModeTransition, () => {
     );
   });
 
+  it('returns an error without clearing the existing repository when a config file value is invalid', async () => {
+    const templateWithKind = createTemplate({
+      about: { name: 'Test Template', repository: { owner: 'a', repository: 'b' } },
+      options: { kind: z.enum(['library', 'web']), port: z.number() },
+      produce: vi.fn(),
+    });
+    mockGetForkedRepositoryLocator.mockResolvedValueOnce('a/b');
+    mockReadConfigSettings.mockResolvedValueOnce({
+      options: { kind: 'unknown', port: 'abc' },
+      template: templateWithKind,
+    });
+
+    const actual = await runModeTransition({
+      argv: [...argv, '--port', '3000'],
+      configFile: 'example.config.ts',
+      display,
+      from,
+      rerunCommand,
+      template: templateWithKind,
+    });
+
+    expect(actual).toEqual({
+      error: expect.objectContaining({
+        message: expect.stringMatching(/^Invalid config file value for --kind: .*$/),
+      }),
+      status: cliStatuses.error,
+    });
+    expect(mockCheckUncommittedChanges).not.toHaveBeenCalled();
+    expect(mockClearTemplateFiles).not.toHaveBeenCalled();
+    expect(mockLogRerunSuggestion).toHaveBeenCalledWith(rerunCommand, { port: 3000 });
+  });
+
+  it('returns an error before prompting for options when an inferred value is invalid', async () => {
+    mockPrepareOptions.mockResolvedValueOnce({ port: 'abc' });
+
+    const actual = await runModeTransition({
+      argv,
+      configFile: undefined,
+      display,
+      from,
+      rerunCommand,
+      template: createTemplate({
+        options: { port: z.number() },
+        produce: vi.fn(),
+      }),
+    });
+
+    expect(actual).toEqual({
+      error: expect.objectContaining({
+        message: expect.stringContaining('Invalid inferred value for --port: '),
+      }),
+      status: cliStatuses.error,
+    });
+    expect(mockPromptForOptionSchemas).not.toHaveBeenCalled();
+  });
+
   it('returns an error without clearing the existing repository when it has uncommitted changes and a forked repository locator is available', async () => {
     mockGetForkedRepositoryLocator.mockResolvedValueOnce('a/b');
     mockCheckUncommittedChanges.mockResolvedValueOnce('changes');
