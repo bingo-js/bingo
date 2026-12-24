@@ -9,18 +9,9 @@ import {
 
 import type { z } from 'zod';
 
-import type { OptionError } from '../../preparation/optionErrors.ts';
+import type { OptionError, ValidatedOptions } from '../../preparation/optionErrors.ts';
 import type { AnyShape, InferredObject } from '../../types/shapes.ts';
 import { tryCatchError } from '../../utils/tryCatch.ts';
-
-export interface CollectedZodArgs<OptionsShape extends AnyShape> {
-  errors: OptionError[];
-
-  /**
-   * Values of all flags, with any that have errors set to undefined.
-   */
-  values: Partial<InferredObject<OptionsShape>>;
-}
 
 export const parseZodArgs = async <OptionsShape extends AnyShape>(
   args: string[],
@@ -34,7 +25,7 @@ export const parseZodArgs = async <OptionsShape extends AnyShape>(
 export const collectZodArgs = async <OptionsShape extends AnyShape>(
   args: string[],
   options: OptionsShape,
-): Promise<CollectedZodArgs<OptionsShape>> => {
+): Promise<ValidatedOptions<OptionsShape>> => {
   const argsOptions: ParseArgsOptionsConfig = {};
 
   for (const [key, value] of Object.entries(options)) {

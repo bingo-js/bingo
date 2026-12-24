@@ -1,5 +1,4 @@
-import { existsSync } from 'node:fs';
-
+import { validateNewDirectory } from '../cli/prompts/validators.ts';
 import { readProductionSettings } from '../cli/readProductionSettings.ts';
 import type { ProductionMode } from '../types/modes.ts';
 
@@ -43,9 +42,9 @@ export const findLocation = async ({
     return new Error('Missing required option: --directory.');
   }
 
-  return existsSync(newDirectory)
-    ? new Error(
-        `Invalid value for --directory (${JSON.stringify(newDirectory)}): That directory already exists. Please choose another one.`,
-      )
+  const complaint = validateNewDirectory(newDirectory);
+
+  return complaint
+    ? new Error(`Invalid value for --directory (${JSON.stringify(newDirectory)}): ${complaint}`)
     : { directory: newDirectory, mode: 'setup' };
 };

@@ -21,7 +21,6 @@ export interface InferOptionValuesSettings<OptionsShape extends AnyShape> extend
 
 /**
  * Merges option values in order of flags, then config file, then the template's prepare().
- * This is shared by the CLI and resolveOptions() so that they find the same values.
  */
 export const inferOptionValues = async <OptionsShape extends AnyShape>(
   template: HasOptionsAndMaybePrepare<OptionsShape>,
