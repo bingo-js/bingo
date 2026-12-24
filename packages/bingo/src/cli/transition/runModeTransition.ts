@@ -180,7 +180,9 @@ export const runModeTransition = async <
     existing: { ...providedOptions, ...preparedOptions },
     system,
   });
-  const promptedOptions = { ...baseOptions.prompted, ...rerunFlags };
+  const promptedOptions = Object.keys(baseOptions.prompted).length
+    ? { ...baseOptions.prompted, ...rerunFlags }
+    : {};
   if (baseOptions.cancelled) {
     logRerunSuggestion(rerunCommand, promptedOptions);
     return { status: cliStatuses.cancelled };

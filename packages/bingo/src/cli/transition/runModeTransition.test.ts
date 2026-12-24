@@ -607,6 +607,23 @@ describe(runModeTransition, () => {
     });
   });
 
+  it("doesn't suggest only --skip-clear when skipClear is true and nothing was prompted for", async () => {
+    mockPromptForOptionSchemas.mockResolvedValueOnce({ prompted: {} });
+    mockResolveLocalRepository.mockResolvedValueOnce({});
+
+    await runModeTransition({
+      argv,
+      configFile: undefined,
+      display,
+      from,
+      rerunCommand,
+      skipClear: true,
+      template: templateWithRepository,
+    });
+
+    expect(mockLogRerunSuggestion).toHaveBeenCalledExactlyOnceWith(rerunCommand, {});
+  });
+
   it('suggests --skip-clear again when skipClear is true and readConfigSettings resolves an error', async () => {
     mockReadConfigSettings.mockResolvedValueOnce(new Error('Oh no!'));
 

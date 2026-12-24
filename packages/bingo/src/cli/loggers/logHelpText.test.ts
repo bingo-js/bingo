@@ -90,7 +90,7 @@ describe(logHelpText, () => {
         --repository (string): What the repository will be named.
             npx ./template.js --repository my-fancy-project
 
-        --skip-clear (boolean): Whether transition mode should skip clearing files and Git tags, and amending the last commit, in a repository made from the template's repository.
+        --skip-clear (boolean): Whether transition mode should skip clearing files and Git tags, and amending the last commit, in the template's own repository or one made from it.
             npx ./template.js --skip-clear
 
         --skip-files (boolean): Whether to skip creating files on disk.
@@ -167,7 +167,7 @@ describe(logHelpText, () => {
         --repository (string): What the repository will be named.
             npx ./template.js --repository my-fancy-project
 
-        --skip-clear (boolean): Whether transition mode should skip clearing files and Git tags, and amending the last commit, in a repository made from the template's repository.
+        --skip-clear (boolean): Whether transition mode should skip clearing files and Git tags, and amending the last commit, in the template's own repository or one made from it.
             npx ./template.js --skip-clear
 
         --skip-files (boolean): Whether to skip creating files on disk.

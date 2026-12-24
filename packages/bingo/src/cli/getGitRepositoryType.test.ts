@@ -70,6 +70,8 @@ describe(getGitRepositoryType, () => {
             '-c',
             'commit.gpgSign=false',
             '-c',
+            'core.hooksPath=/dev/null',
+            '-c',
             'protocol.file.allow=always',
             '-c',
             'user.email=test@example.com',
