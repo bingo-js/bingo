@@ -576,6 +576,31 @@ describe(runModeTransition, () => {
     expect(mockLogRerunSuggestion).toHaveBeenCalledWith(rerunCommand, promptedOptions);
   });
 
+  it('suggests the same directory and mode again when a directory is provided and promptForOptions is cancelled', async () => {
+    mockGetForkedRepositoryLocator.mockResolvedValueOnce('a/b');
+    mockGetGitRepositoryType.mockResolvedValueOnce('subdirectory');
+    mockPromptForOptionSchemas.mockResolvedValueOnce({
+      cancelled: true,
+      prompted: promptedOptions,
+    });
+
+    await runModeTransition({
+      argv,
+      configFile: undefined,
+      directory: 'packages/web',
+      display,
+      from,
+      rerunCommand,
+      template: templateWithRepository,
+    });
+
+    expect(mockLogRerunSuggestion).toHaveBeenCalledExactlyOnceWith(rerunCommand, {
+      ...promptedOptions,
+      directory: 'packages/web',
+      mode: 'transition',
+    });
+  });
+
   it('updates in place and suggests --skip-clear again when skipClear is true', async () => {
     mockPromptForOptionSchemas.mockResolvedValueOnce({
       prompted: promptedOptions,

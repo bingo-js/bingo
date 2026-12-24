@@ -87,7 +87,11 @@ export const runModeTransition = async <
     return { error: providedOptions, status: cliStatuses.error };
   }
 
-  const rerunFlags = skipClear ? { 'skip-clear': true } : {};
+  // Without these, re-running could clear a different directory than this run updated.
+  const rerunFlags = {
+    ...(directory === '.' ? {} : { directory, mode: 'transition' }),
+    ...(skipClear ? { 'skip-clear': true } : {}),
+  };
   const rerunOptions = {
     ...providedOptions,
     ...rerunFlags,
