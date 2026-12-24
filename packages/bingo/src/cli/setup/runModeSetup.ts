@@ -177,7 +177,10 @@ export const runModeSetup = async <
       'Preparing local Git repository',
       'Prepared local Git repository',
       async () => {
-        await prepareGitRepository(remote, system.runner);
+        const commitError = await prepareGitRepository(remote, system.runner);
+
+        // Without a remote to push to, the created files are still usable without a commit.
+        return remote && commitError;
       },
     ));
 

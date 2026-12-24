@@ -228,7 +228,7 @@ export const runModeTransition = async <
           'Creating initial commit',
           'Created initial commit',
           async () => {
-            await createInitialCommit(system.runner, {
+            return await createInitialCommit(system.runner, {
               amend: true,
               push: !offline,
             });

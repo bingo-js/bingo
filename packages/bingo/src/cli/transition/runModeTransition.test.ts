@@ -584,6 +584,38 @@ describe(runModeTransition, () => {
     expect(display.logError).toHaveBeenCalledExactlyOnceWith(new Error('Oh no!'));
   });
 
+  it.each([true, false])(
+    'returns an error when creating the initial commit fails and offline is %s',
+    async (offline) => {
+      const commitError = new Error('Commit failed.');
+
+      mockCheckUncommittedChanges.mockResolvedValueOnce('clean');
+      mockPromptForOptionSchemas.mockResolvedValueOnce({
+        prompted: promptedOptions,
+      });
+      mockGetForkedRepositoryLocator.mockResolvedValueOnce('a/b');
+      mockResolveLocalRepository.mockResolvedValueOnce({});
+      mockCreateInitialCommit.mockResolvedValueOnce(commitError);
+
+      const actual = await runModeTransition({
+        argv,
+        configFile: undefined,
+        display,
+        from,
+        offline,
+        rerunCommand,
+        template: templateWithRepository,
+      });
+
+      expect(actual).toEqual({
+        outro: cliMessages.leaving,
+        status: cliStatuses.error,
+      });
+      expect(display.logError).toHaveBeenCalledExactlyOnceWith(commitError);
+      expect(mockLogRerunSuggestion).toHaveBeenCalledWith(rerunCommand, promptedOptions);
+    },
+  );
+
   it('clears the existing repository online when a forked repository locator is available and offline is falsy', async () => {
     mockCheckUncommittedChanges.mockResolvedValueOnce('clean');
     mockPromptForOptionSchemas.mockResolvedValueOnce({
