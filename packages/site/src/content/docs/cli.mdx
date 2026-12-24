@@ -102,7 +102,11 @@ Defaults to whether an `origin` Git remote already exists in the repository.
 When enabled, Bingo will:
 
 - Create a remote repository on GitHub if one does not exist, adding it as the `origin` remote
+- Commit any uncommitted changes, then push the `main` branch to the new repository
 - Apply any network requests specified by the template to the remote repository
+
+In [transition mode](/execution#transition-mode), commits and tags already in the local repository are kept as they are, unless it's a clone of a repository made from the template.
+Any changes from the template are pushed as a new commit after them.
 
 When disabled, Bingo will not create a remote repository and will skip requests ([`--skip-requests`](#--skip-requests) will default to `true`).
 

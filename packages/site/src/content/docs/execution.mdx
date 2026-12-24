@@ -50,9 +50,10 @@ This mode will be used by default if the current directory is a Git repository a
 When running a Bingo template in transition mode, it will:
 
 1. Check if the repository is freshly cloned from the template's [GitHub template repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/creating-a-repository-from-a-template)
-   - If it is, remove all local files and Git history
+   - If it is, remove all local files and Git tags
 2. Run the template to generate a list of files, network requests, and shell commands
    - If this was a fresh template repository clone, create and push an initial commit
+     - GitHub's own `Initial commit` is replaced, but any other commits are kept, with the new commit after them
 3. Apply the template's creations to the repository
 
 For example, to update an existing repository to the latest [`@mfaith/create`](https://github.com/michaelfaith/mfaith-create):

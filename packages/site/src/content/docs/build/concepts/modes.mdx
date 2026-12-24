@@ -37,7 +37,8 @@ Those creations typically includes scripts that delete files from known no-longe
 When running Bingo on the CLI in transition mode, it will:
 
 1. Check if the repository is freshly cloned from the template's [GitHub template repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/creating-a-repository-from-a-template)
-   - If it is, remove all local files and Git history
+   - If it is, remove all local files and Git tags
 2. Run the template's producer function
    - If this was a fresh template repository clone, create and push an initial commit
+     - GitHub's own `Initial commit` is replaced, but any other commits are kept, with the new commit after them
 3. Apply the template's creations to the repository

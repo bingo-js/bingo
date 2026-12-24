@@ -1,0 +1,26 @@
+import type { SystemRunner } from 'bingo-systems';
+
+export interface HeadCommit {
+  hash: string;
+
+  /** Whether this is the only commit GitHub puts in a repository it creates from a template. */
+  isGitHubInitialCommit: boolean;
+}
+
+export const readHeadCommit = async (runner: SystemRunner): Promise<HeadCommit | undefined> => {
+  // The raw format still includes parent commits that are missing from a shallow clone.
+  const result = await runner('git rev-list --max-count=1 --format=raw HEAD');
+  if (result.failed || !result.stdout) {
+    return undefined;
+  }
+
+  const [header, ...message] = result.stdout.toString().split('\n\n');
+
+  return {
+    hash: header.split('\n', 1)[0].replace('commit ', ''),
+    isGitHubInitialCommit:
+      !/^parent /m.test(header) &&
+      /^committer GitHub <noreply@github\.com> /m.test(header) &&
+      message.join('\n\n').trim() === 'Initial commit',
+  };
+};

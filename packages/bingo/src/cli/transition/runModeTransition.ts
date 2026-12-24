@@ -19,6 +19,7 @@ import { checkUncommittedChanges } from '../repository/checkUncommittedChanges.t
 import { clearLocalGitTags } from '../repository/clearLocalGitTags.ts';
 import { createInitialCommit } from '../repository/createInitialCommit.ts';
 import { listIgnoredFiles } from '../repository/listIgnoredFiles.ts';
+import { readHeadCommit } from '../repository/readHeadCommit.ts';
 import { resolveLocalRepository } from '../repository/resolveLocalRepository.ts';
 import { cliStatuses } from '../status.ts';
 import type { ModeResults } from '../types.ts';
@@ -173,6 +174,9 @@ export const runModeTransition = async <
     return { status: cliStatuses.cancelled };
   }
 
+  // Creating a remote can create a first commit, so this has to be read beforehand.
+  const existingCommit = await readHeadCommit(system.runner);
+
   const { message, remote } = await resolveLocalRepository(
     display,
     { repository: directory, ...baseOptions.completed },
@@ -221,6 +225,9 @@ export const runModeTransition = async <
     };
   }
 
+  // Commits that were already here are only replaced if GitHub made them from the template.
+  const amend = !existingCommit || (!!repositoryLocator && existingCommit.isGitHubInitialCommit);
+
   const commit =
     repositoryLocator || requestedRemote
       ? await runSpinnerTask(
@@ -229,8 +236,10 @@ export const runModeTransition = async <
           'Created initial commit',
           async () => {
             await createInitialCommit(system.runner, {
-              amend: true,
-              push: !offline,
+              amend,
+              // A requested remote was only just created, so there's nothing to lose on it.
+              force: requestedRemote ? true : amend && existingCommit?.hash,
+              push: !offline && !!remote,
             });
           },
         )
