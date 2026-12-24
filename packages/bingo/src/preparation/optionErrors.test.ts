@@ -65,7 +65,11 @@ describe(getInvalidOptions, () => {
     ['transform', z.string().transform(Number), 3],
     ['preprocess', z.preprocess(String, z.string().transform(Number)), 3],
     ['pipe', pipe, 3],
-    ['codec', z.stringbool(), true],
+    [
+      'codec',
+      z.codec(z.string(), z.boolean(), { decode: (value) => value === 'true', encode: String }),
+      true,
+    ],
     ['wrapped', pipe.default(1).nullable().optional().readonly(), 3],
     ['array', z.array(pipe), [3]],
     ['object', z.object({ inner: pipe }), { inner: 3 }],
