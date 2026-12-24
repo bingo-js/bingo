@@ -13,13 +13,13 @@ describe(getRemoteBranchError, () => {
   });
 
   it('returns an error when the current branch is not main', async () => {
-    const runner = vi.fn().mockResolvedValueOnce({ stdout: 'refs/heads/master' });
+    const runner = vi.fn().mockResolvedValueOnce({ stdout: 'refs/heads/feature/example' });
 
     const actual = await getRemoteBranchError(runner);
 
     expect(actual).toEqual(
       new Error(
-        '--remote requested, but the current branch is master instead of main. Switch to main, or rename this branch with `git branch -m main`, then re-run.',
+        '--remote requested, but the current branch is feature/example instead of main. Switch to main, or rename this branch with `git branch -m main`, then re-run.',
       ),
     );
   });

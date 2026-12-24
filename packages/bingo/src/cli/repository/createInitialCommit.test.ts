@@ -38,7 +38,7 @@ describe(createInitialCommit, () => {
   });
 
   test('pushes to the remote when push is true', async () => {
-    const runner = vi.fn();
+    const runner = vi.fn().mockResolvedValue({ failed: false });
 
     await createInitialCommit(runner, { push: true });
 
@@ -91,6 +91,20 @@ describe(createInitialCommit, () => {
     const actual = await createInitialCommit(runner, { push: true });
 
     expect(actual).toBeUndefined();
+  });
+
+  test('returns an error when pushing fails after a commit that leaves no files', async () => {
+    const pushFailure = Object.assign(new Error('Push failed.'), { failed: true });
+    const runner = vi
+      .fn()
+      .mockResolvedValueOnce({ failed: false })
+      .mockResolvedValueOnce({ failed: false })
+      .mockResolvedValueOnce(pushFailure)
+      .mockResolvedValueOnce({ failed: false, stdout: '' });
+
+    const actual = await createInitialCommit(runner, { push: true });
+
+    expect((actual as AggregateError).errors).toEqual([pushFailure]);
   });
 
   test('returns an error when every command fails', async () => {

@@ -106,6 +106,14 @@ vi.mock('../repository/checkUncommittedChanges.js', () => ({
   },
 }));
 
+const mockResolveRemoteRepositoryFromOrigin = vi.fn();
+
+vi.mock('../remotes/resolveRemoteRepositoryFromOrigin.js', () => ({
+  get resolveRemoteRepositoryFromOrigin() {
+    return mockResolveRemoteRepositoryFromOrigin;
+  },
+}));
+
 const mockGetRemoteBranchError = vi.fn();
 
 vi.mock('../repository/getRemoteBranchError.js', () => ({
@@ -643,7 +651,7 @@ describe(runModeTransition, () => {
     expect(display.logError).toHaveBeenCalledWith(commitError);
   });
 
-  it('does not push when a forked repository locator is available and there is no remote', async () => {
+  it('does not push when a forked repository locator is available and there is no origin', async () => {
     mockCheckUncommittedChanges.mockResolvedValueOnce('clean');
     mockPromptForOptionSchemas.mockResolvedValueOnce({
       prompted: promptedOptions,
@@ -668,6 +676,37 @@ describe(runModeTransition, () => {
     expect(mockCreateInitialCommit).toHaveBeenCalledWith(mockSystem.runner, {
       amend: true,
       push: false,
+    });
+  });
+
+  it('pushes when a forked repository locator is available and only the origin is known', async () => {
+    mockCheckUncommittedChanges.mockResolvedValueOnce('clean');
+    mockPromptForOptionSchemas.mockResolvedValueOnce({
+      prompted: promptedOptions,
+    });
+    mockGetForkedRepositoryLocator.mockResolvedValueOnce('a/b');
+    mockResolveLocalRepository.mockResolvedValueOnce({});
+    mockResolveRemoteRepositoryFromOrigin.mockResolvedValueOnce({
+      owner: 'user',
+      repository: 'repo',
+    });
+
+    const actual = await runModeTransition({
+      argv,
+      configFile: undefined,
+      display,
+      from,
+      rerunCommand,
+      template: templateWithRepository,
+    });
+
+    expect(actual).toEqual({
+      outro: cliMessages.new,
+      status: cliStatuses.success,
+    });
+    expect(mockCreateInitialCommit).toHaveBeenCalledWith(mockSystem.runner, {
+      amend: true,
+      push: true,
     });
   });
 
