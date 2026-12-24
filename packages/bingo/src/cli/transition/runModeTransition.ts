@@ -14,6 +14,7 @@ import { logStartText } from '../loggers/logStartText.ts';
 import { cliMessages } from '../messages.ts';
 import { parseZodArgs } from '../parsers/parseZodArgs.ts';
 import { promptForOptionSchemas } from '../prompts/promptForOptionSchemas.ts';
+import { resolveRemoteRepositoryFromOrigin } from '../remotes/resolveRemoteRepositoryFromOrigin.ts';
 import type { RepositoryVisibility } from '../remotes/types.ts';
 import { checkUncommittedChanges } from '../repository/checkUncommittedChanges.ts';
 import { clearLocalGitTags } from '../repository/clearLocalGitTags.ts';
@@ -228,8 +229,8 @@ export const runModeTransition = async <
     };
   }
 
-  // Existing commits are only replaced if GitHub made them from the template. The commit from
-  // creating a remote is also kept if it might have changes that weren't committed beforehand.
+  // Existing commits are only replaced if GitHub made them from the template. If creating a remote
+  // added a commit after existing ones, that's also kept, as it has the user's uncommitted changes.
   const amend = repositoryLocator
     ? committed || !!existingCommit?.isGitHubInitialCommit
     : committed && !existingCommit;
@@ -241,11 +242,13 @@ export const runModeTransition = async <
           'Creating initial commit',
           'Created initial commit',
           async () => {
-            await createInitialCommit(system.runner, {
+            return await createInitialCommit(system.runner, {
               amend,
               // A requested remote was only just created, so there's nothing to lose on it.
               force: requestedRemote ? true : ((amend && existingCommit?.hash) ?? false),
-              push: !offline && !!remote,
+              // Even without a resolved remote, such as in a submodule, there may be an origin.
+              push:
+                !offline && !!(remote ?? (await resolveRemoteRepositoryFromOrigin(system.runner))),
             });
           },
         )

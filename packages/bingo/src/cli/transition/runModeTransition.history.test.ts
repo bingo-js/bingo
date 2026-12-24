@@ -307,9 +307,13 @@ describe('runModeTransition with real Git repositories', { timeout: 30_000 }, ()
       expect(git(remote, ['rev-parse', 'main'])).toBe(work);
       expect(logError).toHaveBeenCalledWith(
         expect.objectContaining({
-          message: expect.stringContaining("Couldn't push to the main branch on origin"),
+          message: expect.stringContaining('run `git pull --rebase` before pushing'),
         }),
       );
+
+      git(local, ['pull', '--rebase']);
+      expect(getMessages(local)).toEqual([message, 'feat: real work', 'Initial commit']);
+      expect(git(local, ['ls-files'])).toBe('README.md\nindex.js');
     });
 
     it.each([

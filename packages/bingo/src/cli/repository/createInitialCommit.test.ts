@@ -75,21 +75,36 @@ describe(createInitialCommit, () => {
     );
   });
 
-  test.each([false, 'abc123'])('throws when force is %j and the push fails', async (force) => {
+  test('returns an error when force is false and the push fails', async () => {
     const result = { failed: true };
     const runner = vi.fn().mockResolvedValue(result);
 
-    await expect(createInitialCommit(runner, { force, push: true })).rejects.toThrow(
+    const actual = await createInitialCommit(runner, { force: false, push: true });
+
+    expect(actual).toEqual(
       expect.objectContaining({
         cause: result,
-        message: expect.stringContaining("Couldn't push to the main branch on origin"),
+        message: expect.stringContaining('Could not push to the main branch on GitHub'),
       }),
     );
+    expect(runner).toHaveBeenLastCalledWith('git push -u origin main');
   });
 
-  test('does not throw when a full force push fails', async () => {
+  test('restores the given commit when force is a hash and the push fails', async () => {
     const runner = vi.fn().mockResolvedValue({ failed: true });
 
-    await expect(createInitialCommit(runner, { push: true })).resolves.toBeUndefined();
+    const actual = await createInitialCommit(runner, { amend: true, force: 'abc123', push: true });
+
+    expect(actual).toBeInstanceOf(Error);
+    expect(runner.mock.calls.slice(-2)).toEqual([
+      ['git reset --soft abc123'],
+      ['git commit --message feat:\\ initialized\\ repo\\ ✨ --no-gpg-sign'],
+    ]);
+  });
+
+  test('returns undefined when a full force push fails', async () => {
+    const runner = vi.fn().mockResolvedValue({ failed: true });
+
+    expect(await createInitialCommit(runner, { push: true })).toBeUndefined();
   });
 });

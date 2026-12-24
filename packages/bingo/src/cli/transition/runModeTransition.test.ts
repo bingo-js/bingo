@@ -114,6 +114,14 @@ vi.mock('../repository/listIgnoredFiles.js', () => ({
   },
 }));
 
+const mockResolveRemoteRepositoryFromOrigin = vi.fn();
+
+vi.mock('../remotes/resolveRemoteRepositoryFromOrigin.js', () => ({
+  get resolveRemoteRepositoryFromOrigin() {
+    return mockResolveRemoteRepositoryFromOrigin;
+  },
+}));
+
 const mockReadHeadCommit = vi.fn();
 
 vi.mock('../repository/readHeadCommit.js', () => ({
@@ -700,6 +708,43 @@ describe(runModeTransition, () => {
       amend: true,
       force: 'abc123',
       push: false,
+    });
+    expect(mockLogRerunSuggestion).toHaveBeenCalledWith(rerunCommand, promptedOptions);
+  });
+
+  it('pushes when a forked repository locator is available and only the origin is found', async () => {
+    mockCheckUncommittedChanges.mockResolvedValueOnce('clean');
+    mockPromptForOptionSchemas.mockResolvedValueOnce({
+      prompted: promptedOptions,
+    });
+    mockGetForkedRepositoryLocator.mockResolvedValueOnce({
+      owner: '',
+      repository: '',
+    });
+    mockReadHeadCommit.mockResolvedValue({ hash: 'abc123', isGitHubInitialCommit: true });
+    mockResolveRemoteRepositoryFromOrigin.mockResolvedValueOnce(remote);
+    mockResolveLocalRepository.mockResolvedValueOnce({});
+
+    const actual = await runModeTransition({
+      argv,
+      configFile: undefined,
+      display,
+      from,
+      rerunCommand,
+      template: templateWithRepository,
+    });
+
+    expect(actual).toEqual({
+      outro: cliMessages.new,
+      status: cliStatuses.success,
+    });
+    expect(mockLogStartText).toHaveBeenCalledWith('transition', false);
+    expect(mockClearTemplateFiles).toHaveBeenCalled();
+    expect(mockClearLocalGitTags).toHaveBeenCalled();
+    expect(mockCreateInitialCommit).toHaveBeenCalledWith(mockSystem.runner, {
+      amend: true,
+      force: 'abc123',
+      push: true,
     });
     expect(mockLogRerunSuggestion).toHaveBeenCalledWith(rerunCommand, promptedOptions);
   });
