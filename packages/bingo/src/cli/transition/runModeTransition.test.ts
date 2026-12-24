@@ -334,6 +334,59 @@ describe(runModeTransition, () => {
     expect(mockRunTemplate).not.toHaveBeenCalled();
   });
 
+  it('returns an error without clearing the existing repository when a config file option is invalid', async () => {
+    mockGetForkedRepositoryLocator.mockResolvedValueOnce('a/b');
+    mockReadConfigSettings.mockResolvedValueOnce({ options: { port: 'abc' } });
+
+    const actual = await runModeTransition({
+      argv,
+      configFile: 'example.config.ts',
+      display,
+      from,
+      rerunCommand,
+      template: createTemplate({
+        ...templateWithRepository,
+        options: { port: z.number() },
+      }),
+    });
+
+    expect(actual).toEqual({
+      error: expect.objectContaining({
+        issues: [expect.objectContaining({ path: ['port'] })],
+      }),
+      status: cliStatuses.error,
+    });
+    expect(mockClearTemplateFiles).not.toHaveBeenCalled();
+  });
+
+  it('passes config file and flag options to prepareOptions before transforms, and only its results on to the template', async () => {
+    const zLength = z.string().transform((value) => value.length);
+    mockReadConfigSettings.mockResolvedValueOnce({ options: { both: 'a', config: 'ab' } });
+    mockPrepareOptions.mockResolvedValueOnce({ both: 3, config: 2 });
+    mockPromptForOptionSchemas.mockResolvedValueOnce({ cancelled: true, prompted: {} });
+
+    await runModeTransition({
+      argv: [...argv, '--both', 'abc'],
+      configFile: 'example.config.ts',
+      display,
+      from,
+      rerunCommand,
+      template: createTemplate({
+        options: { both: zLength, config: zLength },
+        produce: vi.fn(),
+      }),
+    });
+
+    expect(mockPrepareOptions).toHaveBeenLastCalledWith(
+      expect.anything(),
+      expect.objectContaining({ existing: { both: 'abc', config: 'ab', directory: '.' } }),
+    );
+    expect(mockPromptForOptionSchemas).toHaveBeenLastCalledWith(
+      expect.anything(),
+      expect.objectContaining({ existing: { both: 3, config: 2 } }),
+    );
+  });
+
   it('passes parsed enum and number flags on to the template', async () => {
     mockPromptForOptionSchemas.mockResolvedValueOnce({ cancelled: true, prompted: {} });
 

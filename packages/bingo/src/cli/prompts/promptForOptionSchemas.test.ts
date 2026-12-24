@@ -121,4 +121,47 @@ describe(promptForOptionSchemas, () => {
 
     expect(actual).toEqual({ cancelled: true, prompted: {} });
   });
+
+  it('transforms prompted values only for completed options', async () => {
+    mockPromptForOptionSchema.mockResolvedValueOnce('abc');
+    const template = createTemplate({
+      options: { value: z.string().transform((value) => value.length) },
+      produce: vi.fn(),
+    });
+
+    const actual = await promptForOptionSchemas(template, {
+      existing: {},
+      system,
+    });
+
+    expect(actual).toEqual({
+      cancelled: false,
+      completed: { directory, value: 3 },
+      prompted: { value: 'abc' },
+    });
+  });
+
+  it('uses the transformed value of an omitted option when it does not need to be prompted for', async () => {
+    const template = createTemplate({
+      options: {
+        value: z
+          .string()
+          .optional()
+          .transform((value) => value ?? 'fallback'),
+      },
+      produce: vi.fn(),
+    });
+
+    const actual = await promptForOptionSchemas(template, {
+      existing: {},
+      system,
+    });
+
+    expect(actual).toEqual({
+      cancelled: false,
+      completed: { directory, value: 'fallback' },
+      prompted: {},
+    });
+    expect(mockPromptForOptionSchema).not.toHaveBeenCalled();
+  });
 });

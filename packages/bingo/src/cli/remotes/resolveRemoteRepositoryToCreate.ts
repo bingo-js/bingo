@@ -57,12 +57,14 @@ export const resolveRemoteRepositoryToCreate = async <
       return new Error('--remote requested, but no owner was provided.');
     }
 
-    if (await isOwnerAccessible(system.fetchers.octokit, prompted)) {
-      return { owner: prompted, repository: locator.repository };
+    const owner = String(await ownerSchema.parseAsync(prompted));
+
+    if (await isOwnerAccessible(system.fetchers.octokit, owner)) {
+      return { owner, repository: locator.repository };
     }
 
     prompts.log.warn(
-      `The authenticated GitHub user does not have access to the ${styleText('green', prompted)} owner.`,
+      `The authenticated GitHub user does not have access to the ${styleText('green', owner)} owner.`,
     );
   }
 };

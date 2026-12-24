@@ -13,6 +13,7 @@ describe(getSchemaTypeName, () => {
     ['optional string', z.string().optional(), 'string'],
     ['default string', z.string().default('abc'), 'string'],
     ['nullable string', z.string().nullable(), 'string'],
+    ['prefault string', z.string().prefault('abc'), 'string'],
     ['transformed string', z.string().transform((value) => value.length), 'string'],
     ['array of strings', z.array(z.string()), 'string[]'],
     ['array of arrays of numbers', z.array(z.array(z.number())), 'number[][]'],

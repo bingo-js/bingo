@@ -9,12 +9,15 @@ import {
 
 import type { z } from 'zod';
 
-import type { AnyShape, InferredObject } from '../../types/shapes.ts';
+import type { AnyShape, ProvidedOptions } from '../../types/shapes.ts';
 
+/**
+ * @returns Flag values validated by their schemas, but without running any transforms on them.
+ */
 export const parseZodArgs = async <OptionsShape extends AnyShape>(
   args: string[],
   options: OptionsShape,
-): Promise<Error | InferredObject<OptionsShape>> => {
+): Promise<Error | ProvidedOptions<OptionsShape>> => {
   const argsOptions: ParseArgsOptionsConfig = {};
 
   for (const [key, value] of Object.entries(options)) {
@@ -52,7 +55,7 @@ export const parseZodArgs = async <OptionsShape extends AnyShape>(
     parsed[key] = value;
   }
 
-  return parsed as InferredObject<OptionsShape>;
+  return parsed as ProvidedOptions<OptionsShape>;
 };
 
 const describeInvalidValue = (key: string, value: unknown, error: z.ZodError) =>
@@ -81,6 +84,7 @@ const coerceValue = async (schema: z.ZodType, value: unknown): Promise<unknown> 
     case 'default':
     case 'nullable':
     case 'optional':
+    case 'prefault':
     case 'readonly':
       return coerceValue((def as z.core.$ZodOptionalDef).innerType as z.ZodType, value);
 
@@ -142,14 +146,22 @@ const zodValueToArgsOption = (
     case 'default':
     case 'nullable':
     case 'optional':
+    case 'prefault':
     case 'readonly':
       return zodValueToArgsOption(key, (def as z.core.$ZodOptionalDef).innerType as z.ZodType);
 
     case 'pipe':
       return zodValueToArgsOption(key, (def as z.core.$ZodPipeDef).in as z.ZodType);
 
-    case 'union':
-      return zodValueToArgsOption(key, (def as z.core.$ZodUnionDef).options[0] as z.ZodType);
+    case 'union': {
+      const argsOption = (def as z.core.$ZodUnionDef).options
+        .map((option) => zodValueToArgsOption(key, option as z.ZodType))
+        .find((option) => !(option instanceof Error));
+
+      if (argsOption) {
+        return argsOption;
+      }
+    }
   }
 
   return new Error(`create does not know how to parse --${key}'s Zod type on the CLI: ${def.type}`);

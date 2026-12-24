@@ -120,4 +120,55 @@ describe(promptForOptionSchema, () => {
       validate: expect.any(Function),
     });
   });
+
+  it('returns the provided text before transforms when the schema is a transformed union', async () => {
+    mockText.mockResolvedValueOnce('a@b.c');
+
+    const actual = await promptForOptionSchema(
+      'email',
+      z
+        .union([z.string(), z.object({ npm: z.string() })])
+        .transform((email) => (typeof email === 'string' ? { npm: email } : email)),
+      undefined,
+      undefined,
+    );
+
+    expect(actual).toBe('a@b.c');
+    expect(mockSelect).not.toHaveBeenCalled();
+  });
+
+  it('selects from the values when the schema is a transformed enum', async () => {
+    mockSelect.mockResolvedValueOnce('public');
+
+    const actual = await promptForOptionSchema(
+      'access',
+      z.enum(['public', 'restricted']).transform((access) => access.length),
+      undefined,
+      undefined,
+    );
+
+    expect(actual).toBe('public');
+    expect(mockSelect).toHaveBeenCalledWith(
+      expect.objectContaining({ options: [{ value: 'public' }, { value: 'restricted' }] }),
+    );
+  });
+
+  it('validates numbers with the schema when the schema is a transformed number', async () => {
+    mockText.mockResolvedValueOnce('123');
+
+    const actual = await promptForOptionSchema(
+      'count',
+      z.number().max(200).transform(String),
+      undefined,
+      undefined,
+    );
+    const { validate } = mockText.mock.lastCall?.[0] as {
+      validate: (text: string) => Promise<string | undefined>;
+    };
+
+    expect(actual).toBe(123);
+    expect(await validate('123')).toBeUndefined();
+    expect(await validate('201')).toMatch(/Too big/);
+    expect(await validate('abc')).toBe('Please enter a numeric value.');
+  });
 });

@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { testOptions } from './testOptions.ts';
 
 describe(testOptions, () => {
-  it('returns context.options directly when base.prepare is undefined', async () => {
+  it('returns the provided options when base.prepare is undefined', async () => {
     const options = { value: 'abc' };
 
     const actual = await testOptions(
@@ -16,7 +16,52 @@ describe(testOptions, () => {
       { options },
     );
 
-    expect(actual).toBe(options);
+    expect(actual).toEqual(options);
+  });
+
+  it('returns undefined when base.prepare is undefined and no options are provided', async () => {
+    expect(await testOptions({ options: { value: z.string() } })).toBeUndefined();
+  });
+
+  it('transforms provided options when base.prepare is undefined', async () => {
+    const actual = await testOptions(
+      { options: { value: z.string().transform((value) => value.length) } },
+      { options: { value: 'abc' } },
+    );
+
+    expect(actual).toEqual({ value: 3 });
+  });
+
+  it('transforms provided options before passing them to prepare', async () => {
+    const actual = await testOptions(
+      {
+        options: {
+          email: z
+            .union([z.string(), z.object({ github: z.string(), npm: z.string() })])
+            .transform((email) =>
+              typeof email === 'string' ? { github: email, npm: email } : email,
+            ),
+          funding: z.string(),
+        },
+        prepare: ({ options }) => ({
+          email: { github: 'default', npm: 'default' },
+          funding: () => options.email?.github,
+        }),
+      },
+      { options: { email: 'a@b.c' } },
+    );
+
+    expect(actual).toEqual({
+      email: { github: 'a@b.c', npm: 'a@b.c' },
+      funding: 'a@b.c',
+    });
+  });
+
+  it('rejects when a provided option does not match its schema', async () => {
+    const act = async () =>
+      await testOptions({ options: { value: z.email() } }, { options: { value: 'abc' } });
+
+    await expect(act).rejects.toThrow('Invalid email address');
   });
 
   it('uses an options value from context when prepare also creates a value for it', async () => {

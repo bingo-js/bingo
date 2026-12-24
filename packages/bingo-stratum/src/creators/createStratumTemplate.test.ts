@@ -1,7 +1,7 @@
 import { styleText } from 'node:util';
 
 import { allPropertiesLazy } from 'all-properties-lazy';
-import { produceTemplate, runTemplateCli } from 'bingo';
+import { prepareOptions, produceTemplate, runTemplateCli } from 'bingo';
 import { assertType, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 
@@ -56,6 +56,36 @@ describe('createStratumTemplate', () => {
     });
 
     assertType<() => Promise<unknown>>(() => runTemplateCli(template));
+  });
+
+  it('transforms options provided in config files before passing them to Blocks', async () => {
+    const baseWithTransform = createBase({
+      options: {
+        email: z
+          .union([z.string(), z.object({ npm: z.string() })])
+          .transform((email) => (typeof email === 'string' ? { npm: email } : email)),
+      },
+    });
+    const template = baseWithTransform.createStratumTemplate({
+      presets: [
+        baseWithTransform.createPreset({
+          about: { name: 'Example' },
+          blocks: [
+            baseWithTransform.createBlock({
+              produce: ({ options }) => ({ files: { 'email.txt': options.email.npm } }),
+            }),
+          ],
+        }),
+      ],
+    });
+    const config = template.createConfig({ options: { email: 'a@b.c', preset: 'example' } });
+
+    const options = await prepareOptions(template, { existing: config.options, files: {} });
+    const actual = await produceTemplate(template, {
+      options: { email: { npm: '' }, preset: '', ...options },
+    });
+
+    expect(actual).toEqual({ files: { 'email.txt': 'a@b.c' } });
   });
 
   describe('blocks', () => {

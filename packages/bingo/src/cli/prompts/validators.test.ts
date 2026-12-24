@@ -60,8 +60,22 @@ describe('validators', () => {
       ['a', "Value cannot be 'a'"],
       ['', 'Please enter a value.'],
       ['b', undefined],
-    ])('%j', (input, expected) => {
-      expect(validator(input)).toEqual(expected);
+    ])('%j', async (input, expected) => {
+      expect(await validator(input)).toEqual(expected);
+    });
+
+    it('validates the coerced value when given a coercer', async () => {
+      const validate = validatorFromSchema(z.number().max(5), Number);
+
+      expect(await validate('5')).toBeUndefined();
+      expect(await validate('6')).toMatch(/Too big/);
+    });
+
+    it('validates when the schema has an async transform', async () => {
+      const validate = validatorFromSchema(z.email().transform((value) => Promise.resolve(value)));
+
+      expect(await validate('a@b.cd')).toBeUndefined();
+      expect(await validate('abc')).toBe('Invalid email address');
     });
   });
 });

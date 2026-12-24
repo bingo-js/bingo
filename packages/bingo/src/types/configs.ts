@@ -1,4 +1,4 @@
-import type { AnyShape, InferredObject } from './shapes.ts';
+import type { AnyShape, ProvidedOptions } from './shapes.ts';
 import type { Template } from './templates.ts';
 
 /**
@@ -11,7 +11,7 @@ export interface TemplateConfig<OptionsShape extends AnyShape, Refinements> {
   /**
    * Any overrides for options values as described by the template's options schema.
    */
-  options?: Partial<InferredObject<OptionsShape>>;
+  options?: ProvidedOptions<OptionsShape>;
 
   /**
    * Any optional customizations from a template-specific config file.
@@ -42,5 +42,5 @@ export interface TemplateCreateConfigSettings<Options extends object, Refinement
  * @see {@link https://www.create.bingo/configuration#createconfig}
  */
 export type CreateTemplateConfig<OptionsShape extends AnyShape, Refinements> = (
-  settings?: TemplateCreateConfigSettings<InferredObject<OptionsShape>, Refinements>,
+  settings?: TemplateCreateConfigSettings<ProvidedOptions<OptionsShape>, Refinements>,
 ) => TemplateConfig<OptionsShape, Refinements>;

@@ -243,6 +243,22 @@ describe(parseZodArgs, () => {
     expect(await parseZodArgs(['--port', '3000'], options)).toEqual({ port: 3000 });
   });
 
+  test.each([
+    ['string first', z.union([z.string(), z.object({})])],
+    ['object first', z.union([z.object({}), z.string()])],
+    ['transformed', z.union([z.string(), z.object({})]).transform(() => ({}))],
+    ['transformed member', z.union([z.object({}), z.string().transform(() => ({}))])],
+    ['transformed prefault', z.string().transform(Number).prefault('1')],
+  ])('schema accepting a string or a rich value: %s', async (_, value) => {
+    expect(await parseZodArgs(['--value', 'abc'], { value })).toEqual({ value: 'abc' });
+  });
+
+  test('union of unsupported objects parsing failure', async () => {
+    const options = { value: z.union([z.object({}), z.object({})]) };
+
+    expect(await parseZodArgs(['--value'], options)).toEqual({ value: true });
+  });
+
   test('refinement failure', async () => {
     const options = {
       name: z.string().refine((value) => value.startsWith('a'), 'Must start with a'),

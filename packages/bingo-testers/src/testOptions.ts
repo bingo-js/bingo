@@ -1,10 +1,12 @@
 import { allPropertiesLazy, type AwaitedLazyProperties } from 'all-properties-lazy';
-import type {
-  AnyShape,
-  HasOptionsAndMaybePrepare,
-  InferredObject,
-  LazyOptionalOptions,
-  OptionsContext,
+import {
+  type AnyShape,
+  type HasOptionsAndMaybePrepare,
+  type InferredObject,
+  type LazyOptionalOptions,
+  type OptionsContext,
+  prepareOptions,
+  type ProvidedOptions,
 } from 'bingo';
 
 import { createFailingFunction } from './utils.ts';
@@ -15,21 +17,34 @@ export type TestOptions<OptionsShape extends AnyShape> = Promise<
   | undefined
 >;
 
+export interface TestOptionsContext<OptionsShape extends AnyShape> extends Partial<
+  Omit<OptionsContext<InferredObject<OptionsShape>>, 'options'>
+> {
+  /**
+   * Any values to simulate being provided by the user, as taken in by the options' schemas.
+   */
+  options?: ProvidedOptions<OptionsShape>;
+}
+
 export const testOptions = async <OptionsShape extends AnyShape>(
   base: HasOptionsAndMaybePrepare<OptionsShape>,
-  context: Partial<OptionsContext<InferredObject<OptionsShape>>> = {},
+  context: TestOptionsContext<OptionsShape> = {},
 ): TestOptions<OptionsShape> => {
+  const options =
+    context.options &&
+    (await prepareOptions({ options: base.options }, { existing: context.options }));
+
   if (!base.prepare) {
-    return context.options;
+    return options;
   }
 
   return await allPropertiesLazy({
     ...base.prepare({
       ...context,
       log: context.log ?? createFailingFunction('log', 'prepare()'),
-      options: context.options ?? {},
+      options: options ?? {},
       take: context.take ?? createFailingFunction('take', 'prepare()'),
     }),
-    ...context.options,
+    ...options,
   });
 };

@@ -335,6 +335,7 @@ describe('exampleTemplate', () => {
 ### `options` {#testoption-options}
 
 Simulated user-provided [template options](/build/apis/create-template#options) may be provided under `options`.
+As with [`prepareOptions`](/build/apis/prepare-options#existing), each value is run through its option's schema, including [any transforms](/build/apis/create-template#options-with-transforms).
 
 For example, this test asserts that a template defaults its `title` to a title-case version of its `title`:
 

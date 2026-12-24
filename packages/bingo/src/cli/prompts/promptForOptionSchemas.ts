@@ -1,5 +1,4 @@
 import * as prompts from '@clack/prompts';
-import type { z } from 'zod';
 
 import type { AnyShape, InferredObject } from '../../types/shapes.ts';
 import type { SystemContext } from '../../types/system.ts';
@@ -9,19 +8,24 @@ import { getSchemaDescription } from '../../utils/getSchemaDescription.ts';
 import { promptForOptionSchema } from './promptForOptionSchema.ts';
 
 export type PromptedOptions<Options extends object> =
-  | PromptedOptionsCancelled<Options>
+  | PromptedOptionsCancelled
   | PromptedOptionsProduced<Options>;
 
-export interface PromptedOptionsCancelled<Options extends object> {
+export interface PromptedOptionsCancelled {
   cancelled: true;
-  prompted: Partial<Options>;
+  prompted: PromptedValues;
 }
 
 export interface PromptedOptionsProduced<Options extends object> {
   cancelled: false;
   completed: Options;
-  prompted: Partial<Options>;
+  prompted: PromptedValues;
 }
+
+/**
+ * Prompted values before any transforms, so that they can be suggested as CLI flags.
+ */
+export type PromptedValues = Record<string, unknown>;
 
 export interface PromptForOptionsSettings<OptionsShape extends AnyShape> {
   existing: Partial<InferredObject<OptionsShape>>;
@@ -39,12 +43,23 @@ export const promptForOptionSchemas = async <OptionsShape extends AnyShape, Refi
     directory,
     ...existing,
   };
-  const prompted: Partial<Options> = {};
+  const prompted: PromptedValues = {};
 
   for (const [key, schema] of Object.entries(template.options)) {
-    const defaultValue = getSchemaDefaultValue(schema);
-    if ((isOptionalSchema(schema) && defaultValue === undefined) || completed[key] !== undefined) {
+    if (completed[key] !== undefined) {
       continue;
+    }
+
+    const defaultValue = getSchemaDefaultValue(schema);
+    if (defaultValue === undefined) {
+      const omitted = await schema.safeParseAsync(undefined);
+
+      if (omitted.success) {
+        if (omitted.data !== undefined) {
+          completed[key] = omitted.data;
+        }
+        continue;
+      }
     }
 
     const produced = await promptForOptionSchema(
@@ -57,17 +72,13 @@ export const promptForOptionSchemas = async <OptionsShape extends AnyShape, Refi
       return { cancelled: true, prompted };
     }
 
-    (prompted as typeof completed)[key] = produced;
+    prompted[key] = produced;
+    completed[key] = await schema.parseAsync(produced);
   }
 
   return {
     cancelled: false,
-    completed: {
-      ...completed,
-      ...prompted,
-    } as Options,
+    completed: completed as Options,
     prompted,
   };
 };
-
-const isOptionalSchema = (schema: z.ZodType) => schema.safeParse(undefined).success;

@@ -14,9 +14,14 @@ export const validateNumber = (value?: string): string | undefined => {
   }
 };
 
-export const validatorFromSchema = (schema: z.ZodType) => {
-  return (value?: string): string | undefined => {
-    return schema.safeParse(value).error?.issues[0].message ?? validateText(value);
+export const validatorFromSchema = (
+  schema: z.ZodType,
+  coerce: (value?: string) => unknown = (value) => value,
+) => {
+  return async (value?: string): Promise<string | undefined> => {
+    return (
+      (await schema.safeParseAsync(coerce(value))).error?.issues[0].message ?? validateText(value)
+    );
   };
 };
 
