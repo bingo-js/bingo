@@ -14,21 +14,11 @@ import { createFailingFunction } from './utils.ts';
 export type TestOptions<OptionsShape extends AnyShape> = Promise<
   | Partial<InferredObject<OptionsShape>>
   | AwaitedLazyProperties<LazyOptionalOptions<Partial<InferredObject<OptionsShape>>>>
-  | undefined
 >;
-
-interface TestOptionsContext<OptionsShape extends AnyShape> extends Partial<
-  Omit<OptionsContext<InferredObject<OptionsShape>>, 'options'>
-> {
-  /**
-   * Any values to simulate being provided by the user.
-   */
-  options?: ProvidedOptions<OptionsShape>;
-}
 
 export const testOptions = async <OptionsShape extends AnyShape>(
   base: HasOptionsAndMaybePrepare<OptionsShape>,
-  context: TestOptionsContext<OptionsShape> = {},
+  context: Partial<OptionsContext<ProvidedOptions<OptionsShape>>> = {},
 ): TestOptions<OptionsShape> => {
   const options = await prepareOptions({ options: base.options }, { existing: context.options });
 

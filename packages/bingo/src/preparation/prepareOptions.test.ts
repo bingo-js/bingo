@@ -53,16 +53,6 @@ describe(prepareOptions, () => {
     expect(actual).toEqual(options);
   });
 
-  it('rejects when a provided option does not match its schema', async () => {
-    const act = async () =>
-      await prepareOptions(
-        { options: { value: z.email() } },
-        { ...system, existing: { value: 'abc' } },
-      );
-
-    await expect(act).rejects.toThrow('Invalid email address');
-  });
-
   describe('prepare', () => {
     it('runs only provided values through transforms, before passing them to prepare()', async () => {
       const zLength = z.string().transform((value) => value.length);

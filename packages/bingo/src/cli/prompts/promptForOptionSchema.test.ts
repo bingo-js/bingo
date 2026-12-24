@@ -67,7 +67,7 @@ describe(promptForOptionSchema, () => {
         .union([z.literal('public'), z.literal('private')])
         .describe('package type')
         .default('public'),
-      undefined,
+      'package type',
       'public',
     );
 

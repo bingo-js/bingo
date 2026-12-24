@@ -1,9 +1,7 @@
 import * as prompts from '@clack/prompts';
 import * as z from 'zod';
 
-import { getSchemaDescription } from '../../utils/getSchemaDescription.ts';
 import { getSchemaInner } from '../../utils/getSchemaInner.ts';
-import { isZodDefaultDef } from '../schemas/isZodDefaultDef.ts';
 import { type PromptFriendlyZodDef } from '../schemas/types.ts';
 import { validatorFromSchema } from './validators.ts';
 
@@ -13,17 +11,6 @@ export const promptForOptionSchema = async (
   description: string | undefined,
   defaultValue: unknown,
 ): Promise<unknown> => {
-  if (isZodDefaultDef(schema.def)) {
-    const innerType = schema.def.innerType as z.ZodType;
-
-    return await promptForOptionSchema(
-      key,
-      innerType,
-      getSchemaDescription(innerType),
-      defaultValue,
-    );
-  }
-
   const def = getSchemaInner(schema).def as unknown as PromptFriendlyZodDef;
   const message = description
     ? `What will the ${description} be? (--${key})`
