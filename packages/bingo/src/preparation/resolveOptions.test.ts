@@ -36,8 +36,6 @@ const template = createTemplate({
 
 let root: string;
 
-const list = async () => await fs.readdir(root, { recursive: true });
-
 describe(resolveOptions, () => {
   beforeEach(async () => {
     root = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), 'bingo-resolve-options-')));
@@ -72,7 +70,7 @@ describe(resolveOptions, () => {
           skips: { files: true, requests: true, scripts: true },
         },
       });
-      expect(await list()).toEqual([]);
+      expect(await fs.readdir(root)).toEqual([]);
     });
 
     it('returns every flag, option, and missing error together', async () => {
