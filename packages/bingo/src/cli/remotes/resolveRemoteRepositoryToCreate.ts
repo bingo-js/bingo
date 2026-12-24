@@ -18,15 +18,6 @@ export const resolveRemoteRepositoryToCreate = async <
   system: BingoSystem,
   template: Template<OptionsShape, Refinements>,
 ): Promise<Error | RepositoryLocator> => {
-  // Transforms can turn these options into objects, despite their types.
-  if (
-    [locator.owner, locator.repository].some((name: unknown) => name && typeof name === 'object')
-  ) {
-    return new Error(
-      "--remote requested, but this template's owner and repository options are not string-likes.",
-    );
-  }
-
   if (locator.owner) {
     return (await isOwnerAccessible(system.fetchers.octokit, locator.owner))
       ? { owner: locator.owner, repository: locator.repository }
@@ -66,14 +57,12 @@ export const resolveRemoteRepositoryToCreate = async <
       return new Error('--remote requested, but no owner was provided.');
     }
 
-    const owner = String(await ownerSchema.parseAsync(prompted));
-
-    if (await isOwnerAccessible(system.fetchers.octokit, owner)) {
-      return { owner, repository: locator.repository };
+    if (await isOwnerAccessible(system.fetchers.octokit, prompted)) {
+      return { owner: prompted, repository: locator.repository };
     }
 
     prompts.log.warn(
-      `The authenticated GitHub user does not have access to the ${styleText('green', owner)} owner.`,
+      `The authenticated GitHub user does not have access to the ${styleText('green', prompted)} owner.`,
     );
   }
 };

@@ -360,72 +360,32 @@ describe(runModeTransition, () => {
     expect(mockLogRerunSuggestion).toHaveBeenCalledWith(rerunCommand, {});
   });
 
-  it('keeps the directory when its schema does not allow it', async () => {
-    mockGetForkedRepositoryLocator.mockResolvedValueOnce('a/b');
-    mockCheckUncommittedChanges.mockResolvedValueOnce('clean');
-    mockListIgnoredFiles.mockResolvedValueOnce([]);
-    mockPromptForOptionSchemas.mockResolvedValueOnce({ cancelled: true, prompted: {} });
-
-    await runModeTransition({
-      argv,
-      configFile: undefined,
-      display,
-      from,
-      rerunCommand,
-      template: createTemplate({
-        ...templateWithRepository,
-        options: { directory: z.string().min(2) },
-      }),
-    });
-
-    expect(mockPrepareOptions).toHaveBeenLastCalledWith(
-      expect.objectContaining({ options: {} }),
-      expect.objectContaining({ existing: { directory: '.' } }),
-    );
-  });
-
-  it('passes config file and flag options to prepareOptions before transforms, and only its results on to the template', async () => {
+  it('passes config file and flag options to prepareOptions before transforms, and its results on to the template', async () => {
     const zLength = z.string().transform((value) => value.length);
-    mockReadConfigSettings.mockResolvedValueOnce({
-      options: { both: 'a', config: 'ab', omitted: undefined },
-    });
+    mockReadConfigSettings.mockResolvedValueOnce({ options: { both: 'a', config: 'ab' } });
     mockPrepareOptions.mockResolvedValueOnce({ both: 3, config: 2 });
     mockPromptForOptionSchemas.mockResolvedValueOnce({ cancelled: true, prompted: {} });
 
     await runModeTransition({
-      argv: [...argv, '--both', 'abc', '--dropped', 'abc'],
+      argv: [...argv, '--both', 'abc'],
       configFile: 'example.config.ts',
       display,
       from,
       rerunCommand,
       template: createTemplate({
-        options: {
-          both: zLength,
-          config: zLength,
-          dropped: z
-            .string()
-            .transform(() => undefined)
-            .optional(),
-        },
+        options: { both: zLength, config: zLength },
         produce: vi.fn(),
       }),
     });
 
     expect(mockPrepareOptions).toHaveBeenLastCalledWith(
       expect.anything(),
-      expect.objectContaining({
-        existing: { both: 'abc', config: 'ab', directory: '.', dropped: 'abc' },
-      }),
+      expect.objectContaining({ existing: { both: 'abc', config: 'ab', directory: '.' } }),
     );
     expect(mockPromptForOptionSchemas).toHaveBeenLastCalledWith(
       expect.anything(),
-      expect.objectContaining({
-        existing: { both: 3, config: 2 },
-      }),
+      expect.objectContaining({ existing: { both: 3, config: 2 } }),
     );
-    expect(
-      (mockPromptForOptionSchemas.mock.lastCall?.[1] as { provided: object }).provided,
-    ).toStrictEqual({ both: 'abc', config: 'ab', dropped: 'abc' });
   });
 
   it('passes parsed enum and number flags on to the template', async () => {

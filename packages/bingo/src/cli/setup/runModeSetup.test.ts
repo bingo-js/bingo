@@ -187,7 +187,7 @@ describe(runModeSetup, () => {
 
   it('passes parsed enum and number flags on to the template', async () => {
     mockPromptForDirectory.mockResolvedValueOnce('test-directory');
-    mockPrepareOptions.mockResolvedValueOnce({ kind: 'web', port: 3000 });
+    mockPrepareOptions.mockResolvedValueOnce({});
     mockPromptForOptionSchemas.mockResolvedValueOnce({ cancelled: true, prompted: {} });
 
     await runModeSetup({
@@ -204,85 +204,6 @@ describe(runModeSetup, () => {
     expect(mockPromptForOptionSchemas).toHaveBeenLastCalledWith(
       expect.anything(),
       expect.objectContaining({ existing: expect.objectContaining({ kind: 'web', port: 3000 }) }),
-    );
-  });
-
-  it('passes flags to prepareOptions and reruns before transforms, and only its results on to the template', async () => {
-    mockPromptForDirectory.mockResolvedValueOnce('test-directory');
-    mockPrepareOptions.mockResolvedValueOnce({ title: 3 });
-    mockPromptForOptionSchemas.mockResolvedValueOnce({ cancelled: true, prompted: {} });
-
-    await runModeSetup({
-      argv: [...argv, '--dropped', 'abc', '--owner', 'me', '--title', 'abc'],
-      display,
-      from,
-      rerunCommand,
-      template: createTemplate({
-        options: {
-          dropped: z
-            .string()
-            .transform(() => undefined)
-            .optional(),
-          repository: z.string().transform((repository) => repository.toUpperCase()),
-          title: z.string().transform((title) => title.length),
-        },
-        produce: vi.fn(),
-      }),
-    });
-
-    expect(mockPrepareOptions).toHaveBeenLastCalledWith(
-      expect.anything(),
-      expect.objectContaining({
-        existing: { directory: 'test-directory', dropped: 'abc', title: 'abc' },
-      }),
-    );
-    expect(mockPromptForOptionSchemas).toHaveBeenLastCalledWith(
-      expect.anything(),
-      expect.objectContaining({
-        existing: {
-          directory: 'test-directory',
-          owner: 'me',
-          repository: 'TEST-DIRECTORY',
-          title: 3,
-        },
-        provided: { dropped: 'abc', title: 'abc' },
-      }),
-    );
-  });
-
-  it.each([
-    ['do not allow', z.string().max(3)],
-    [
-      'throw for',
-      z.string().transform(() => {
-        throw new Error('Oh no!');
-      }),
-    ],
-  ])('keeps the directory and repository when their schemas %s them', async (_, schema) => {
-    mockPromptForDirectory.mockResolvedValueOnce('test-directory');
-    mockPrepareOptions.mockResolvedValueOnce({});
-    mockPromptForOptionSchemas.mockResolvedValueOnce({ cancelled: true, prompted: {} });
-
-    await runModeSetup({
-      argv,
-      display,
-      from,
-      rerunCommand,
-      template: createTemplate({
-        options: { directory: schema, repository: schema },
-        produce: vi.fn(),
-      }),
-    });
-
-    expect(mockPrepareOptions).toHaveBeenLastCalledWith(
-      expect.objectContaining({ options: { repository: expect.anything() } }),
-      expect.objectContaining({ existing: { directory: 'test-directory' } }),
-    );
-    expect(mockPromptForOptionSchemas).toHaveBeenLastCalledWith(
-      expect.anything(),
-      expect.objectContaining({
-        existing: { directory: 'test-directory', repository: 'test-directory' },
-      }),
     );
   });
 

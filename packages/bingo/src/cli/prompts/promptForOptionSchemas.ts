@@ -5,9 +5,8 @@ import type { SystemContext } from '../../types/system.ts';
 import type { Template } from '../../types/templates.ts';
 import { getSchemaDefaultValue } from '../../utils/getSchemaDefaultValue.ts';
 import { getSchemaDescription } from '../../utils/getSchemaDescription.ts';
-import { tryCatchSafe } from '../../utils/tryCatch.ts';
+import { coerceValue } from '../parsers/parseZodArgs.ts';
 import { promptForOptionSchema } from './promptForOptionSchema.ts';
-import { getComplaint } from './validators.ts';
 
 export type PromptedOptions<Options extends object> =
   | PromptedOptionsCancelled
@@ -15,30 +14,23 @@ export type PromptedOptions<Options extends object> =
 
 export interface PromptedOptionsCancelled {
   cancelled: true;
-  prompted: PromptedValues;
+  prompted: object;
 }
 
 export interface PromptedOptionsProduced<Options extends object> {
   cancelled: false;
   completed: Options;
-  prompted: PromptedValues;
+  prompted: object;
 }
-
-export type PromptedValues = Record<string, unknown>;
 
 export interface PromptForOptionsSettings<OptionsShape extends AnyShape> {
   existing: Partial<InferredObject<OptionsShape>>;
-
-  /**
-   * Options to never prompt for, even if they were transformed to undefined.
-   */
-  provided?: object;
   system: SystemContext;
 }
 
 export const promptForOptionSchemas = async <OptionsShape extends AnyShape, Refinements>(
   template: Template<OptionsShape, Refinements>,
-  { existing, provided = {}, system }: PromptForOptionsSettings<OptionsShape>,
+  { existing, system }: PromptForOptionsSettings<OptionsShape>,
 ): Promise<PromptedOptions<InferredObject<OptionsShape>>> => {
   type Options = InferredObject<OptionsShape>;
 
@@ -47,18 +39,17 @@ export const promptForOptionSchemas = async <OptionsShape extends AnyShape, Refi
     directory,
     ...existing,
   };
-  const prompted: PromptedValues = {};
+  const prompted: Record<string, unknown> = {};
 
   for (const [key, schema] of Object.entries(template.options)) {
-    if (completed[key] !== undefined || key in provided) {
+    if (completed[key] !== undefined) {
       continue;
     }
 
     const defaultValue = getSchemaDefaultValue(schema);
     if (defaultValue === undefined) {
-      const omitted = await tryCatchSafe(schema.safeParseAsync(undefined));
-
-      if (omitted?.success) {
+      const omitted = await schema.safeParseAsync(undefined);
+      if (omitted.success) {
         // z.coerce.string() allows undefined, but only by converting it to 'undefined'.
         if (schema._zod.optin !== undefined && omitted.data !== undefined) {
           completed[key] = omitted.data;
@@ -67,29 +58,18 @@ export const promptForOptionSchemas = async <OptionsShape extends AnyShape, Refi
       }
     }
 
-    let complaint: string | undefined;
-    let produced: unknown;
-
-    // Only text prompts validate their value while prompting.
-    do {
-      produced = await promptForOptionSchema(
-        key,
-        schema,
-        getSchemaDescription(schema),
-        defaultValue,
-      );
-      if (prompts.isCancel(produced)) {
-        return { cancelled: true, prompted };
-      }
-
-      complaint = await getComplaint(schema, produced);
-      if (complaint) {
-        prompts.log.warn(complaint);
-      }
-    } while (complaint);
+    const produced = await promptForOptionSchema(
+      key,
+      schema,
+      getSchemaDescription(schema),
+      defaultValue,
+    );
+    if (prompts.isCancel(produced)) {
+      return { cancelled: true, prompted };
+    }
 
     prompted[key] = produced;
-    completed[key] = await schema.parseAsync(produced);
+    completed[key] = await schema.parseAsync(await coerceValue(schema, produced));
   }
 
   return {

@@ -19,19 +19,6 @@ describe(testOptions, () => {
     expect(actual).toEqual(options);
   });
 
-  it('returns undefined when base.prepare is undefined and no options are provided', async () => {
-    expect(await testOptions({ options: { value: z.string() } })).toBeUndefined();
-  });
-
-  it('transforms provided options when base.prepare is undefined', async () => {
-    const actual = await testOptions(
-      { options: { value: z.string().transform((value) => value.length) } },
-      { options: { value: 'abc' } },
-    );
-
-    expect(actual).toEqual({ value: 3 });
-  });
-
   it('transforms provided options before passing them to prepare', async () => {
     const actual = await testOptions(
       {
@@ -55,13 +42,6 @@ describe(testOptions, () => {
       email: { github: 'a@b.c', npm: 'a@b.c' },
       funding: 'a@b.c',
     });
-  });
-
-  it('rejects when a provided option does not match its schema', async () => {
-    const act = async () =>
-      await testOptions({ options: { value: z.email() } }, { options: { value: 'abc' } });
-
-    await expect(act).rejects.toThrow('Invalid email address');
   });
 
   it('uses an options value from context when prepare also creates a value for it', async () => {

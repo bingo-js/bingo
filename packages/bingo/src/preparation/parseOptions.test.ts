@@ -11,11 +11,8 @@ const zEmail = z.union([z.string(), z.object({ github: z.string(), npm: z.string
 describe(parseOptions, () => {
   it.each([
     ['transform', zEmail.transform(toEmails)],
-    ['optional transform', zEmail.transform(toEmails).optional()],
     ['transformed optional', zEmail.optional().transform((email) => email && toEmails(email))],
-    ['transform with a default', zEmail.transform(toEmails).default({ github: '', npm: '' })],
     ['transformed default', zEmail.default('').transform(toEmails)],
-    ['transform with a prefault', zEmail.transform(toEmails).prefault('')],
     ['transform inside a union', z.union([z.string().transform(toEmails), z.object({})])],
     ['async transform', zEmail.transform((email) => Promise.resolve(toEmails(email)))],
   ])('transforms a value when its schema is a(n) %s', async (_, email) => {
@@ -24,22 +21,15 @@ describe(parseOptions, () => {
     });
   });
 
-  it('skips options that are not provided', async () => {
-    const options = {
-      missing: z.string().default('abc'),
-      required: z.string(),
-      skipped: z.string().transform(Number),
-    };
+  it('does not add options that are not provided', async () => {
+    const options = { missing: z.string().default('abc'), required: z.string() };
 
-    expect(await parseOptions(options, { skipped: undefined })).toEqual({});
+    expect(await parseOptions(options, { required: undefined })).toEqual({});
   });
 
-  it('keeps values that do not have a schema', async () => {
-    const provided = { directory: 'abc', value: '1' };
-
-    expect(await parseOptions({ value: z.string().transform(Number) }, provided)).toEqual({
-      directory: 'abc',
-      value: 1,
+  it('keeps the directory when its schema does not allow it', async () => {
+    expect(await parseOptions({ directory: z.string().min(2) }, { directory: '.' })).toEqual({
+      directory: '.',
     });
   });
 

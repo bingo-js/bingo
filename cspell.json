@@ -14,14 +14,5 @@
     "packages/site/src/content",
     "pnpm-lock.yaml"
   ],
-  "words": [
-    "bunx",
-    "joshuakgoldberg",
-    "mfaith",
-    "npmx",
-    "optin",
-    "prefault",
-    "rumpl",
-    "tinyrainbow"
-  ]
+  "words": ["bunx", "joshuakgoldberg", "mfaith", "npmx", "optin", "rumpl", "tinyrainbow"]
 }

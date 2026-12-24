@@ -81,7 +81,6 @@ export const coerceValue = async (schema: z.ZodType, value: unknown): Promise<un
     case 'default':
     case 'nullable':
     case 'optional':
-    case 'prefault':
     case 'readonly':
       return coerceValue((def as z.core.$ZodOptionalDef).innerType as z.ZodType, value);
 
@@ -143,7 +142,6 @@ const zodValueToArgsOption = (
     case 'default':
     case 'nullable':
     case 'optional':
-    case 'prefault':
     case 'readonly':
       return zodValueToArgsOption(key, (def as z.core.$ZodOptionalDef).innerType as z.ZodType);
 

@@ -60,21 +60,5 @@ describe('validators', () => {
       expect(await validate('a')).toMatch(/expected number/);
       expect(await validate(undefined)).toBe('Please enter a value.');
     });
-
-    it("returns a transform's error message when it throws", async () => {
-      const schema = z.string().transform(() => {
-        throw new Error('Oh no!');
-      });
-
-      expect(await validatorFromSchema(schema)('abc')).toBe('Oh no!');
-      expect(await validatorFromSchema(z.union([schema, z.object({})]))('abc')).toBe('Oh no!');
-    });
-
-    it('validates when the schema has an async transform', async () => {
-      const validate = validatorFromSchema(z.email().transform((value) => Promise.resolve(value)));
-
-      expect(await validate('a@b.cd')).toBeUndefined();
-      expect(await validate('abc')).toBe('Invalid email address');
-    });
   });
 });

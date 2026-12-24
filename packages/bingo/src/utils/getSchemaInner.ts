@@ -10,7 +10,6 @@ export const getSchemaInner = (schema: z.ZodType): z.ZodType => {
     case 'default':
     case 'nullable':
     case 'optional':
-    case 'prefault':
       return getSchemaInner((def as z.core.$ZodOptionalDef).innerType as z.ZodType);
 
     case 'pipe':

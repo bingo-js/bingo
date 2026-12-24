@@ -1,12 +1,11 @@
 import * as prompts from '@clack/prompts';
 import { intakeDirectory } from 'bingo-fs';
-import { withoutUndefinedProperties } from 'without-undefined-properties';
 
 import { createSystemContextWithAuth } from '../../contexts/createSystemContextWithAuth.ts';
 import { parseOptions } from '../../preparation/parseOptions.ts';
 import { prepareOptions } from '../../preparation/prepareOptions.ts';
 import { runTemplate } from '../../runners/runTemplate.ts';
-import type { AnyShape, InferredObject, ProvidedOptions } from '../../types/shapes.ts';
+import type { AnyShape, InferredObject } from '../../types/shapes.ts';
 import type { RequestedSkips } from '../../types/skips.ts';
 import type { Template } from '../../types/templates.ts';
 import { tryCatchError } from '../../utils/tryCatch.ts';
@@ -15,7 +14,6 @@ import { runSpinnerTask } from '../display/runSpinnerTask.ts';
 import { logRerunSuggestion } from '../loggers/logRerunSuggestion.ts';
 import { logStartText } from '../loggers/logStartText.ts';
 import { cliMessages } from '../messages.ts';
-import { allowDirectoryOption } from '../parsers/allowDirectoryOption.ts';
 import { parseZodArgs } from '../parsers/parseZodArgs.ts';
 import { promptForOptionSchemas } from '../prompts/promptForOptionSchemas.ts';
 import type { RepositoryVisibility } from '../remotes/types.ts';
@@ -94,19 +92,12 @@ export const runModeTransition = async <
     return { error: loadedConfig, status: cliStatuses.error };
   }
 
-  const existingOptions = {
-    ...loadedConfig?.options,
-    ...providedOptions,
-    directory,
-  } as ProvidedOptions<OptionsShape>;
-  const templateToPrepare = await allowDirectoryOption(template, directory);
+  const existingOptions = { ...loadedConfig?.options, ...providedOptions, directory };
 
   // Templates infer options from files on disk, so clearing must happen before
   // prepareOptions. It can't be undone, so it's refused on uncommitted changes.
   if (repositoryLocator) {
-    const parsedOptions = await tryCatchError(
-      parseOptions(templateToPrepare.options, existingOptions),
-    );
+    const parsedOptions = await tryCatchError(parseOptions(template.options, existingOptions));
     if (parsedOptions instanceof Error) {
       logRerunSuggestion(rerunCommand, rerunOptions);
       return { error: parsedOptions, status: cliStatuses.error };
@@ -167,7 +158,7 @@ export const runModeTransition = async <
       'Inferring options from existing repository',
       'Inferred options from existing repository',
       async () => {
-        return await prepareOptions(templateToPrepare, {
+        return await prepareOptions(template, {
           ...system,
           existing: existingOptions,
           offline,
@@ -180,8 +171,7 @@ export const runModeTransition = async <
   }
 
   const baseOptions = await promptForOptionSchemas(template, {
-    existing: (preparedOptions || providedOptions) as Partial<InferredObject<OptionsShape>>,
-    provided: withoutUndefinedProperties({ ...loadedConfig?.options, ...providedOptions }),
+    existing: { ...providedOptions, ...preparedOptions } as Partial<InferredObject<OptionsShape>>,
     system,
   });
   if (baseOptions.cancelled) {

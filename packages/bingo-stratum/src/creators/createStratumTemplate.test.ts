@@ -1,7 +1,7 @@
 import { styleText } from 'node:util';
 
 import { allPropertiesLazy } from 'all-properties-lazy';
-import { prepareOptions, produceTemplate, runTemplateCli } from 'bingo';
+import { produceTemplate, runTemplateCli } from 'bingo';
 import { assertType, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 
@@ -50,46 +50,28 @@ describe('createStratumTemplate', () => {
     expect(actual).toEqual({ files: { 'example.txt': 'example' } });
   });
 
+  it('converts preset names in configs to the format used by the preset option', () => {
+    const template = base.createStratumTemplate({
+      presets: [base.createPreset({ about: { name: 'Common Stuff' }, blocks: [] })],
+    });
+
+    expect(template.createConfig({ options: { name: 'abc', preset: 'Common Stuff' } })).toEqual({
+      options: { name: 'abc', preset: 'common-stuff' },
+      template,
+    });
+    expect(template.createConfig({ options: { name: 'abc' } })).toEqual({
+      options: { name: 'abc' },
+      template,
+    });
+    expect(template.createConfig()).toEqual({ template });
+  });
+
   it('can be passed to runTemplateCli', () => {
     const template = base.createStratumTemplate({
       presets: [preset],
     });
 
     assertType<() => Promise<unknown>>(() => runTemplateCli(template));
-  });
-
-  it('transforms options provided in config files before passing them to Blocks', async () => {
-    const baseWithTransform = createBase({
-      options: {
-        email: z
-          .union([z.string(), z.object({ npm: z.string() })])
-          .transform((email) => (typeof email === 'string' ? { npm: email } : email)),
-      },
-    });
-    const template = baseWithTransform.createStratumTemplate({
-      presets: [
-        baseWithTransform.createPreset({
-          about: { name: 'Example' },
-          blocks: [
-            baseWithTransform.createBlock({
-              produce: ({ options }) => ({ files: { 'email.txt': options.email.npm } }),
-            }),
-          ],
-        }),
-      ],
-    });
-    const config = template.createConfig({ options: { email: 'a@b.c', preset: 'Example' } });
-
-    expect(template.createConfig({ options: { email: 'a@b.c' } }).options).toEqual({
-      email: 'a@b.c',
-    });
-
-    const options = await prepareOptions(template, { existing: config.options, files: {} });
-    const actual = await produceTemplate(template, {
-      options: { email: { npm: '' }, preset: '', ...options },
-    });
-
-    expect(actual).toEqual({ files: { 'email.txt': 'a@b.c' } });
   });
 
   describe('blocks', () => {

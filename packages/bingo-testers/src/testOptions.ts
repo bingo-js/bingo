@@ -17,7 +17,7 @@ export type TestOptions<OptionsShape extends AnyShape> = Promise<
   | undefined
 >;
 
-export interface TestOptionsContext<OptionsShape extends AnyShape> extends Partial<
+interface TestOptionsContext<OptionsShape extends AnyShape> extends Partial<
   Omit<OptionsContext<InferredObject<OptionsShape>>, 'options'>
 > {
   /**
@@ -30,9 +30,7 @@ export const testOptions = async <OptionsShape extends AnyShape>(
   base: HasOptionsAndMaybePrepare<OptionsShape>,
   context: TestOptionsContext<OptionsShape> = {},
 ): TestOptions<OptionsShape> => {
-  const options =
-    context.options &&
-    (await prepareOptions({ options: base.options }, { existing: context.options }));
+  const options = await prepareOptions({ options: base.options }, { existing: context.options });
 
   if (!base.prepare) {
     return options;
@@ -42,7 +40,7 @@ export const testOptions = async <OptionsShape extends AnyShape>(
     ...base.prepare({
       ...context,
       log: context.log ?? createFailingFunction('log', 'prepare()'),
-      options: options ?? {},
+      options,
       take: context.take ?? createFailingFunction('take', 'prepare()'),
     }),
     ...options,

@@ -53,15 +53,6 @@ describe(prepareOptions, () => {
     expect(actual).toEqual(options);
   });
 
-  it('transforms provided options when the base does not have a prepare()', async () => {
-    const actual = await prepareOptions(
-      { options: { value: z.string().transform((value) => value.length) } },
-      { ...system, existing: { value: 'abc' } },
-    );
-
-    expect(actual).toEqual({ value: 3 });
-  });
-
   it('rejects when a provided option does not match its schema', async () => {
     const act = async () =>
       await prepareOptions(

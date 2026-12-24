@@ -16,12 +16,6 @@ describe(getSchemaDefaultValue, () => {
     expect(actual).toBe('abc');
   });
 
-  it('returns the default value when the schema transforms one with a default', () => {
-    const actual = getSchemaDefaultValue(z.string().default('abc').transform(Number));
-
-    expect(actual).toBe('abc');
-  });
-
   it('returns the resolved value when the schema has a lazy default', () => {
     const actual = getSchemaDefaultValue(z.string().default(() => 'abc'));
 

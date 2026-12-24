@@ -9,13 +9,11 @@ import { runTemplate } from '../../runners/runTemplate.ts';
 import type { AnyShape, ProvidedOptions } from '../../types/shapes.ts';
 import type { RequestedSkips } from '../../types/skips.ts';
 import type { Template } from '../../types/templates.ts';
-import { tryCatchSafe } from '../../utils/tryCatch.ts';
 import type { ClackDisplay } from '../display/createClackDisplay.ts';
 import { runSpinnerTask } from '../display/runSpinnerTask.ts';
 import { logRerunSuggestion } from '../loggers/logRerunSuggestion.ts';
 import { logStartText } from '../loggers/logStartText.ts';
 import { cliMessages } from '../messages.ts';
-import { allowDirectoryOption } from '../parsers/allowDirectoryOption.ts';
 import { parseZodArgs } from '../parsers/parseZodArgs.ts';
 import { promptForDirectory } from '../prompts/promptForDirectory.ts';
 import { promptForOptionSchemas } from '../prompts/promptForOptionSchemas.ts';
@@ -71,12 +69,8 @@ export const runModeSetup = async <
     return { error: providedOptions, status: cliStatuses.error };
   }
 
-  const providedEntries = Object.entries(providedOptions);
-  const providedBaseOptions = Object.fromEntries(
-    providedEntries.filter(([key]) => !(key in template.options)),
-  );
   const providedTemplateOptions = Object.fromEntries(
-    providedEntries.filter(([key]) => key in template.options),
+    Object.entries(providedOptions).filter(([key]) => key in template.options),
   ) as ProvidedOptions<OptionsShape>;
 
   const directory = await promptForDirectory({
@@ -105,7 +99,7 @@ export const runModeSetup = async <
     'Inferring default options from system',
     'Inferred default options from system',
     async () => {
-      return await prepareOptions(await allowDirectoryOption(template, directory), {
+      return await prepareOptions(template, {
         ...system,
         existing: { ...providedTemplateOptions, directory },
         offline,
@@ -118,17 +112,13 @@ export const runModeSetup = async <
   }
 
   const repository = requestedRepository ?? directory;
-  const repositoryOption = (template.options as Partial<AnyShape>).repository;
-  const repositoryParsed =
-    repositoryOption && (await tryCatchSafe(repositoryOption.safeParseAsync(repository)));
   const baseOptions = await promptForOptionSchemas(template, {
     existing: {
       directory,
-      repository: repositoryParsed?.success ? repositoryParsed.data : repository,
-      ...providedBaseOptions,
+      repository,
+      ...providedOptions,
       ...preparedOptions,
     },
-    provided: providedTemplateOptions,
     system,
   });
   if (baseOptions.cancelled) {

@@ -3,7 +3,6 @@ import * as z from 'zod';
 
 import { getSchemaDescription } from '../../utils/getSchemaDescription.ts';
 import { getSchemaInner } from '../../utils/getSchemaInner.ts';
-import { coerceValue } from '../parsers/parseZodArgs.ts';
 import { isZodDefaultDef } from '../schemas/isZodDefaultDef.ts';
 import { type PromptFriendlyZodDef } from '../schemas/types.ts';
 import { validatorFromSchema } from './validators.ts';
@@ -33,7 +32,7 @@ export const promptForOptionSchema = async (
   switch (def.type) {
     case 'boolean':
       return await prompts.confirm({
-        initialValue: typeof defaultValue === 'boolean' ? defaultValue : undefined,
+        initialValue: defaultValue as boolean,
         message,
       });
 
@@ -51,7 +50,7 @@ export const promptForOptionSchema = async (
 
     case 'union':
       if (isLiteralUnion(def.options)) {
-        const text = await prompts.select({
+        return await prompts.select({
           initialValue: defaultValue as string,
           message,
           options: def.options.flatMap((option) =>
@@ -62,25 +61,17 @@ export const promptForOptionSchema = async (
             })),
           ),
         });
-
-        return await cancelOrCoerce(schema, text);
       }
     // falls through
 
-    default: {
-      const text = await prompts.text({
+    default:
+      return await prompts.text({
         message,
         placeholder: typeof defaultValue === 'string' ? defaultValue : undefined,
         validate: validatorFromSchema(schema),
       });
-
-      return await cancelOrCoerce(schema, text);
-    }
   }
 };
-
-const cancelOrCoerce = async (schema: z.ZodType, text: unknown) =>
-  prompts.isCancel(text) ? text : await coerceValue(schema, text);
 
 const isLiteralUnion = (options: readonly z.core.SomeType[]): options is readonly z.ZodLiteral[] =>
   options.every((option) => (option as z.ZodType).def.type === 'literal');
