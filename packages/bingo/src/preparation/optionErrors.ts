@@ -37,15 +37,17 @@ export const getInvalidOptions = async (
     if (
       value === undefined ||
       Object.hasOwn(overrides, option) ||
-      !Object.hasOwn(options, option)
+      !Object.hasOwn(options, option) ||
+      // These values are already what the schema would output, so they can't be parsed again.
+      containsPipe(options[option])
     ) {
       continue;
     }
 
-    const issues = await getOutputIssues(options[option], value);
-    if (issues.length) {
+    const { error } = await options[option].safeParseAsync(value);
+    if (error) {
       errors.push({
-        message: `Invalid ${source} value for --${option}: ${issues.join('; ')}`,
+        message: `Invalid ${source} value for --${option}: ${error.issues.map(describeIssue).join('; ')}`,
         option,
       });
     }
@@ -57,56 +59,55 @@ export const getInvalidOptions = async (
 export const joinOptionErrors = (errors: OptionError[]): Error =>
   new Error(errors.map((error) => error.message).join('\n'));
 
-// These values are already what the schema would output, so parsing them could transform them twice.
-// Encoding goes from output to input instead. It throws if it gets to a transform, which can't be
-// reversed: at that point, everything about the value that can be checked has been.
-const getOutputIssues = async (schema: z.ZodType, value: unknown): Promise<string[]> => {
-  try {
-    const { error } = await getOutputSchema(schema, value).safeEncodeAsync(value);
+const describeIssue = ({ message, path }: z.core.$ZodIssue) =>
+  path.length ? `${path.map(String).join('.')}: ${message}` : message;
 
-    return (error?.issues ?? []).map(({ message, path }) =>
-      path.length ? `${path.map(String).join('.')}: ${message}` : message,
-    );
-  } catch (error) {
-    if (error instanceof Error && error.name === 'ZodEncodeError') {
-      return [];
-    }
-
-    throw error;
+/**
+ * Whether a schema or any schema inside of it might output a value that it wouldn't take as input.
+ */
+const containsPipe = (schema: z.core.$ZodType, seen = new Set<z.core.$ZodType>()): boolean => {
+  if (seen.has(schema)) {
+    return false;
   }
+
+  seen.add(schema);
+
+  const def = schema._zod.def as InnerSchemas;
+
+  return (
+    def.type === 'pipe' ||
+    def.type === 'transform' ||
+    [
+      def.catchall,
+      def.element,
+      def.getter?.(),
+      def.innerType,
+      def.keyType,
+      def.left,
+      def.rest,
+      def.right,
+      def.valueType,
+      ...(def.items ?? []),
+      ...(def.options ?? []),
+      ...Object.values(def.shape ?? {}),
+    ].some((inner) => inner && containsPipe(inner, seen))
+  );
 };
 
 /**
- * Finds the last schema that a value is piped to, if there are any pipes.
- * Encoding through the rest would check inputs too, but coercions such as z.coerce.number()
- * don't convert outputs back to them.
+ * All the places that the different kinds of Zod schemas keep the schemas inside of them.
  */
-const getOutputSchema = (schema: z.ZodType, value: unknown): z.ZodType => {
-  let current = schema;
-  let output = schema;
-
-  while (true) {
-    const def = current.def;
-
-    switch (def.type) {
-      case 'nullable':
-        if (value === null) {
-          return output;
-        }
-      // eslint-disable-next-line no-fallthrough
-      case 'default':
-      case 'optional':
-      case 'readonly':
-        current = (def as z.core.$ZodOptionalDef).innerType as z.ZodType;
-        break;
-
-      case 'pipe':
-        current = (def as z.core.$ZodPipeDef).out as z.ZodType;
-        output = current;
-        break;
-
-      default:
-        return output;
-    }
-  }
-};
+interface InnerSchemas extends z.core.$ZodTypeDef {
+  catchall?: z.core.$ZodType;
+  element?: z.core.$ZodType;
+  getter?: () => z.core.$ZodType;
+  innerType?: z.core.$ZodType;
+  items?: z.core.$ZodType[];
+  keyType?: z.core.$ZodType;
+  left?: z.core.$ZodType;
+  options?: z.core.$ZodType[];
+  rest?: null | z.core.$ZodType;
+  right?: z.core.$ZodType;
+  shape?: Record<string, z.core.$ZodType>;
+  valueType?: z.core.$ZodType;
+}

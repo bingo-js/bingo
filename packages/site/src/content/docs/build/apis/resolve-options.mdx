@@ -53,7 +53,10 @@ Each option's value comes from the first of these that has one:
 4. Its schema's default value
 
 As in the CLI, a template's `directory` option is always the directory being run in.
-In [setup mode](/execution#setup-mode), its `repository` option falls back to the directory too, if the option's schema allows it.
+In [setup mode](/execution#setup-mode), its `repository` option falls back to the directory too.
+Those two aren't checked against their schemas unless they came from flags.
+
+Values from config files and `prepare()` aren't checked for schemas that use pipes or transforms, because those might not take in the values they output.
 
 :::caution
 The `fs` given to the template's [Inputs](/build/details/inputs) can't change files.
@@ -97,7 +100,12 @@ If neither this nor `--directory` is provided:
 - In setup mode, defaults to `--repository` if provided; otherwise, that's an error
 - In transition mode, defaults to `"."`
 
-As in the CLI, it's an error for the directory to already exist in setup mode, or to not exist in transition mode.
+It's an error for the directory to already exist in setup mode, or to not exist in transition mode.
+
+:::note
+In setup mode, the CLI creates the directory before running the template's `prepare()`.
+`resolveOptions` doesn't, so any commands run by `prepare()` are run in the closest parent directory that exists.
+:::
 
 ### `files`
 

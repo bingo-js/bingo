@@ -59,6 +59,10 @@ describe('createStratumTemplate', () => {
       options: { name: 'abc', preset: 'common-stuff' },
       template,
     });
+    expect(template.createConfig({ options: { name: 'abc' } })).toEqual({
+      options: { name: 'abc' },
+      template,
+    });
     expect(template.createConfig()).toEqual({ template });
   });
 

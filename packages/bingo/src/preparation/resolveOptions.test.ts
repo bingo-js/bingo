@@ -444,6 +444,53 @@ describe(resolveOptions, () => {
     expect(actual.settings?.options).toEqual({});
   });
 
+  it('reports coerced options as missing instead of coercing undefined', async () => {
+    const actual = await resolveOptions(
+      createTemplate({
+        options: {
+          defaulted: z.coerce.string().default('abc'),
+          name: z.coerce.string(),
+          optional: z.coerce.string().optional(),
+        },
+        produce: vi.fn(),
+      }),
+      { directory: path.join(root, 'created'), mode: 'setup' },
+    );
+
+    expect(actual).toEqual({
+      errors: [{ message: 'Missing required option: --name.', option: 'name' }],
+    });
+  });
+
+  it('does not give invalid flags to prepare()', async () => {
+    const prepare = vi.fn(() => ({}));
+
+    await resolveOptions(createTemplate({ ...template, prepare }), {
+      args: ['--access', 'unknown'],
+      directory: root,
+      mode: 'transition',
+      offline: true,
+    });
+
+    expect(prepare).toHaveBeenCalledWith(expect.objectContaining({ options: { directory: root } }));
+  });
+
+  it('gives prepare() an empty directory when it does not exist yet', async () => {
+    const actual = await resolveOptions(
+      createTemplate({
+        options: { name: z.string() },
+        prepare: ({ take }) => ({
+          name: async () =>
+            await take(async ({ fs }) => JSON.stringify(await fs.readDirectory('.'))),
+        }),
+        produce: vi.fn(),
+      }),
+      { directory: path.join(root, 'created'), mode: 'setup', offline: true },
+    );
+
+    expect(actual.settings?.options).toEqual({ name: '[]' });
+  });
+
   it('uses defaults of schemas with async refinements', async () => {
     const schema = z.string().optional();
     const actual = await resolveOptions(

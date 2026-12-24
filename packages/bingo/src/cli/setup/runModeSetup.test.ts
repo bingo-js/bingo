@@ -228,6 +228,12 @@ describe(runModeSetup, () => {
       expect.anything(),
       expect.objectContaining({ existing: { directory: 'test-directory', port: 3000 } }),
     );
+    expect(mockPromptForOptionSchemas).toHaveBeenLastCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        existing: { owner: 'abc', port: 3000, repository: 'test-directory' },
+      }),
+    );
   });
 
   it('returns an error before prompting for options when an inferred value is invalid', async () => {

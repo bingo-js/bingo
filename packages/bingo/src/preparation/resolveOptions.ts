@@ -163,11 +163,7 @@ export const resolveOptions = async <OptionsShape extends AnyShape, Refinements>
 
   const config = isSetup
     ? undefined
-    : await readConfigSettings(
-        relativeToCwd(configFile ?? productionSettings.configFile),
-        '.',
-        template,
-      );
+    : await readConfigSettings(configFile ?? productionSettings.configFile, '.', template);
   if (config instanceof Error) {
     return { errors: [...errors, { message: config.message }] };
   }
@@ -189,7 +185,7 @@ export const resolveOptions = async <OptionsShape extends AnyShape, Refinements>
     fetchers,
     files: files ?? {},
     flags: omitErrored(optionFlags, errors),
-    fs: createReadOnlyFileSystem(fs),
+    fs: createReadOnlyFileSystem(directory, fs),
     offline,
     repository: isSetup ? (flags.repository ?? directory) : undefined,
     runner: runner ?? createSystemRunner(getClosestExistingDirectory(directory)),
@@ -257,7 +253,9 @@ const fillDefaults = async <OptionsShape extends AnyShape>(shape: OptionsShape, 
     }
 
     const { data, success } = await schema.safeParseAsync(undefined);
-    if (!success) {
+    // Coercions can turn undefined into a value, such as "undefined", without it being a default.
+    const isCoerced = data !== undefined && schema._zod.optin === undefined;
+    if (!success || isCoerced) {
       missing.push({ message: describeMissingOption(option), option });
     } else if (data !== undefined) {
       options[option] = data;
@@ -274,13 +272,11 @@ const omitErrored = <Values extends object>(values: Values, errors: OptionError[
     Object.entries(values).filter(([key]) => errors.every(({ option }) => option !== key)),
   ) as Partial<Values>;
 
-const relativeToCwd = (filePath: string | undefined) =>
-  filePath && path.relative(process.cwd(), path.resolve(filePath));
-
 const readFiles = async (directory: string) =>
   await intakeDirectory(directory, { exclude: /node_modules|^\.git$/ });
 
 const createReadOnlyFileSystem = (
+  directory: string,
   base: ReadingFileSystem = createReadingFileSystem(),
 ): WritingFileSystem => {
   const refuse = () =>
@@ -288,7 +284,11 @@ const createReadOnlyFileSystem = (
 
   return {
     glob: async (patterns) => await base.glob(patterns),
-    readDirectory: async (directoryPath) => await base.readDirectory(directoryPath),
+    // The CLI would have already created an empty directory in setup mode.
+    readDirectory: async (directoryPath) =>
+      path.resolve(directoryPath) === path.resolve(directory) && !existsSync(directory)
+        ? []
+        : await base.readDirectory(directoryPath),
     readFile: async (filePath) => await base.readFile(filePath),
     removeFile: refuse,
     writeDirectory: refuse,

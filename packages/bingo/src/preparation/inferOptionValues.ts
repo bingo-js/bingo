@@ -23,7 +23,7 @@ export interface InferOptionValuesSettings<OptionsShape extends AnyShape> extend
   flags: object;
 
   /**
-   * Repository name to fall back to, if in setup mode and the template allows it.
+   * Repository name to fall back to, if in setup mode.
    */
   repository?: string;
 }
@@ -43,7 +43,7 @@ export interface InferredOptionValues<OptionsShape extends AnyShape> {
  */
 export const inferOptionValues = async <OptionsShape extends AnyShape>(
   template: HasOptionsAndMaybePrepare<OptionsShape>,
-  { config, flags, repository, ...settings }: InferOptionValuesSettings<OptionsShape>,
+  { config, directory, flags, repository, ...settings }: InferOptionValuesSettings<OptionsShape>,
 ): Promise<InferredOptionValues<OptionsShape>> => {
   const existing = {
     ...config,
@@ -54,17 +54,18 @@ export const inferOptionValues = async <OptionsShape extends AnyShape>(
 
   const prepared = await prepareOptions(template, {
     ...settings,
-    existing: { ...existing, directory: settings.directory },
+    directory,
+    existing: { ...existing, directory },
   });
 
-  // The template's author and user didn't choose this value, so it's not an error if it's invalid.
-  const fallback = repository === undefined ? {} : { repository };
-  const fallbackErrors = await getInvalidOptions(template.options, fallback, 'inferred', {});
-
   return {
-    errors: await getInvalidOptions(template.options, prepared, 'inferred', existing),
+    // Bingo chose the directory and any fallback repository, so those aren't the template's errors.
+    errors: await getInvalidOptions(template.options, prepared, 'inferred', {
+      ...existing,
+      directory,
+    }),
     values: {
-      ...(!fallbackErrors.length && fallback),
+      ...(repository !== undefined && { repository }),
       ...flags,
       ...prepared,
     },

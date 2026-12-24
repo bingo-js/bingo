@@ -59,17 +59,14 @@ describe(inferOptionValues, () => {
     expect(actual.errors).toEqual([expect.objectContaining({ option: 'inferred' })]);
   });
 
-  it('falls back to the repository when the template allows it', async () => {
-    const act = async (schema: z.ZodString) =>
-      await inferOptionValues(
-        { options: { repository: schema } },
-        { directory, flags: {}, repository: 'path/to/abc' },
-      );
+  it('does not validate the directory or fallback repository, as neither the user nor template chose them', async () => {
+    const schema = z.string().regex(/^\w+$/);
 
-    expect(await act(z.string())).toEqual({
-      errors: [],
-      values: { directory, repository: 'path/to/abc' },
-    });
-    expect(await act(z.string().regex(/^\w+$/))).toEqual({ errors: [], values: { directory } });
+    const actual = await inferOptionValues(
+      { options: { directory: schema, repository: schema } },
+      { directory, flags: {}, repository: 'path/to/abc' },
+    );
+
+    expect(actual).toEqual({ errors: [], values: { directory, repository: 'path/to/abc' } });
   });
 });

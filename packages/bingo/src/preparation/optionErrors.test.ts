@@ -13,6 +13,12 @@ const asyncSchema = z.string().refine(async (value) => {
   return value === 'a';
 });
 
+const recursiveSchema = z.object({
+  get child() {
+    return recursiveSchema.optional();
+  },
+});
+
 describe(getInvalidOptions, () => {
   it('returns no errors for undefined, overridden, and unknown values', async () => {
     const actual = await getInvalidOptions(
@@ -36,25 +42,51 @@ describe(getInvalidOptions, () => {
   it.each([
     ['default', z.enum(['a', 'b']).default('a'), 'b'],
     ['async refinement', asyncSchema, 'a'],
-    ['transform', z.string().transform(Number), 3],
-    ['transform in a union', z.union([z.string().transform(Number), z.boolean()]), 3],
-    ['transform with a valid output', z.string().transform(Number).pipe(z.number().min(2)), 3],
-    ['preprocess', z.preprocess(String, z.string().transform(Number)), 3],
-    ['pipe to a coercion', z.string().pipe(z.coerce.number()), 3],
-    ['wrapped pipe', z.string().pipe(z.coerce.date()).nullable().optional(), new Date()],
-    ['wrapped pipe that is null', z.string().pipe(z.coerce.date()).nullable().optional(), null],
-  ])('allows a valid output of a schema with a(n) %s', async (_, schema, value) => {
+    ['nullable', z.string().nullable().optional(), null],
+    ['coercion', z.coerce.number().min(2), 3],
+    ['recursive', recursiveSchema, { child: { child: {} } }],
+  ])('allows an allowed value of a schema: %s', async (_, schema, value) => {
     expect(await act(schema, value)).toEqual([]);
   });
 
   it.each([
     ['default', z.enum(['a', 'b']).default('a'), 'c'],
     ['async refinement', asyncSchema, 'b'],
-    ['transform with an invalid output', z.string().transform(Number).pipe(z.number().min(2)), 1],
-    ['preprocess', z.preprocess(String, z.string()), 3],
     ['nullable', z.string().nullable().optional(), 3],
-  ])('reports an invalid output of a schema with a(n) %s', async (_, schema, value) => {
+    ['coercion', z.coerce.number().min(2), 1],
+    ['recursive', recursiveSchema, { child: { child: 3 } }],
+  ])('reports a value that is not allowed by a schema: %s', async (_, schema, value) => {
     expect(await act(schema, value)).toHaveLength(1);
+  });
+
+  const pipe = z.string().pipe(z.coerce.number());
+
+  it.each([
+    ['transform', z.string().transform(Number), 3],
+    ['preprocess', z.preprocess(String, z.string().transform(Number)), 3],
+    ['pipe', pipe, 3],
+    ['codec', z.stringbool(), true],
+    ['wrapped', pipe.default(1).nullable().optional().readonly(), 3],
+    ['array', z.array(pipe), [3]],
+    ['object', z.object({ inner: pipe }), { inner: 3 }],
+    ['catchall', z.object({}).catchall(pipe), { inner: 3 }],
+    ['record value', z.record(z.string(), pipe), { inner: 3 }],
+    [
+      'record key',
+      z.record(
+        z.string().transform((key) => key.length),
+        z.string(),
+      ),
+      { 3: '' },
+    ],
+    ['union', z.union([z.boolean(), pipe]), 3],
+    ['intersection', z.intersection(pipe, z.unknown()), 3],
+    ['intersection reversed', z.intersection(z.unknown(), pipe), 3],
+    ['tuple', z.tuple([pipe]), [3]],
+    ['tuple rest', z.tuple([z.string()], pipe), ['', 3]],
+    ['lazy', z.lazy(() => pipe), 3],
+  ])('allows outputs of a schema with a pipe: %s', async (_, schema, value) => {
+    expect(await act(schema, value)).toEqual([]);
   });
 
   it('throws an error thrown by a schema', async () => {
