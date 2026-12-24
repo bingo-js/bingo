@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 
 import { createTemplate } from '../../creators/createTemplate.ts';
@@ -114,19 +114,19 @@ vi.mock('../repository/listIgnoredFiles.js', () => ({
   },
 }));
 
+const mockGetGitHubInitialCommit = vi.fn().mockResolvedValue('abc123');
+
+vi.mock('../repository/getGitHubInitialCommit.js', () => ({
+  get getGitHubInitialCommit() {
+    return mockGetGitHubInitialCommit;
+  },
+}));
+
 const mockResolveRemoteRepositoryFromOrigin = vi.fn();
 
 vi.mock('../remotes/resolveRemoteRepositoryFromOrigin.js', () => ({
   get resolveRemoteRepositoryFromOrigin() {
     return mockResolveRemoteRepositoryFromOrigin;
-  },
-}));
-
-const mockReadHeadCommit = vi.fn();
-
-vi.mock('../repository/readHeadCommit.js', () => ({
-  get readHeadCommit() {
-    return mockReadHeadCommit;
   },
 }));
 
@@ -196,13 +196,7 @@ const promptedOptions = {
   abc: 'def',
 };
 
-const remote = { owner: 'user', repository: 'repo' };
-
 describe(runModeTransition, () => {
-  beforeEach(() => {
-    mockReadHeadCommit.mockReset();
-  });
-
   it('returns the error when readConfigSettings resolves an error', async () => {
     const error = new Error('Oh no!');
     mockReadConfigSettings.mockResolvedValueOnce(error);
@@ -262,10 +256,12 @@ describe(runModeTransition, () => {
   });
 
   it('returns the error when resolveLocalRepository resolves with an error', async () => {
+    const remote = new Error('Remote error.');
+
     mockPromptForOptionSchemas.mockResolvedValueOnce({
       prompted: promptedOptions,
     });
-    mockResolveLocalRepository.mockResolvedValueOnce({ remote: new Error('Remote error.') });
+    mockResolveLocalRepository.mockResolvedValueOnce({ remote });
 
     const actual = await runModeTransition({
       argv,
@@ -613,8 +609,9 @@ describe(runModeTransition, () => {
       owner: '',
       repository: '',
     });
-    mockReadHeadCommit.mockResolvedValue({ hash: 'abc123', isGitHubInitialCommit: true });
-    mockResolveLocalRepository.mockResolvedValueOnce({ remote });
+    mockResolveLocalRepository.mockResolvedValueOnce({
+      remote: { owner: 'user', repository: 'repo' },
+    });
 
     const actual = await runModeTransition({
       argv,
@@ -633,50 +630,14 @@ describe(runModeTransition, () => {
     expect(mockClearTemplateFiles).toHaveBeenCalled();
     expect(mockClearLocalGitTags).toHaveBeenCalled();
     expect(mockCreateInitialCommit).toHaveBeenCalledWith(mockSystem.runner, {
-      amend: true,
-      force: 'abc123',
-      push: true,
-    });
-    expect(mockLogRerunSuggestion).toHaveBeenCalledWith(rerunCommand, promptedOptions);
-  });
-
-  it('adds a new commit without force-pushing when a forked repository locator is available and the last commit is not from GitHub', async () => {
-    mockCheckUncommittedChanges.mockResolvedValueOnce('clean');
-    mockPromptForOptionSchemas.mockResolvedValueOnce({
-      prompted: promptedOptions,
-    });
-    mockGetForkedRepositoryLocator.mockResolvedValueOnce({
-      owner: '',
-      repository: '',
-    });
-    mockReadHeadCommit.mockResolvedValue({ hash: 'abc123', isGitHubInitialCommit: false });
-    mockResolveLocalRepository.mockResolvedValueOnce({ remote });
-
-    const actual = await runModeTransition({
-      argv,
-      configFile: undefined,
-      display,
-      from,
-      rerunCommand,
-      template: templateWithRepository,
-    });
-
-    expect(actual).toEqual({
-      outro: cliMessages.new,
-      status: cliStatuses.success,
-    });
-    expect(mockLogStartText).toHaveBeenCalledWith('transition', false);
-    expect(mockClearTemplateFiles).toHaveBeenCalled();
-    expect(mockClearLocalGitTags).toHaveBeenCalled();
-    expect(mockCreateInitialCommit).toHaveBeenCalledWith(mockSystem.runner, {
-      amend: false,
+      amend: 'abc123',
       force: false,
       push: true,
     });
     expect(mockLogRerunSuggestion).toHaveBeenCalledWith(rerunCommand, promptedOptions);
   });
 
-  it('does not push when a forked repository locator is available and there is no remote', async () => {
+  it('pushes when a forked repository locator is available and only an origin is found', async () => {
     mockCheckUncommittedChanges.mockResolvedValueOnce('clean');
     mockPromptForOptionSchemas.mockResolvedValueOnce({
       prompted: promptedOptions,
@@ -685,7 +646,7 @@ describe(runModeTransition, () => {
       owner: '',
       repository: '',
     });
-    mockReadHeadCommit.mockResolvedValue({ hash: 'abc123', isGitHubInitialCommit: true });
+    mockResolveRemoteRepositoryFromOrigin.mockResolvedValueOnce({});
     mockResolveLocalRepository.mockResolvedValueOnce({});
 
     const actual = await runModeTransition({
@@ -705,14 +666,14 @@ describe(runModeTransition, () => {
     expect(mockClearTemplateFiles).toHaveBeenCalled();
     expect(mockClearLocalGitTags).toHaveBeenCalled();
     expect(mockCreateInitialCommit).toHaveBeenCalledWith(mockSystem.runner, {
-      amend: true,
-      force: 'abc123',
-      push: false,
+      amend: 'abc123',
+      force: false,
+      push: true,
     });
     expect(mockLogRerunSuggestion).toHaveBeenCalledWith(rerunCommand, promptedOptions);
   });
 
-  it('pushes when a forked repository locator is available and only the origin is found', async () => {
+  it('does not push when a forked repository locator is available and there is no origin', async () => {
     mockCheckUncommittedChanges.mockResolvedValueOnce('clean');
     mockPromptForOptionSchemas.mockResolvedValueOnce({
       prompted: promptedOptions,
@@ -721,8 +682,6 @@ describe(runModeTransition, () => {
       owner: '',
       repository: '',
     });
-    mockReadHeadCommit.mockResolvedValue({ hash: 'abc123', isGitHubInitialCommit: true });
-    mockResolveRemoteRepositoryFromOrigin.mockResolvedValueOnce(remote);
     mockResolveLocalRepository.mockResolvedValueOnce({});
 
     const actual = await runModeTransition({
@@ -742,9 +701,9 @@ describe(runModeTransition, () => {
     expect(mockClearTemplateFiles).toHaveBeenCalled();
     expect(mockClearLocalGitTags).toHaveBeenCalled();
     expect(mockCreateInitialCommit).toHaveBeenCalledWith(mockSystem.runner, {
-      amend: true,
-      force: 'abc123',
-      push: true,
+      amend: 'abc123',
+      force: false,
+      push: false,
     });
     expect(mockLogRerunSuggestion).toHaveBeenCalledWith(rerunCommand, promptedOptions);
   });
@@ -758,8 +717,9 @@ describe(runModeTransition, () => {
       owner: '',
       repository: '',
     });
-    mockReadHeadCommit.mockResolvedValue({ hash: 'abc123', isGitHubInitialCommit: true });
-    mockResolveLocalRepository.mockResolvedValueOnce({ remote });
+    mockResolveLocalRepository.mockResolvedValueOnce({
+      remote: { owner: 'user', repository: 'repo' },
+    });
 
     const actual = await runModeTransition({
       argv,
@@ -779,7 +739,7 @@ describe(runModeTransition, () => {
     expect(mockClearTemplateFiles).toHaveBeenCalled();
     expect(mockClearLocalGitTags).toHaveBeenCalled();
     expect(mockCreateInitialCommit).toHaveBeenCalledWith(mockSystem.runner, {
-      amend: true,
+      amend: 'abc123',
       force: true,
       push: true,
     });
@@ -791,9 +751,9 @@ describe(runModeTransition, () => {
       prompted: promptedOptions,
     });
     mockGetForkedRepositoryLocator.mockResolvedValueOnce(undefined);
-    mockReadHeadCommit.mockResolvedValueOnce(undefined);
-    mockReadHeadCommit.mockResolvedValueOnce({ hash: 'abc123', isGitHubInitialCommit: false });
-    mockResolveLocalRepository.mockResolvedValueOnce({ remote });
+    mockResolveLocalRepository.mockResolvedValueOnce({
+      remote: { owner: 'user', repository: 'repo' },
+    });
 
     const actual = await runModeTransition({
       argv,
@@ -813,40 +773,7 @@ describe(runModeTransition, () => {
     expect(mockClearTemplateFiles).not.toHaveBeenCalled();
     expect(mockClearLocalGitTags).not.toHaveBeenCalled();
     expect(mockCreateInitialCommit).toHaveBeenCalledWith(mockSystem.runner, {
-      amend: true,
-      force: true,
-      push: true,
-    });
-    expect(mockLogRerunSuggestion).toHaveBeenCalledWith(rerunCommand, promptedOptions);
-  });
-
-  it('adds a new commit when a remote is true, a locator does not exist, and there are existing commits', async () => {
-    mockPromptForOptionSchemas.mockResolvedValueOnce({
-      prompted: promptedOptions,
-    });
-    mockGetForkedRepositoryLocator.mockResolvedValueOnce(undefined);
-    mockReadHeadCommit.mockResolvedValue({ hash: 'abc123', isGitHubInitialCommit: true });
-    mockResolveLocalRepository.mockResolvedValueOnce({ remote });
-
-    const actual = await runModeTransition({
-      argv,
-      configFile: undefined,
-      display,
-      from,
-      remote: true,
-      rerunCommand,
-      template: templateWithRepository,
-    });
-
-    expect(actual).toEqual({
-      outro: cliMessages.done,
-      status: cliStatuses.success,
-    });
-    expect(mockLogStartText).toHaveBeenCalledWith('transition', false);
-    expect(mockClearTemplateFiles).not.toHaveBeenCalled();
-    expect(mockClearLocalGitTags).not.toHaveBeenCalled();
-    expect(mockCreateInitialCommit).toHaveBeenCalledWith(mockSystem.runner, {
-      amend: false,
+      amend: undefined,
       force: true,
       push: true,
     });
@@ -862,8 +789,9 @@ describe(runModeTransition, () => {
       owner: '',
       repository: '',
     });
-    mockReadHeadCommit.mockResolvedValue({ hash: 'abc123', isGitHubInitialCommit: true });
-    mockResolveLocalRepository.mockResolvedValueOnce({ remote });
+    mockResolveLocalRepository.mockResolvedValueOnce({
+      remote: { owner: 'user', repository: 'repo' },
+    });
 
     const actual = await runModeTransition({
       argv,
@@ -883,8 +811,8 @@ describe(runModeTransition, () => {
     expect(mockClearTemplateFiles).toHaveBeenCalled();
     expect(mockClearLocalGitTags).toHaveBeenCalled();
     expect(mockCreateInitialCommit).toHaveBeenCalledWith(mockSystem.runner, {
-      amend: true,
-      force: 'abc123',
+      amend: 'abc123',
+      force: false,
       push: false,
     });
     expect(mockLogRerunSuggestion).toHaveBeenCalledWith(rerunCommand, promptedOptions);

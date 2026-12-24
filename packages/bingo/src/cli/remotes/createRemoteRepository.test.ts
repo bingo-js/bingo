@@ -26,14 +26,6 @@ vi.mock('new-github-repository', () => ({
   },
 }));
 
-const mockCreateInitialCommit = vi.fn();
-
-vi.mock('../repository/createInitialCommit.js', () => ({
-  get createInitialCommit() {
-    return mockCreateInitialCommit;
-  },
-}));
-
 const mockCreateTrackingBranches = vi.fn();
 
 vi.mock('../repository/createTrackingBranches.js', () => ({
@@ -60,7 +52,7 @@ const stubDisplay: ClackDisplay = {
 
 const stubLocator = { owner: 'owner', repository: 'repository' };
 
-const stubSystem = { fetchers: {}, runner: vi.fn() } as unknown as BingoSystem;
+const stubSystem = { fetchers: {} } as BingoSystem;
 
 describe(createRemoteRepository, () => {
   it('returns the error without logging when creating the remote repository fails', async () => {
@@ -91,8 +83,6 @@ describe(createRemoteRepository, () => {
     expect(mockNewGitHubRepository).toHaveBeenCalledWith(
       expect.objectContaining({ access: 'public' }),
     );
-    expect(mockCreateTrackingBranches).toHaveBeenCalledWith(stubLocator, stubSystem.runner);
-    expect(mockCreateInitialCommit).toHaveBeenCalledWith(stubSystem.runner, { push: true });
     expect(mockLog.step).toHaveBeenCalledWith(
       [
         "You've got a new repository ready to use in:",

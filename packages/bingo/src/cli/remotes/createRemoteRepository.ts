@@ -8,7 +8,6 @@ import type { AnyShape } from '../../types/shapes.ts';
 import type { Template } from '../../types/templates.ts';
 import type { ClackDisplay } from '../display/createClackDisplay.ts';
 import { runSpinnerTask } from '../display/runSpinnerTask.ts';
-import { createInitialCommit } from '../repository/createInitialCommit.ts';
 import { createTrackingBranches } from '../repository/createTrackingBranches.ts';
 import type { RepositoryVisibility } from './types.ts';
 
@@ -36,7 +35,6 @@ export const createRemoteRepository = async <
         template: template.about?.repository,
       });
       await createTrackingBranches(locator, system.runner);
-      await createInitialCommit(system.runner, { push: true });
     },
   );
 

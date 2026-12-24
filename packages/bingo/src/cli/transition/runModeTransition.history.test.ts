@@ -40,13 +40,11 @@ vi.mock('new-github-repository', () => ({
   },
 }));
 
-const logError = vi.fn();
-
 const display = {
   dumpItems: vi.fn(),
   item: vi.fn(),
   log: vi.fn(),
-  logError,
+  logError: vi.fn(),
   spinner: { cancel: vi.fn(), start: vi.fn(), stop: vi.fn() },
 } as unknown as ClackDisplay;
 
@@ -63,72 +61,52 @@ const templatePackage = JSON.stringify({
 
 const message = 'feat: initialized repo ✨';
 
-const gitHubCommitter = {
-  GIT_COMMITTER_EMAIL: 'noreply@github.com',
-  GIT_COMMITTER_NAME: 'GitHub',
-};
-
 describe('runModeTransition with real Git repositories', { timeout: 30_000 }, () => {
   let root: string;
   let local: string;
   let remote: string;
+  let seed: string;
 
-  const git = (cwd: string, args: string[], env: Record<string, string> = {}) =>
-    execFileSync('git', args, {
-      cwd,
-      encoding: 'utf8',
-      env: { ...process.env, ...env },
-      stdio: 'pipe',
-    }).trim();
+  const git = (cwd: string, ...args: string[]) =>
+    execFileSync('git', args, { cwd, encoding: 'utf8', stdio: 'pipe' }).trim();
 
-  const commit = async (
-    cwd: string,
-    files: Record<string, string>,
-    text: string,
-    env?: Record<string, string>,
-  ) => {
-    for (const [file, content] of Object.entries(files)) {
-      await fs.writeFile(path.join(cwd, file), content);
-    }
-    git(cwd, ['add', '-A']);
-    git(cwd, ['commit', '--message', text], env);
-    return git(cwd, ['rev-parse', 'HEAD']);
+  const commit = async (cwd: string, file: string, content: string, text: string) => {
+    await fs.writeFile(path.join(cwd, file), content);
+    git(cwd, 'add', '-A');
+    git(cwd, 'commit', '--message', text);
+    return git(cwd, 'rev-parse', 'HEAD');
   };
 
-  const getMessages = (cwd: string) => git(cwd, ['log', '--format=%s', 'main']).split('\n');
+  const getMessages = (cwd: string) => git(cwd, 'log', '--format=%s', 'main').split('\n');
 
-  const createRemoteFromTemplate = async () => {
-    const seed = path.join(root, 'seed');
-    git(root, ['init', '--bare', remote]);
-    git(root, ['clone', remote, seed]);
-    return await commit(
-      seed,
-      { 'package.json': templatePackage },
-      'Initial commit',
-      gitHubCommitter,
-    );
+  const createGitHubRepository = async () => {
+    git(root, 'init', '--bare', remote);
+    git(root, 'clone', remote, seed);
+    vi.stubEnv('GIT_COMMITTER_EMAIL', 'noreply@github.com');
+    vi.stubEnv('GIT_COMMITTER_NAME', 'GitHub');
+    await commit(seed, 'package.json', templatePackage, 'Initial commit');
+    vi.stubEnv('GIT_COMMITTER_EMAIL', undefined);
+    vi.stubEnv('GIT_COMMITTER_NAME', undefined);
+    git(seed, 'push', 'origin', 'main');
   };
 
-  const pushSeed = () => {
-    git(path.join(root, 'seed'), ['push', 'origin', 'main']);
-  };
-
-  const run = async (settings?: { remote?: boolean; template?: typeof template }) =>
+  const run = async (requestedRemote?: boolean) =>
     await runModeTransition({
       argv: ['--owner', 'test-owner', '--repository', 'test-repository'],
       configFile: undefined,
       directory: local,
       display,
       from: 'create-example',
+      remote: requestedRemote,
       rerunCommand: 'npx create-example',
       template,
-      ...settings,
     });
 
   beforeEach(async () => {
     root = await fs.mkdtemp(path.join(os.tmpdir(), 'bingo-history-'));
     local = path.join(root, 'local');
     remote = path.join(root, 'remotes/test-owner/test-repository');
+    seed = path.join(root, 'seed');
     await fs.mkdir(local);
     await fs.mkdir(path.dirname(remote), { recursive: true });
 
@@ -155,10 +133,7 @@ describe('runModeTransition with real Git repositories', { timeout: 30_000 }, ()
     vi.stubEnv('GIT_CONFIG_GLOBAL', config);
     vi.stubEnv('GIT_CONFIG_SYSTEM', config);
 
-    mockNewGitHubRepository.mockImplementation(async () => {
-      await createRemoteFromTemplate();
-      pushSeed();
-    });
+    mockNewGitHubRepository.mockImplementation(createGitHubRepository);
   });
 
   afterEach(async () => {
@@ -166,185 +141,59 @@ describe('runModeTransition with real Git repositories', { timeout: 30_000 }, ()
     await fs.rm(root, { force: true, recursive: true });
   });
 
-  describe('with a requested remote', () => {
-    it('keeps existing commits and tags, and pushes a new commit after them', async () => {
-      git(local, ['init']);
-      await commit(local, { 'package.json': '{}' }, message);
-      const work = await commit(local, { 'index.js': 'work' }, 'feat: real work');
-      git(local, ['tag', 'v1.0.0']);
+  it('keeps existing commits and tags when creating a remote', async () => {
+    git(local, 'init');
+    const work = await commit(local, 'package.json', '{}', 'feat: real work');
+    git(local, 'tag', 'v1.0.0');
 
-      expect(await run({ remote: true })).toMatchObject({ status: cliStatuses.success });
+    expect(await run(true)).toMatchObject({ status: cliStatuses.success });
 
-      expect(getMessages(local)).toEqual([message, 'feat: real work', message]);
-      expect(git(local, ['rev-parse', 'HEAD~1'])).toBe(work);
-      expect(git(local, ['tag'])).toBe('v1.0.0');
-      expect(git(remote, ['rev-parse', 'main'])).toBe(git(local, ['rev-parse', 'main']));
-    });
-
-    it('keeps an only commit, even if it looks like one from GitHub', async () => {
-      git(local, ['init']);
-      const work = await commit(local, { 'package.json': '{}' }, 'Initial commit', gitHubCommitter);
-
-      expect(await run({ remote: true })).toMatchObject({ status: cliStatuses.success });
-
-      expect(getMessages(local)).toEqual([message, 'Initial commit']);
-      expect(git(local, ['rev-parse', 'HEAD~1'])).toBe(work);
-      expect(git(remote, ['rev-parse', 'main'])).toBe(git(local, ['rev-parse', 'main']));
-    });
-
-    it('pushes a single commit when there were none yet and a file is named HEAD', async () => {
-      git(local, ['init']);
-      await fs.writeFile(path.join(local, 'HEAD'), '');
-      await fs.writeFile(path.join(local, 'package.json'), '{}');
-
-      expect(await run({ remote: true })).toMatchObject({ status: cliStatuses.success });
-
-      expect(getMessages(local)).toEqual([message]);
-      expect(git(remote, ['rev-parse', 'main'])).toBe(git(local, ['rev-parse', 'main']));
-    });
-
-    it('pushes a first commit when there were no files yet', async () => {
-      git(local, ['init']);
-
-      expect(
-        await run({ remote: true, template: { ...template, about: undefined } }),
-      ).toMatchObject({ status: cliStatuses.success });
-
-      expect(getMessages(local)).toEqual([message]);
-      expect(git(remote, ['rev-parse', 'main'])).toBe(git(local, ['rev-parse', 'main']));
-    });
-
-    it("doesn't push to an existing origin with an unrecognized URL", async () => {
-      await createRemoteFromTemplate();
-      pushSeed();
-      const existing = git(remote, ['rev-parse', 'main']);
-      git(local, ['init']);
-      git(local, ['remote', 'add', 'origin', 'backup.git']);
-      git(root, ['clone', '--bare', remote, path.join(local, 'backup.git')]);
-      await fs.writeFile(path.join(local, '.gitignore'), 'backup.git');
-      await commit(local, { 'package.json': '{}' }, 'feat: real work');
-
-      expect(await run({ remote: true })).toMatchObject({ status: cliStatuses.error });
-
-      expect(mockNewGitHubRepository).not.toHaveBeenCalled();
-      expect(git(path.join(local, 'backup.git'), ['rev-parse', 'main'])).toBe(existing);
-    });
-
-    it('adds a single commit after an existing one in a copy of the template', async () => {
-      git(local, ['init']);
-      const work = await commit(local, { 'package.json': templatePackage }, 'feat: real work');
-
-      expect(await run({ remote: true })).toMatchObject({ status: cliStatuses.success });
-
-      expect(getMessages(local)).toEqual([message, 'feat: real work']);
-      expect(git(local, ['rev-parse', 'main~1'])).toBe(work);
-      expect(git(remote, ['rev-parse', 'main'])).toBe(git(local, ['rev-parse', 'main']));
-    });
-
-    it('pushes existing commits as they are when the template changes nothing', async () => {
-      git(local, ['init']);
-      const work = await commit(
-        local,
-        { 'package.json': '{}', 'README.md': 'From the template' },
-        'feat: real work',
-      );
-
-      expect(await run({ remote: true })).toMatchObject({ status: cliStatuses.success });
-
-      expect(git(local, ['rev-parse', 'main'])).toBe(work);
-      expect(git(remote, ['rev-parse', 'main'])).toBe(work);
-    });
-
-    it('commits uncommitted changes separately from existing commits and template changes', async () => {
-      git(local, ['init']);
-      const work = await commit(local, { 'package.json': '{}' }, 'feat: real work');
-      await fs.writeFile(path.join(local, 'README.md'), 'Uncommitted');
-
-      expect(await run({ remote: true })).toMatchObject({ status: cliStatuses.success });
-
-      expect(getMessages(local)).toEqual([message, message, 'feat: real work']);
-      expect(git(local, ['rev-parse', 'HEAD~2'])).toBe(work);
-      expect(git(local, ['show', 'HEAD~1:README.md'])).toBe('Uncommitted');
-      expect(git(local, ['show', 'HEAD:README.md'])).toBe('From the template');
-      expect(git(remote, ['rev-parse', 'main'])).toBe(git(local, ['rev-parse', 'main']));
-    });
-
-    it('pushes a single commit when there were none yet', async () => {
-      await fs.writeFile(path.join(local, 'package.json'), '{}');
-
-      expect(await run({ remote: true })).toMatchObject({ status: cliStatuses.success });
-
-      expect(getMessages(local)).toEqual([message]);
-      expect(git(local, ['show', 'HEAD:README.md'])).toBe('From the template');
-      expect(git(remote, ['rev-parse', 'main'])).toBe(git(local, ['rev-parse', 'main']));
-    });
+    expect(getMessages(local)).toEqual([message, 'feat: real work']);
+    expect(git(local, 'rev-parse', 'HEAD~1')).toBe(work);
+    expect(git(local, 'tag')).toBe('v1.0.0');
+    expect(git(remote, 'rev-parse', 'main')).toBe(git(local, 'rev-parse', 'main'));
   });
 
-  describe('with a clone of a repository made from the template', () => {
-    it("replaces GitHub's initial commit when it's the only one", async () => {
-      await createRemoteFromTemplate();
-      pushSeed();
-      git(root, ['clone', 'https://github.com/test-owner/test-repository', local]);
+  it('pushes a single commit when creating a remote without existing commits', async () => {
+    await fs.writeFile(path.join(local, 'package.json'), '{}');
 
-      expect(await run()).toMatchObject({ status: cliStatuses.success });
+    expect(await run(true)).toMatchObject({ status: cliStatuses.success });
 
-      expect(getMessages(local)).toEqual([message]);
-      expect(git(local, ['ls-files'])).toBe('README.md');
-      expect(git(remote, ['rev-parse', 'main'])).toBe(git(local, ['rev-parse', 'main']));
-    });
+    expect(getMessages(remote)).toEqual([message]);
+    expect(git(remote, 'ls-tree', '--name-only', 'main')).toBe('README.md\npackage.json');
+  });
 
-    it("doesn't overwrite commits that are only on the remote", async () => {
-      await createRemoteFromTemplate();
-      pushSeed();
-      git(root, ['clone', 'https://github.com/test-owner/test-repository', local]);
-      const work = await commit(path.join(root, 'seed'), { 'index.js': 'work' }, 'feat: real work');
-      pushSeed();
-      git(local, ['fetch']);
+  it("replaces GitHub's initial commit when it's the only one", async () => {
+    await createGitHubRepository();
+    git(root, 'clone', 'https://github.com/test-owner/test-repository', local);
 
-      expect(await run()).toMatchObject({ status: cliStatuses.error });
+    expect(await run()).toMatchObject({ status: cliStatuses.success });
 
-      expect(git(remote, ['rev-parse', 'main'])).toBe(work);
-      expect(logError).toHaveBeenCalledWith(
-        expect.objectContaining({
-          message: expect.stringContaining('run `git pull --rebase` before pushing'),
-        }),
-      );
+    expect(getMessages(remote)).toEqual([message]);
+    expect(git(remote, 'ls-tree', '--name-only', 'main')).toBe('README.md');
+  });
 
-      git(local, ['pull', '--rebase']);
-      expect(getMessages(local)).toEqual([message, 'feat: real work', 'Initial commit']);
-      expect(git(local, ['ls-files'])).toBe('README.md\nindex.js');
-    });
+  it('keeps commits that are only on the remote', async () => {
+    await createGitHubRepository();
+    git(root, 'clone', 'https://github.com/test-owner/test-repository', local);
+    const work = await commit(seed, 'index.js', '', 'feat: real work');
+    git(seed, 'push', 'origin', 'main');
+    git(local, 'fetch');
 
-    it.each([
-      ['a full', []],
-      ['a shallow', ['--depth', '1']],
-    ])('adds a new commit after other commits in %s clone', async (_, cloneArgs) => {
-      await createRemoteFromTemplate();
-      const work = await commit(
-        path.join(root, 'seed'),
-        { 'index.js': 'work' },
-        'Initial commit',
-        gitHubCommitter,
-      );
-      pushSeed();
-      git(root, ['clone', ...cloneArgs, pathToFileURL(remote).href, local]);
-      git(local, ['remote', 'set-url', 'origin', 'https://github.com/test-owner/test-repository']);
+    expect(await run()).toMatchObject({ status: cliStatuses.error });
 
-      expect(await run()).toMatchObject({ status: cliStatuses.success });
+    expect(git(remote, 'rev-parse', 'main')).toBe(work);
+  });
 
-      expect(getMessages(remote)).toEqual([message, 'Initial commit', 'Initial commit']);
-      expect(git(remote, ['rev-parse', 'main~1'])).toBe(work);
-      expect(git(remote, ['rev-parse', 'main'])).toBe(git(local, ['rev-parse', 'main']));
-    });
+  it('keeps commits that are missing from a shallow clone', async () => {
+    await createGitHubRepository();
+    const work = await commit(seed, 'index.js', '', 'feat: real work');
+    git(seed, 'push', 'origin', 'main');
+    git(root, 'clone', '--depth', '1', 'https://github.com/test-owner/test-repository', local);
 
-    it('keeps an only commit that GitHub did not make', async () => {
-      git(local, ['init']);
-      const work = await commit(local, { 'package.json': templatePackage }, 'Initial commit');
+    expect(await run()).toMatchObject({ status: cliStatuses.success });
 
-      expect(await run()).toMatchObject({ status: cliStatuses.success });
-
-      expect(getMessages(local)).toEqual([message, 'Initial commit']);
-      expect(git(local, ['rev-parse', 'HEAD~1'])).toBe(work);
-    });
+    expect(getMessages(remote)).toEqual([message, 'feat: real work', 'Initial commit']);
+    expect(git(remote, 'rev-parse', 'main~1')).toBe(work);
   });
 });

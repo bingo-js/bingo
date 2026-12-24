@@ -19,8 +19,8 @@ import type { RepositoryVisibility } from '../remotes/types.ts';
 import { checkUncommittedChanges } from '../repository/checkUncommittedChanges.ts';
 import { clearLocalGitTags } from '../repository/clearLocalGitTags.ts';
 import { createInitialCommit } from '../repository/createInitialCommit.ts';
+import { getGitHubInitialCommit } from '../repository/getGitHubInitialCommit.ts';
 import { listIgnoredFiles } from '../repository/listIgnoredFiles.ts';
-import { readHeadCommit } from '../repository/readHeadCommit.ts';
 import { resolveLocalRepository } from '../repository/resolveLocalRepository.ts';
 import { cliStatuses } from '../status.ts';
 import type { ModeResults } from '../types.ts';
@@ -175,8 +175,6 @@ export const runModeTransition = async <
     return { status: cliStatuses.cancelled };
   }
 
-  const existingCommit = await readHeadCommit(system.runner);
-
   const { message, remote } = await resolveLocalRepository(
     display,
     { repository: directory, ...baseOptions.completed },
@@ -189,10 +187,6 @@ export const runModeTransition = async <
     logRerunSuggestion(rerunCommand, baseOptions.prompted);
     return { status: cliStatuses.error };
   }
-
-  // Creating a remote commits any files that weren't already committed.
-  const currentCommit = await readHeadCommit(system.runner);
-  const committed = currentCommit?.hash !== existingCommit?.hash;
 
   if (message) {
     prompts.log[message.level](message.text);
@@ -229,11 +223,6 @@ export const runModeTransition = async <
     };
   }
 
-  // A commit made after existing ones when creating a remote has the user's uncommitted changes.
-  const amend = repositoryLocator
-    ? committed || !!existingCommit?.isGitHubInitialCommit
-    : committed && !existingCommit;
-
   const commit =
     repositoryLocator || requestedRemote
       ? await runSpinnerTask(
@@ -242,9 +231,8 @@ export const runModeTransition = async <
           'Created initial commit',
           async () => {
             return await createInitialCommit(system.runner, {
-              amend,
-              // A requested remote was only just created, so there's nothing to lose on it.
-              force: requestedRemote ? true : ((amend && existingCommit?.hash) ?? false),
+              amend: repositoryLocator && (await getGitHubInitialCommit(system.runner)),
+              force: !!requestedRemote,
               // Even without a resolved remote, such as in a submodule, there may be an origin.
               push:
                 !offline && !!(remote ?? (await resolveRemoteRepositoryFromOrigin(system.runner))),
