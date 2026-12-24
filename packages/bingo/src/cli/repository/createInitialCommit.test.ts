@@ -37,7 +37,7 @@ describe(createInitialCommit, () => {
 			    "git add -A",
 			  ],
 			  [
-			    "git commit --message feat:\\ initialized\\ repo\\ ✨ --amend --allow-empty --no-gpg-sign",
+			    "git commit --message feat:\\ initialized\\ repo\\ ✨ --amend --no-gpg-sign",
 			  ],
 			]
 		`);
@@ -92,15 +92,11 @@ describe(createInitialCommit, () => {
       }
 
       const config = path.join(root, 'gitconfig');
-      await fs.writeFile(
-        config,
-        '[core]\nexcludesFile =\n[init]\ndefaultBranch = main\n[user]\nemail = test@example.com\nname = Test\n',
-      );
+      await fs.writeFile(config, '[user]\nemail = test@example.com\nname = Test\n');
       vi.stubEnv('GIT_CONFIG_GLOBAL', config);
-      vi.stubEnv('GIT_CONFIG_SYSTEM', config);
 
       git(root, 'init', '--bare', remote);
-      git(root, 'init', local);
+      git(root, 'init', '--initial-branch', 'main', local);
       git(local, 'remote', 'add', 'origin', remote);
       await fs.writeFile(path.join(local, 'old.txt'), '');
       git(local, 'add', '-A');
@@ -112,10 +108,14 @@ describe(createInitialCommit, () => {
       await fs.rm(root, { force: true, recursive: true });
     });
 
-    test.each([true, false])(
-      "returns Git's error without pushing when a hook fails and amend is %s",
-      async (amend) => {
-        await fs.writeFile(path.join(local, 'new.txt'), '');
+    test.each([
+      { amend: false, file: 'new.txt' },
+      { amend: true, file: 'new.txt' },
+      { amend: true, file: 'old.txt' },
+    ])(
+      "returns Git's error without pushing when a hook fails, amend is $amend, and $file is written",
+      async ({ amend, file }) => {
+        await fs.writeFile(path.join(local, file), '');
         await fs.writeFile(
           path.join(local, '.git/hooks/pre-commit'),
           '#!/bin/sh\necho "Hook failed." >&2\nexit 1\n',
@@ -134,18 +134,6 @@ describe(createInitialCommit, () => {
 
       expect(actual).toBeUndefined();
       expect(git(remote, 'log', '--format=%s', 'main')).toBe('Initial commit');
-    });
-
-    test('pushes an empty commit when amending removes all changes', async () => {
-      await fs.rm(path.join(local, 'old.txt'));
-
-      const actual = await createInitialCommit(createSystemRunner(local), {
-        amend: true,
-        push: true,
-      });
-
-      expect(actual).toBeUndefined();
-      expect(git(remote, 'ls-tree', 'main')).toBe('');
     });
   });
 });

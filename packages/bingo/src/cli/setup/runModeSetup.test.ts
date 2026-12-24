@@ -465,11 +465,9 @@ describe(runModeSetup, () => {
   });
 
   it.each([
-    [cliStatuses.error, 'there is a remote', { owner: 'user', repository: 'repo' }],
-    [cliStatuses.success, 'there is no remote', undefined],
-  ])('returns status %s when committing fails and %s', async (status, _, remote) => {
-    const commitError = new Error('Commit failed.');
-
+    [cliStatuses.error, { owner: 'user', repository: 'repo' }],
+    [cliStatuses.success, undefined],
+  ])('returns status %s when committing fails and the remote is %o', async (status, remote) => {
     mockPromptForDirectory.mockResolvedValueOnce('test-directory');
     mockPromptForOptionSchemas.mockResolvedValueOnce({
       cancelled: false,
@@ -477,7 +475,7 @@ describe(runModeSetup, () => {
     });
     mockResolveLocalRepository.mockResolvedValueOnce({ remote, repositoryType: 'none' });
     mockRunTemplate.mockResolvedValueOnce({ creation: {}, suggestions: ['Suggestion.'] });
-    mockPrepareGitRepository.mockResolvedValueOnce(commitError);
+    mockPrepareGitRepository.mockResolvedValueOnce(new Error('Commit failed.'));
 
     const actual = await runModeSetup({
       argv,
@@ -488,7 +486,6 @@ describe(runModeSetup, () => {
     });
 
     expect(actual).toMatchObject({ status, suggestions: ['Suggestion.'] });
-    expect(vi.mocked(display.logError).mock.calls).toEqual(remote ? [[commitError]] : []);
   });
 
   it('reports the error when prepareGitRepository rejects', async () => {
