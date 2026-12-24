@@ -33,7 +33,7 @@ What local directory path to run under.
 If not provided:
 
 - In [transition mode](/execution), defaults to the current directory (`.`)
-- In [setup mode](/execution), you'll be prompted to input one, unless the CLI is [run without a terminal](#running-without-a-terminal)
+- In [setup mode](/execution), defaults to [`--repository`](#--repository) if provided; otherwise, you'll be prompted to input one, unless the CLI is [run without a terminal](#running-without-a-terminal)
 
 For example, creating a new repository in a subdirectory:
 
@@ -86,7 +86,7 @@ What GitHub organization or user the repository will be under.
 
 This is used as the owner of the repository created by [`--remote`](#--remote).
 If not provided, Bingo will infer it from the GitHub CLI's configured user, then prompt for it if the template defines an `owner` option.
-If it can't be inferred when [run without a terminal](#running-without-a-terminal), that's an error.
+If it's needed for `--remote` but can't be inferred when [run without a terminal](#running-without-a-terminal), that's an error.
 
 For example, creating a new repository under a `my-organization` organization:
 
@@ -195,6 +195,8 @@ If standard input isn't a terminal, such as in CI or when run by another program
 - Options with a default value use it
 - If any required options are still missing, the CLI prints an error listing their flags and exits with code 1
 - If `--directory` is needed but is missing or can't be used, that's an error too
+
+That means answers can't be piped in: pass them as flags instead.
 
 ## Errors
 
