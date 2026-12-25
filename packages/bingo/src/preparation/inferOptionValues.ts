@@ -1,3 +1,4 @@
+import { canPromptForSchema } from '../cli/prompts/canPromptForSchema.ts';
 import { createDisplay } from '../contexts/createDisplay.ts';
 import type { AnyShape, InferredObject } from '../types/shapes.ts';
 import { type ValidatedOptions, validateOptions } from './optionErrors.ts';
@@ -46,19 +47,20 @@ export const inferOptionValues = async <OptionsShape extends AnyShape>(
     'inferred',
     existing,
   );
-  const requiredErrors: typeof errors = [];
+  const promptErrors: typeof errors = [];
 
   for (const error of errors) {
     const { option } = error;
+    const schema = template.options[option];
 
-    // The CLI might not prompt for these options, so removing their values could lose them.
-    if ((await template.options[option].safeParseAsync(undefined)).success) {
+    // The CLI would not or could not prompt for other options, so their values are kept.
+    if (canPromptForSchema(schema) && !(await schema.safeParseAsync(undefined)).success) {
+      promptErrors.push(error);
+    } else {
       display.log(error.message);
       values[option as keyof typeof values] = prepared[option];
-    } else {
-      requiredErrors.push(error);
     }
   }
 
-  return { errors: requiredErrors, values };
+  return { errors: promptErrors, values };
 };
