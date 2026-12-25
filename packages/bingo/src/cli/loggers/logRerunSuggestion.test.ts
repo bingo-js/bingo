@@ -40,7 +40,7 @@ describe(logRerunSuggestion, () => {
     expect(mockLog.info.mock.calls).toMatchInlineSnapshot(`
 			[
 			  [
-			    "Tip: to run again with the same input values, use: npx my-app --is-false false --is-true --multiple def --multiple 456 --numeric 123 --spaced "a bb ccc" --stringy abc",
+			    "Tip: to run again with the same input values, use: npx my-app --is-false=false --is-true --multiple def --multiple 456 --numeric 123 --spaced "a bb ccc" --stringy abc",
 			  ],
 			]
 		`);
