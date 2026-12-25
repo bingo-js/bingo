@@ -536,7 +536,10 @@ describe(runModeTransition, () => {
     expect(mockListIgnoredFiles).not.toHaveBeenCalled();
     expect(mockClearTemplateFiles).not.toHaveBeenCalled();
     expect(mockClearLocalGitTags).not.toHaveBeenCalled();
-    expect(mockRunTemplate).toHaveBeenCalled();
+    expect(mockRunTemplate).toHaveBeenCalledWith(
+      templateWithRepository,
+      expect.objectContaining({ skips: { files: true, requests: true } }),
+    );
     expect(mockCreateInitialCommit).not.toHaveBeenCalled();
     expect(JSON.stringify(mockLogRerunSuggestion.mock.calls)).toBe(
       JSON.stringify([[rerunCommand, { 'skip-files': true, ...promptedOptions }]]),
