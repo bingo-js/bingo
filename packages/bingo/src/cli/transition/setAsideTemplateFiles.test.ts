@@ -19,6 +19,7 @@ vi.mock('@clack/prompts', () => ({
 }));
 
 const mockRename = vi.fn<typeof fs.renameSync>();
+const mockRm = vi.fn<typeof fs.rmSync>();
 const mockRmAsync = vi.fn<typeof fs.promises.rm>();
 
 vi.mock('node:fs', async (importOriginal) => {
@@ -34,6 +35,9 @@ vi.mock('node:fs', async (importOriginal) => {
     },
     get renameSync() {
       return mockRename;
+    },
+    get rmSync() {
+      return mockRm;
     },
   };
 });
@@ -95,6 +99,7 @@ describe(setAsideTemplateFiles, { timeout: 30_000 }, () => {
     exitListeners = process.listeners('exit');
 
     mockRename.mockImplementation(actualFs.renameSync);
+    mockRm.mockImplementation(actualFs.rmSync);
     mockRmAsync.mockImplementation(actualFs.promises.rm);
 
     // Git hooks set variables such as GIT_DIR that would point at this repository.
@@ -286,6 +291,30 @@ describe(setAsideTemplateFiles, { timeout: 30_000 }, () => {
     expect(during).toEqual(['.git']);
     expect(snapshot(repository)).toEqual(before);
     expect(fs.readlinkSync(path.join(repository, 'link'))).toBe('.gitignore');
+    expect(fs.readlinkSync(path.join(repository, 'src/dangling'))).toBe('missing');
+    expect(getAsidePaths()).toEqual([]);
+  });
+
+  it('restores a partially deleted directory on a different file system', async () => {
+    const before = snapshot(repository);
+    const directory = path.join(repository, 'src');
+    mockRename.mockImplementation((from, to) => {
+      if (from === directory) {
+        throw createError('EXDEV');
+      }
+      actualFs.renameSync(from, to);
+    });
+    mockRm.mockImplementation((target, options) => {
+      if (target === directory) {
+        actualFs.rmSync(path.join(directory, 'run.sh'));
+        throw createError('EBUSY');
+      }
+      actualFs.rmSync(target, options);
+    });
+
+    await expect(setAside()).rejects.toThrow('EBUSY: mocked');
+
+    expect(snapshot(repository)).toEqual(before);
     expect(getAsidePaths()).toEqual([]);
   });
 

@@ -158,20 +158,29 @@ const move = (from: string, to: string) => {
   }
 };
 
+const copyOptions = { preserveTimestamps: true, recursive: true, verbatimSymlinks: true };
+
 const copyAndDelete = (from: string, to: string) => {
   try {
     // cpSync can't copy a symlink whose target doesn't exist, such as if it's already been moved.
     if (fs.lstatSync(from).isSymbolicLink()) {
       fs.symlinkSync(fs.readlinkSync(from), to);
     } else {
-      fs.cpSync(from, to, { preserveTimestamps: true, recursive: true, verbatimSymlinks: true });
+      fs.cpSync(from, to, copyOptions);
     }
   } catch (error) {
     fs.rmSync(to, { force: true, recursive: true });
     throw error;
   }
 
-  fs.rmSync(from, { recursive: true });
+  try {
+    fs.rmSync(from, { recursive: true });
+  } catch (error) {
+    // Some of it might have been deleted, so put back only what's missing.
+    fs.cpSync(to, from, { ...copyOptions, force: false });
+    fs.rmSync(to, { force: true, recursive: true });
+    throw error;
+  }
 };
 
 /**

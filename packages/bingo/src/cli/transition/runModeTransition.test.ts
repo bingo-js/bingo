@@ -1,3 +1,4 @@
+import { intakeDirectory } from 'bingo-fs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 
@@ -604,6 +605,14 @@ describe(runModeTransition, () => {
       () => {
         mockPromptForOptionSchemas.mockResolvedValueOnce({ prompted: {} });
         mockResolveLocalRepository.mockResolvedValueOnce({ remote: new Error('Oh no!') });
+      },
+    ],
+    [
+      'reading the directory fails',
+      () => {
+        mockPromptForOptionSchemas.mockResolvedValueOnce({ prompted: {} });
+        mockResolveLocalRepository.mockResolvedValueOnce({});
+        vi.mocked(intakeDirectory).mockRejectedValueOnce(new Error('Oh no!'));
       },
     ],
   ])('restores cleared files without running the template when %s', async (_, arrange) => {

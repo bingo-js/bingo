@@ -196,11 +196,11 @@ const transitionRepository = async <
     prompts.log[message.level](message.text);
   }
 
-  await cleared.files?.discard();
-
   const files = await intakeDirectory(directory, {
     exclude: /node_modules|^\.git$/,
   });
+
+  await cleared.files?.discard();
 
   const creation = await runSpinnerTask(
     display,
