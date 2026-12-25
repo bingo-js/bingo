@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { z } from 'zod';
 
 import { createTemplate } from '../../creators/createTemplate.ts';
@@ -506,6 +506,105 @@ describe(runModeTransition, () => {
       status: cliStatuses.error,
     });
     expect(mockClearTemplateFiles).not.toHaveBeenCalled();
+  });
+
+  it('updates in place when a forked repository locator is available and skips.files is true', async () => {
+    mockGetForkedRepositoryLocator.mockResolvedValue('a/b');
+    onTestFinished(() => {
+      mockGetForkedRepositoryLocator.mockReset();
+    });
+    mockPromptForOptionSchemas.mockResolvedValueOnce({
+      prompted: promptedOptions,
+    });
+    mockResolveLocalRepository.mockResolvedValueOnce({});
+
+    const actual = await runModeTransition({
+      argv,
+      configFile: undefined,
+      display,
+      from,
+      rerunCommand,
+      skips: { files: true },
+      template: templateWithRepository,
+    });
+
+    expect(actual).toEqual({
+      outro: cliMessages.done,
+      status: cliStatuses.success,
+    });
+    expect(mockCheckUncommittedChanges).not.toHaveBeenCalled();
+    expect(mockListIgnoredFiles).not.toHaveBeenCalled();
+    expect(mockClearTemplateFiles).not.toHaveBeenCalled();
+    expect(mockClearLocalGitTags).not.toHaveBeenCalled();
+    expect(mockRunTemplate).toHaveBeenCalledWith(
+      templateWithRepository,
+      expect.objectContaining({ skips: { files: true, requests: true } }),
+    );
+    expect(mockCreateInitialCommit).not.toHaveBeenCalled();
+    expect(JSON.stringify(mockLogRerunSuggestion.mock.calls)).toBe(
+      JSON.stringify([[rerunCommand, { 'skip-files': true, ...promptedOptions }]]),
+    );
+  });
+
+  it.each([
+    [
+      'promptForOptions is cancelled',
+      () => {
+        mockPromptForOptionSchemas.mockResolvedValueOnce({
+          cancelled: true,
+          prompted: promptedOptions,
+        });
+      },
+    ],
+    [
+      'resolveLocalRepository resolves with an error',
+      () => {
+        mockPromptForOptionSchemas.mockResolvedValueOnce({ prompted: promptedOptions });
+        mockResolveLocalRepository.mockResolvedValueOnce({ remote: new Error('Oh no!') });
+      },
+    ],
+    [
+      'runTemplate resolves with an error',
+      () => {
+        mockPromptForOptionSchemas.mockResolvedValueOnce({ prompted: promptedOptions });
+        mockResolveLocalRepository.mockResolvedValueOnce({});
+        mockRunTemplate.mockRejectedValueOnce(new Error('Oh no!'));
+      },
+    ],
+  ])('suggests --skip-files again when skips.files is true and %s', async (_, arrange) => {
+    arrange();
+
+    await runModeTransition({
+      argv,
+      configFile: undefined,
+      display,
+      from,
+      rerunCommand,
+      skips: { files: true },
+      template: templateWithRepository,
+    });
+
+    expect(mockLogRerunSuggestion).toHaveBeenCalledExactlyOnceWith(rerunCommand, {
+      ...promptedOptions,
+      'skip-files': true,
+    });
+  });
+
+  it("doesn't suggest only --skip-files when skips.files is true and nothing was prompted for", async () => {
+    mockPromptForOptionSchemas.mockResolvedValueOnce({ prompted: {} });
+    mockResolveLocalRepository.mockResolvedValueOnce({});
+
+    await runModeTransition({
+      argv,
+      configFile: undefined,
+      display,
+      from,
+      rerunCommand,
+      skips: { files: true },
+      template: templateWithRepository,
+    });
+
+    expect(mockLogRerunSuggestion).toHaveBeenCalledExactlyOnceWith(rerunCommand, {});
   });
 
   it("doesn't clear the existing repository when the template does not have a repository locator", async () => {
