@@ -137,13 +137,17 @@ const updateTags = (cwd: string, command: 'create' | 'delete', tags: string[]) =
 };
 
 /**
- * Moves a file or directory, merging into existing directories but never replacing files.
+ * Moves a file or directory, never replacing files. Directories are only merged when restoring,
+ * as clearing could otherwise merge ones whose names differ only by case.
+ * The working directory is only given when clearing.
  */
 const move = (from: string, to: string, workingDirectory?: string) => {
   const isDirectory = fs.lstatSync(from).isDirectory();
   const existing = fs.lstatSync(to, { throwIfNoEntry: false });
 
-  if (existing && !(isDirectory && existing.isDirectory())) {
+  const canMerge = !workingDirectory && isDirectory && existing?.isDirectory();
+
+  if (existing && !canMerge) {
     throw new Error(`${to} already exists`);
   }
 

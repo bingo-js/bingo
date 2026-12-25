@@ -241,6 +241,20 @@ describe(setAsideTemplateFiles, { timeout: 30_000 }, () => {
     expect(getNewExitListeners()).toEqual([]);
   });
 
+  it('restores instead of merging directories when clearing', async () => {
+    const before = snapshot(repository);
+    mockRename.mockImplementationOnce((from, to) => {
+      actualFs.renameSync(from, to);
+      // On a case-insensitive file system, this could be from a directory named SRC.
+      fs.mkdirSync(path.join(path.dirname(to as string), 'src'));
+    });
+
+    await expect(setAside()).rejects.toThrow('src already exists');
+
+    expect(snapshot(repository)).toEqual(before);
+    expect(getAsidePaths()).toEqual([]);
+  });
+
   it('keeps cleared files instead of replacing anything created in the meantime', async () => {
     const { restore } = await setAside();
     fs.writeFileSync(path.join(repository, 'README.md'), 'New');
