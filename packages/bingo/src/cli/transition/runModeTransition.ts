@@ -138,7 +138,7 @@ const transitionRepository = async <
       display,
       `Clearing from ${repositoryLocator}`,
       `Cleared from ${repositoryLocator}`,
-      async () => await setAsideTemplateFiles(directory, display, system.runner),
+      async () => await setAsideTemplateFiles(directory, display),
     );
     if (setAside instanceof Error) {
       logRerunSuggestion(rerunCommand, rerunOptions);

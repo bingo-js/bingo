@@ -3,7 +3,6 @@ import * as fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { createSystemRunner } from 'bingo-systems';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { setAsideTemplateFiles } from './setAsideTemplateFiles.ts';
@@ -81,19 +80,12 @@ describe(setAsideTemplateFiles, { timeout: 30_000 }, () => {
       .map((child) => path.join(gitDirectory, child));
 
   const setAside = async (directory = repository) =>
-    await setAsideTemplateFiles(directory, display, createSystemRunner(directory));
+    await setAsideTemplateFiles(directory, display);
 
   const getNewExitListeners = () =>
     process.listeners('exit').filter((listener) => !exitListeners.includes(listener));
 
-  const failRename = (child: string, code: string) => {
-    mockRename.mockImplementation((from, to) => {
-      if (path.basename(from as string) === child) {
-        throw Object.assign(new Error(`${code}: mocked`), { code });
-      }
-      actualFs.renameSync(from, to);
-    });
-  };
+  const createError = (code: string) => Object.assign(new Error(`${code}: mocked`), { code });
 
   beforeEach(() => {
     root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'bingo-set-aside-')));
@@ -216,7 +208,12 @@ describe(setAsideTemplateFiles, { timeout: 30_000 }, () => {
 
   it('restores what was already cleared when something cannot be cleared', async () => {
     const before = snapshot(repository);
-    failRename('src', 'EACCES');
+    mockRename.mockImplementation((from, to) => {
+      if (path.basename(from as string) === 'src') {
+        throw createError('EACCES');
+      }
+      actualFs.renameSync(from, to);
+    });
 
     await expect(setAside()).rejects.toThrow('EACCES: mocked');
 
@@ -272,14 +269,31 @@ describe(setAsideTemplateFiles, { timeout: 30_000 }, () => {
   });
 
   it('copies files that are on a different file system', async () => {
+    fs.symlinkSync('.gitignore', path.join(repository, 'link'));
+    fs.symlinkSync('missing', path.join(repository, 'src/dangling'));
     const before = snapshot(repository);
-    failRename('src', 'EXDEV');
+    mockRename.mockImplementation(() => {
+      throw createError('EXDEV');
+    });
 
     const { restore } = await setAside();
     const during = readDirectory(repository);
     restore();
 
     expect(during).toEqual(['.git']);
+    expect(snapshot(repository)).toEqual(before);
+    expect(fs.readlinkSync(path.join(repository, 'link'))).toBe('.gitignore');
+    expect(getAsidePaths()).toEqual([]);
+  });
+
+  it('restores files when tags cannot be deleted', async () => {
+    const before = snapshot(repository);
+    const lock = path.join(repository, '.git/refs/tags/v2.lock');
+    fs.writeFileSync(lock, '');
+
+    await expect(setAside()).rejects.toThrow('v2');
+    fs.rmSync(lock);
+
     expect(snapshot(repository)).toEqual(before);
     expect(getAsidePaths()).toEqual([]);
   });

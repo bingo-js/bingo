@@ -623,7 +623,7 @@ describe(runModeTransition, () => {
       }),
     );
 
-    expect(mockSetAsideTemplateFiles).toHaveBeenCalledWith('path/to', display, mockSystem.runner);
+    expect(mockSetAsideTemplateFiles).toHaveBeenCalledWith('path/to', display);
     expect(mockSetAsideFiles.restore).toHaveBeenCalled();
     expect(mockSetAsideFiles.discard).not.toHaveBeenCalled();
     expect(mockRunTemplate).not.toHaveBeenCalled();

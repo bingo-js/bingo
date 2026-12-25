@@ -3,17 +3,12 @@ import * as fs from 'node:fs';
 import path from 'node:path';
 
 import * as prompts from '@clack/prompts';
-import type { SystemRunner } from 'bingo-systems';
 
 import { toError } from '../../errors/toError.ts';
 import { tryCatchSafeSync } from '../../utils/tryCatch.ts';
 import type { ClackDisplay } from '../display/createClackDisplay.ts';
-import { clearLocalGitTags } from '../repository/clearLocalGitTags.ts';
 
 export interface SetAsideFiles {
-  /**
-   * Permanently deletes the files and tags.
-   */
   discard: () => Promise<void>;
 
   /**
@@ -29,9 +24,9 @@ export interface SetAsideFiles {
 export const setAsideTemplateFiles = async (
   directory: string,
   display: Pick<ClackDisplay, 'logError'>,
-  runner: SystemRunner,
 ): Promise<SetAsideFiles> => {
   const cwd = path.resolve(directory);
+  const children = await fs.promises.readdir(cwd);
   const gitDirectory = runGit(cwd, ['rev-parse', '--absolute-git-dir']).trimEnd();
   const tags = listTags(cwd);
 
@@ -72,9 +67,7 @@ export const setAsideTemplateFiles = async (
     attempt('Git tags', () => {
       const existing = new Set(listTags(cwd));
       const missing = tags.filter((tag) => !existing.has(tag));
-      if (missing.length) {
-        runGit(cwd, ['update-ref', '--stdin'], `${missing.join('\n')}\n`);
-      }
+      updateTags(cwd, 'create', missing);
     });
 
     if (failures.length) {
@@ -96,22 +89,23 @@ export const setAsideTemplateFiles = async (
 
   fs.mkdirSync(filesPath);
   // If the process is killed, the tags can be recovered with git update-ref --stdin.
-  fs.writeFileSync(path.join(asidePath, 'tags'), tags.map((tag) => `${tag}\n`).join(''));
-
-  process.on('exit', restore);
+  fs.writeFileSync(path.join(asidePath, 'tags'), formatTagUpdates('create', tags));
 
   try {
-    for (const child of fs.readdirSync(cwd)) {
+    // Nothing here can be asynchronous, or the process could exit with it half done.
+    for (const child of children) {
       if (child !== '.git') {
         move(path.join(cwd, child), path.join(filesPath, child));
       }
     }
 
-    await clearLocalGitTags(runner);
+    updateTags(cwd, 'delete', tags);
   } catch (error) {
     restore();
     throw error;
   }
+
+  process.on('exit', restore);
 
   return {
     discard: async () => {
@@ -128,13 +122,17 @@ export const setAsideTemplateFiles = async (
 };
 
 const listTags = (cwd: string) =>
-  runGit(cwd, ['for-each-ref', '--format=create %(refname) %(objectname)', 'refs/tags'])
+  runGit(cwd, ['for-each-ref', '--format=%(refname) %(objectname)', 'refs/tags'])
     .split('\n')
     .filter(Boolean);
 
-/**
- * Renames a file or directory, or copies then deletes it if it's moving to a different file system.
- */
+const formatTagUpdates = (command: 'create' | 'delete', tags: string[]) =>
+  tags.map((tag) => `${command} ${tag}\n`).join('');
+
+const updateTags = (cwd: string, command: 'create' | 'delete', tags: string[]) => {
+  runGit(cwd, ['update-ref', '--no-deref', '--stdin'], formatTagUpdates(command, tags));
+};
+
 const move = (from: string, to: string) => {
   try {
     fs.renameSync(from, to);
@@ -146,7 +144,12 @@ const move = (from: string, to: string) => {
   }
 
   try {
-    fs.cpSync(from, to, { preserveTimestamps: true, recursive: true, verbatimSymlinks: true });
+    // cpSync can't copy a symlink whose target doesn't exist, such as if it's already been moved.
+    if (fs.lstatSync(from).isSymbolicLink()) {
+      fs.symlinkSync(fs.readlinkSync(from), to);
+    } else {
+      fs.cpSync(from, to, { preserveTimestamps: true, recursive: true, verbatimSymlinks: true });
+    }
   } catch (error) {
     fs.rmSync(to, { force: true, recursive: true });
     throw error;
