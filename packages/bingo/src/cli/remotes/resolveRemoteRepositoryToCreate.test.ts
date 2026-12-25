@@ -2,7 +2,7 @@ import { styleText } from 'node:util';
 
 import type { BingoSystem, WritingFileSystem } from 'bingo-systems';
 import type { Octokit } from 'octokit';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 
 import { createTemplate } from '../../creators/createTemplate.ts';
@@ -47,6 +47,10 @@ const mockSystem = {
 } as BingoSystem;
 
 describe(resolveRemoteRepositoryToCreate, () => {
+  beforeEach(() => {
+    process.stdin.isTTY = true;
+  });
+
   it('returns the locator if locator.owner is provided and is accessible', async () => {
     mockHasAccessToOwner.mockResolvedValueOnce(true);
     const locator = { owner: stubOwner, repository: stubRepository };
@@ -162,6 +166,29 @@ describe(resolveRemoteRepositoryToCreate, () => {
     );
 
     expect(actual).toEqual({ owner: stubOwner, repository: stubRepository });
+  });
+
+  it('returns an error without prompting when an owner cannot be inferred and there is no terminal', async () => {
+    process.stdin.isTTY = false;
+
+    const actual = await resolveRemoteRepositoryToCreate(
+      { repository: stubRepository },
+      {
+        ...mockSystem,
+        runner: vi.fn().mockResolvedValueOnce({}),
+      },
+      createTemplate({
+        options: {
+          owner: z.string().optional() as unknown,
+        },
+        produce: vi.fn(),
+      }),
+    );
+
+    expect(actual).toEqual(
+      new Error('--remote requested, but could not infer an owner. Pass one with --owner.'),
+    );
+    expect(mockPromptForOptionSchema).not.toHaveBeenCalled();
   });
 
   it('re-prompts when the prompted owner is not accessible', async () => {

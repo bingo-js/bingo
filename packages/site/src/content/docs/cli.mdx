@@ -6,7 +6,7 @@ title: CLI
 import { PackageManagers } from 'starlight-package-managers';
 
 Bingo templates each provide a CLI to set up a new repository or transition an existing one.
-That CLI will interactively prompt you for any required options that can't be inferred from disk.
+That CLI will interactively prompt you for any required options that can't be inferred from disk, unless it's [run without a terminal](#running-without-a-terminal).
 
 For example, to run [@mfaith/create](https://github.com/michaelfaith/mfaith-create):
 
@@ -32,8 +32,8 @@ What local directory path to run under.
 
 If not provided:
 
-- If the current directory is empty, defaults to it (`.`)
-- Otherwise, you'll be prompted to input one
+- In [transition mode](/execution), defaults to the current directory (`.`)
+- In [setup mode](/execution), defaults to [`--repository`](#--repository) if provided; otherwise, you'll be prompted to input one
 
 For example, creating a new repository in a subdirectory:
 
@@ -86,6 +86,7 @@ What GitHub organization or user the repository will be under.
 
 This is used as the owner of the repository created by [`--remote`](#--remote).
 If not provided, Bingo will infer it from the GitHub CLI's configured user, then prompt for it if the template defines an `owner` option.
+If it's needed for `--remote` but can't be inferred when [run without a terminal](#running-without-a-terminal), that's an error.
 
 For example, creating a new repository under a `my-organization` organization:
 
@@ -181,11 +182,21 @@ For example, if a template defines a `title` option, `--title` will be type `str
 
 <PackageManagers args="--title 'My New App'" pkg="@mfaith/create" type="dlx" />
 
-Any required options that are not provided will be prompted for by the template's CLI.
+Any required options that are not provided will be prompted for by the template's CLI, unless it's [run without a terminal](#running-without-a-terminal).
 
 :::tip
 See the documentation for your specific template for additional flags.
 :::
+
+## Running Without a Terminal
+
+If standard input isn't a terminal, such as in CI or when run by another program, the CLI never prompts:
+
+- Options with a default value use it
+- If any required options are still missing, the CLI prints an error listing their flags and exits with code 1
+- If `--directory` is needed but is missing or can't be used, that's an error too
+
+That means answers can't be piped in: pass them as flags instead.
 
 ## Errors
 

@@ -15,6 +15,7 @@ import { logRerunSuggestion } from '../loggers/logRerunSuggestion.ts';
 import { logStartText } from '../loggers/logStartText.ts';
 import { cliMessages } from '../messages.ts';
 import { parseZodArgs } from '../parsers/parseZodArgs.ts';
+import { getMissingOptionsError } from '../prompts/getMissingOptionsError.ts';
 import { promptForDirectory } from '../prompts/promptForDirectory.ts';
 import { promptForOptionSchemas } from '../prompts/promptForOptionSchemas.ts';
 import type { RepositoryVisibility } from '../remotes/types.ts';
@@ -73,11 +74,28 @@ export const runModeSetup = async <
     Object.entries(providedOptions).filter(([key]) => key in template.options),
   ) as Partial<InferredObject<OptionsShape>>;
 
+  // prepare() might infer template options, but only once there's a directory to run it in.
+  const missingError = getMissingOptionsError(
+    { ...(!template.prepare && template.options), directory: z.string() },
+    {
+      // The repository defaults to the directory, so it's never missing on its own.
+      repository: '',
+      ...providedOptions,
+      directory: requestedDirectory === '' ? undefined : requestedDirectory,
+    },
+  );
+  if (missingError) {
+    return { error: missingError, status: cliStatuses.error };
+  }
+
   const directory = await promptForDirectory({
     requestedDirectory,
     requestedRepository,
     template,
   });
+  if (directory instanceof Error) {
+    return { error: directory, status: cliStatuses.error };
+  }
   if (directory === undefined) {
     return { status: cliStatuses.cancelled };
   }
@@ -121,6 +139,9 @@ export const runModeSetup = async <
     },
     system,
   });
+  if (baseOptions instanceof Error) {
+    return { error: baseOptions, status: cliStatuses.error };
+  }
   if (baseOptions.cancelled) {
     logRerunSuggestion(rerunCommand, baseOptions.prompted);
     return { status: cliStatuses.cancelled };

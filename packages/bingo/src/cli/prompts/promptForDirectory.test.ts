@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createTemplate } from '../../creators/createTemplate.ts';
 import { promptForDirectory } from './promptForDirectory.ts';
@@ -49,6 +49,10 @@ vi.mock('./validators.ts', () => ({
 const requestedDirectory = 'my-app-requested';
 
 describe(promptForDirectory, () => {
+  beforeEach(() => {
+    process.stdin.isTTY = true;
+  });
+
   it('creates and returns the requested directory when it does not yet exist', async () => {
     mockValidateNewDirectory.mockReturnValueOnce(false);
 
@@ -138,6 +142,22 @@ describe(promptForDirectory, () => {
       recursive: true,
     });
     expect(mockWarn).toHaveBeenCalledWith("The 'my-app-requested' directory already exists.");
+  });
+
+  it('returns an error without prompting when the requested directory exists and there is no terminal', async () => {
+    process.stdin.isTTY = false;
+    mockValidateNewDirectory.mockReturnValueOnce(true);
+
+    const actual = await promptForDirectory({
+      requestedDirectory,
+      template: templateWithName,
+    });
+
+    expect(actual).toEqual(
+      new Error("The 'my-app-requested' directory already exists. Pass a different --directory."),
+    );
+    expect(mockMkdir).not.toHaveBeenCalled();
+    expect(mockText).not.toHaveBeenCalled();
   });
 
   it('returns the prompted directory without warning when no directory exists and the prompt succeeds', async () => {
