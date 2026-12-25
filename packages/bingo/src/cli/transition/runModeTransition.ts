@@ -171,7 +171,7 @@ export const runModeTransition = async <
   });
   const promptedOptions =
     skips.files && Object.keys(baseOptions.prompted).length
-      ? { ...baseOptions.prompted, 'skip-files': true }
+      ? { 'skip-files': true, ...baseOptions.prompted }
       : baseOptions.prompted;
   if (baseOptions.cancelled) {
     logRerunSuggestion(rerunCommand, promptedOptions);

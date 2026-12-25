@@ -538,10 +538,11 @@ describe(runModeTransition, () => {
     expect(mockClearLocalGitTags).not.toHaveBeenCalled();
     expect(mockRunTemplate).toHaveBeenCalled();
     expect(mockCreateInitialCommit).not.toHaveBeenCalled();
-    expect(mockLogRerunSuggestion).toHaveBeenCalledExactlyOnceWith(rerunCommand, {
-      ...promptedOptions,
-      'skip-files': true,
-    });
+    expect(mockLogRerunSuggestion).toHaveBeenCalledOnce();
+    expect(Object.entries(mockLogRerunSuggestion.mock.calls[0][1])).toEqual([
+      ['skip-files', true],
+      ['abc', 'def'],
+    ]);
   });
 
   it.each([
