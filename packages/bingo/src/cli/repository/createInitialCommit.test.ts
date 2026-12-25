@@ -20,10 +20,10 @@ describe(createInitialCommit, () => {
 		`);
   });
 
-  test('runs with --amend when amend is true', async () => {
+  test('runs with --amend when amend is provided', async () => {
     const runner = vi.fn();
 
-    await createInitialCommit(runner, { amend: true, push: false });
+    await createInitialCommit(runner, { amend: 'abc123', push: false });
 
     expect(runner.mock.calls).toMatchInlineSnapshot(`
 			[
@@ -38,7 +38,7 @@ describe(createInitialCommit, () => {
   });
 
   test('pushes to the remote when push is true', async () => {
-    const runner = vi.fn();
+    const runner = vi.fn().mockResolvedValue({ failed: false });
 
     await createInitialCommit(runner, { push: true });
 
@@ -55,5 +55,29 @@ describe(createInitialCommit, () => {
 			  ],
 			]
 		`);
+  });
+
+  test.each([
+    ['without force when force is false', undefined, 'git push -u origin main'],
+    [
+      'over only the amended commit when force is false',
+      'abc123',
+      'git push -u origin main --force-with-lease=main:abc123',
+    ],
+  ])('pushes %s', async (_, amend, command) => {
+    const runner = vi.fn().mockResolvedValue({ failed: false });
+
+    await createInitialCommit(runner, { amend, force: false, push: true });
+
+    expect(runner).toHaveBeenLastCalledWith(command);
+  });
+
+  test('returns an error when pushing fails', async () => {
+    const cause = { failed: true };
+    const runner = vi.fn().mockResolvedValue(cause);
+
+    const actual = await createInitialCommit(runner, { push: true });
+
+    expect(actual).toEqual(new Error('Could not push to the main branch on GitHub.', { cause }));
   });
 });

@@ -14,10 +14,12 @@ import { logStartText } from '../loggers/logStartText.ts';
 import { cliMessages } from '../messages.ts';
 import { parseZodArgs } from '../parsers/parseZodArgs.ts';
 import { promptForOptionSchemas } from '../prompts/promptForOptionSchemas.ts';
+import { resolveRemoteRepositoryFromOrigin } from '../remotes/resolveRemoteRepositoryFromOrigin.ts';
 import type { RepositoryVisibility } from '../remotes/types.ts';
 import { checkUncommittedChanges } from '../repository/checkUncommittedChanges.ts';
 import { clearLocalGitTags } from '../repository/clearLocalGitTags.ts';
 import { createInitialCommit } from '../repository/createInitialCommit.ts';
+import { getGitHubInitialCommit } from '../repository/getGitHubInitialCommit.ts';
 import { listIgnoredFiles } from '../repository/listIgnoredFiles.ts';
 import { resolveLocalRepository } from '../repository/resolveLocalRepository.ts';
 import { cliStatuses } from '../status.ts';
@@ -228,9 +230,12 @@ export const runModeTransition = async <
           'Creating initial commit',
           'Created initial commit',
           async () => {
-            await createInitialCommit(system.runner, {
-              amend: true,
-              push: !offline,
+            return await createInitialCommit(system.runner, {
+              amend: repositoryLocator && (await getGitHubInitialCommit(system.runner)),
+              force: !!requestedRemote,
+              // Even without a resolved remote, such as in a submodule, there may be an origin.
+              push:
+                !offline && !!(remote ?? (await resolveRemoteRepositoryFromOrigin(system.runner))),
             });
           },
         )

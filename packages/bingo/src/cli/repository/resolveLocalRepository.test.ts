@@ -40,6 +40,7 @@ vi.mock('../remotes/resolveRemoteRepositoryToCreate.js', () => ({
 
 const stubOrigin = 'stub-origin';
 const stubRepository = 'stub-repository';
+const stubRunner = vi.fn().mockResolvedValue({ stdout: '' });
 
 const stubDisplay: ClackDisplay = {
   dumpItems: vi.fn(),
@@ -162,16 +163,12 @@ describe(resolveLocalRepository, () => {
 
   it('returns an error when an origin already exists and request.remote is true', async () => {
     mockGetGitRepositoryType.mockResolvedValueOnce('root');
-    mockResolveRemoteRepositoryFromOrigin.mockResolvedValueOnce({
-      owner: stubOrigin,
-      repository: stubRepository,
-    });
 
     const actual = await resolveLocalRepository(
       stubDisplay,
       { repository: stubRepository },
       { remote: true },
-      {} as BingoSystem,
+      { runner: vi.fn().mockResolvedValueOnce({ stdout: 'backup.git' }) } as unknown as BingoSystem,
       {} as Template,
     );
 
@@ -208,7 +205,7 @@ describe(resolveLocalRepository, () => {
       stubDisplay,
       { repository: stubRepository },
       { remote: true },
-      { fetchers: {} } as BingoSystem,
+      { fetchers: {}, runner: stubRunner } as unknown as BingoSystem,
       {} as Template,
     );
 
@@ -232,7 +229,7 @@ describe(resolveLocalRepository, () => {
       stubDisplay,
       { repository: stubRepository },
       { remote: true },
-      { fetchers: { octokit: {} } } as BingoSystem,
+      { fetchers: { octokit: {} }, runner: stubRunner } as unknown as BingoSystem,
       {} as Template,
     );
 
@@ -258,7 +255,7 @@ describe(resolveLocalRepository, () => {
       stubDisplay,
       { repository: stubRepository },
       { remote: true },
-      { fetchers: { octokit: {} } } as BingoSystem,
+      { fetchers: { octokit: {} }, runner: stubRunner } as unknown as BingoSystem,
       {} as Template,
     );
 
@@ -284,7 +281,7 @@ describe(resolveLocalRepository, () => {
       stubDisplay,
       { repository: stubRepository },
       { remote: true },
-      { fetchers: { octokit: {} } } as BingoSystem,
+      { fetchers: { octokit: {} }, runner: stubRunner } as unknown as BingoSystem,
       {} as Template,
     );
 
