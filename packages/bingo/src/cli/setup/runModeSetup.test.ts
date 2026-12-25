@@ -286,6 +286,26 @@ describe(runModeSetup, () => {
     });
   });
 
+  it('preserves values of Bingo flags in rerun suggestions', async () => {
+    vi.mocked(logRerunSuggestion).mockClear();
+    mockPromptForDirectory.mockResolvedValueOnce('test-directory');
+    mockPrepareOptions.mockResolvedValueOnce(new Error('Oh no!'));
+
+    await runModeSetup({
+      argv: [...argv, '--mode', 'setup', '--owner', 'abc', '--skip-files'],
+      display,
+      from,
+      rerunCommand,
+      template,
+    });
+
+    expect(logRerunSuggestion).toHaveBeenCalledWith(rerunCommand, {
+      mode: 'setup',
+      owner: 'abc',
+      'skip-files': true,
+    });
+  });
+
   it('returns the error when resolving a remote repository results in an error', async () => {
     const remote = new Error('Remote error.');
 
