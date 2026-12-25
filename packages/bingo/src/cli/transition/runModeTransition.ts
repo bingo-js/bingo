@@ -16,15 +16,14 @@ import { parseZodArgs } from '../parsers/parseZodArgs.ts';
 import { promptForOptionSchemas } from '../prompts/promptForOptionSchemas.ts';
 import type { RepositoryVisibility } from '../remotes/types.ts';
 import { checkUncommittedChanges } from '../repository/checkUncommittedChanges.ts';
-import { clearLocalGitTags } from '../repository/clearLocalGitTags.ts';
 import { createInitialCommit } from '../repository/createInitialCommit.ts';
 import { listIgnoredFiles } from '../repository/listIgnoredFiles.ts';
 import { resolveLocalRepository } from '../repository/resolveLocalRepository.ts';
 import { cliStatuses } from '../status.ts';
 import type { ModeResults } from '../types.ts';
-import { clearTemplateFiles } from './clearTemplateFiles.ts';
 import { getForkedRepositoryLocator } from './getForkedRepositoryLocator.ts';
 import { readConfigSettings } from './readConfigSettings.ts';
+import { type SetAsideFiles, setAsideTemplateFiles } from './setAsideTemplateFiles.ts';
 
 const maxListedIgnoredFiles = 10;
 
@@ -45,11 +44,19 @@ export interface RunModeTransitionSettings<
   template: Template<OptionsShape, Refinements>;
 }
 
-export const runModeTransition = async <
+interface TransitionRepositorySettings<
+  OptionsShape extends AnyShape,
+  Refinements,
+> extends RunModeTransitionSettings<OptionsShape, Refinements> {
+  cleared: { files?: SetAsideFiles };
+}
+
+const transitionRepository = async <
   OptionsShape extends AnyShape = AnyShape,
   Refinements = unknown,
 >({
   argv,
+  cleared,
   configFile,
   directory = '.',
   display,
@@ -60,7 +67,7 @@ export const runModeTransition = async <
   rerunCommand,
   skips = {},
   template,
-}: RunModeTransitionSettings<OptionsShape, Refinements>): Promise<ModeResults> => {
+}: TransitionRepositorySettings<OptionsShape, Refinements>): Promise<ModeResults> => {
   logStartText('transition', offline);
 
   const system = await createSystemContextWithAuth({
@@ -91,7 +98,8 @@ export const runModeTransition = async <
   }
 
   // Templates infer options from files on disk, so clearing must happen before
-  // prepareOptions. It can't be undone, so it's refused on uncommitted changes.
+  // prepareOptions. The files are only kept until the template runs, so it's
+  // refused on uncommitted changes.
   if (repositoryLocator) {
     const uncommittedChanges = await checkUncommittedChanges(system.runner);
     if (uncommittedChanges !== 'clean') {
@@ -126,19 +134,17 @@ export const runModeTransition = async <
       };
     }
 
-    const cleared = await runSpinnerTask(
+    const setAside = await runSpinnerTask(
       display,
       `Clearing from ${repositoryLocator}`,
       `Cleared from ${repositoryLocator}`,
-      async () => {
-        await clearTemplateFiles(directory);
-        await clearLocalGitTags(system.runner);
-      },
+      async () => await setAsideTemplateFiles(directory, display, system.runner),
     );
-    if (cleared instanceof Error) {
+    if (setAside instanceof Error) {
       logRerunSuggestion(rerunCommand, rerunOptions);
       return { status: cliStatuses.error };
     }
+    cleared.files = setAside;
   }
 
   const preparedOptions =
@@ -189,6 +195,8 @@ export const runModeTransition = async <
   if (message) {
     prompts.log[message.level](message.text);
   }
+
+  await cleared.files?.discard();
 
   const files = await intakeDirectory(directory, {
     exclude: /node_modules|^\.git$/,
@@ -248,4 +256,19 @@ export const runModeTransition = async <
         status: cliStatuses.success,
         suggestions: creation.suggestions,
       };
+};
+
+export const runModeTransition = async <
+  OptionsShape extends AnyShape = AnyShape,
+  Refinements = unknown,
+>(
+  settings: RunModeTransitionSettings<OptionsShape, Refinements>,
+): Promise<ModeResults> => {
+  const cleared: TransitionRepositorySettings<OptionsShape, Refinements>['cleared'] = {};
+
+  try {
+    return await transitionRepository({ ...settings, cleared });
+  } finally {
+    cleared.files?.restore();
+  }
 };

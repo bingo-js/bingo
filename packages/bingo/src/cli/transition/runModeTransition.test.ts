@@ -1,7 +1,8 @@
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 
 import { createTemplate } from '../../creators/createTemplate.ts';
+import { tryCatchError } from '../../utils/tryCatch.ts';
 import type { ClackDisplay } from '../display/createClackDisplay.ts';
 import { cliMessages } from '../messages.ts';
 import { cliStatuses } from '../status.ts';
@@ -82,14 +83,6 @@ vi.mock('../loggers/logStartText', () => ({
   },
 }));
 
-const mockClearLocalGitTags = vi.fn();
-
-vi.mock('../repository/clearLocalGitTags.js', () => ({
-  get clearLocalGitTags() {
-    return mockClearLocalGitTags;
-  },
-}));
-
 const mockCreateInitialCommit = vi.fn();
 
 vi.mock('../repository/createInitialCommit.js', () => ({
@@ -114,14 +107,6 @@ vi.mock('../repository/listIgnoredFiles.js', () => ({
   },
 }));
 
-const mockClearTemplateFiles = vi.fn();
-
-vi.mock('./clearTemplateFiles.js', () => ({
-  get clearTemplateFiles() {
-    return mockClearTemplateFiles;
-  },
-}));
-
 const mockGetForkedRepositoryLocator = vi.fn();
 
 vi.mock('./getForkedRepositoryLocator.js', () => ({
@@ -135,6 +120,19 @@ const mockReadConfigSettings = vi.fn();
 vi.mock('./readConfigSettings.js', () => ({
   get readConfigSettings() {
     return mockReadConfigSettings;
+  },
+}));
+
+const mockSetAsideFiles = {
+  discard: vi.fn(),
+  restore: vi.fn(),
+};
+
+const mockSetAsideTemplateFiles = vi.fn();
+
+vi.mock('./setAsideTemplateFiles.js', () => ({
+  get setAsideTemplateFiles() {
+    return mockSetAsideTemplateFiles;
   },
 }));
 
@@ -181,6 +179,10 @@ const promptedOptions = {
 };
 
 describe(runModeTransition, () => {
+  beforeEach(() => {
+    mockSetAsideTemplateFiles.mockResolvedValue(mockSetAsideFiles);
+  });
+
   it('returns the error when readConfigSettings resolves an error', async () => {
     const error = new Error('Oh no!');
     mockReadConfigSettings.mockResolvedValueOnce(error);
@@ -304,8 +306,7 @@ describe(runModeTransition, () => {
       status: cliStatuses.error,
     });
     expect(mockCheckUncommittedChanges).not.toHaveBeenCalled();
-    expect(mockClearTemplateFiles).not.toHaveBeenCalled();
-    expect(mockClearLocalGitTags).not.toHaveBeenCalled();
+    expect(mockSetAsideTemplateFiles).not.toHaveBeenCalled();
   });
 
   it('returns an error without clearing the existing repository when a flag value is invalid', async () => {
@@ -330,7 +331,7 @@ describe(runModeTransition, () => {
       }),
       status: cliStatuses.error,
     });
-    expect(mockClearTemplateFiles).not.toHaveBeenCalled();
+    expect(mockSetAsideTemplateFiles).not.toHaveBeenCalled();
     expect(mockRunTemplate).not.toHaveBeenCalled();
   });
 
@@ -375,8 +376,7 @@ describe(runModeTransition, () => {
       status: cliStatuses.error,
     });
     expect(mockCheckUncommittedChanges).toHaveBeenCalledWith(mockSystem.runner);
-    expect(mockClearTemplateFiles).not.toHaveBeenCalled();
-    expect(mockClearLocalGitTags).not.toHaveBeenCalled();
+    expect(mockSetAsideTemplateFiles).not.toHaveBeenCalled();
     expect(mockPrepareOptions).not.toHaveBeenCalled();
     expect(mockPromptForOptionSchemas).not.toHaveBeenCalled();
     expect(mockLogRerunSuggestion).toHaveBeenCalledWith(rerunCommand, {});
@@ -402,8 +402,7 @@ describe(runModeTransition, () => {
       status: cliStatuses.error,
     });
     expect(mockCheckUncommittedChanges).toHaveBeenCalledWith(mockSystem.runner);
-    expect(mockClearTemplateFiles).not.toHaveBeenCalled();
-    expect(mockClearLocalGitTags).not.toHaveBeenCalled();
+    expect(mockSetAsideTemplateFiles).not.toHaveBeenCalled();
     expect(mockPrepareOptions).not.toHaveBeenCalled();
     expect(mockPromptForOptionSchemas).not.toHaveBeenCalled();
     expect(mockLogRerunSuggestion).toHaveBeenCalledWith(rerunCommand, {});
@@ -430,8 +429,7 @@ describe(runModeTransition, () => {
       status: cliStatuses.error,
     });
     expect(mockListIgnoredFiles).toHaveBeenCalledWith(mockSystem.runner);
-    expect(mockClearTemplateFiles).not.toHaveBeenCalled();
-    expect(mockClearLocalGitTags).not.toHaveBeenCalled();
+    expect(mockSetAsideTemplateFiles).not.toHaveBeenCalled();
     expect(mockPrepareOptions).not.toHaveBeenCalled();
     expect(mockLogRerunSuggestion).toHaveBeenCalledWith(rerunCommand, {});
   });
@@ -458,7 +456,7 @@ describe(runModeTransition, () => {
       ),
       status: cliStatuses.error,
     });
-    expect(mockClearTemplateFiles).not.toHaveBeenCalled();
+    expect(mockSetAsideTemplateFiles).not.toHaveBeenCalled();
   });
 
   it('lists exactly the maximum number of ignored files without a truncation line', async () => {
@@ -505,7 +503,7 @@ describe(runModeTransition, () => {
       ),
       status: cliStatuses.error,
     });
-    expect(mockClearTemplateFiles).not.toHaveBeenCalled();
+    expect(mockSetAsideTemplateFiles).not.toHaveBeenCalled();
   });
 
   it("doesn't clear the existing repository when the template does not have a repository locator", async () => {
@@ -528,8 +526,7 @@ describe(runModeTransition, () => {
       status: cliStatuses.success,
     });
     expect(mockCheckUncommittedChanges).not.toHaveBeenCalled();
-    expect(mockClearTemplateFiles).not.toHaveBeenCalled();
-    expect(mockClearLocalGitTags).not.toHaveBeenCalled();
+    expect(mockSetAsideTemplateFiles).not.toHaveBeenCalled();
     expect(mockLogRerunSuggestion).toHaveBeenCalledWith(rerunCommand, promptedOptions);
   });
 
@@ -564,7 +561,7 @@ describe(runModeTransition, () => {
       owner: '',
       repository: '',
     });
-    mockClearTemplateFiles.mockRejectedValueOnce(new Error('Oh no!'));
+    mockSetAsideTemplateFiles.mockRejectedValueOnce(new Error('Oh no!'));
 
     const actual = await runModeTransition({
       argv,
@@ -577,11 +574,59 @@ describe(runModeTransition, () => {
 
     expect(actual).toEqual({ status: cliStatuses.error });
     expect(mockLogRerunSuggestion).toHaveBeenCalledWith(rerunCommand, {});
-    expect(mockClearLocalGitTags).not.toHaveBeenCalled();
     expect(mockPrepareOptions).not.toHaveBeenCalled();
     expect(mockRunTemplate).not.toHaveBeenCalled();
     expect(mockCreateInitialCommit).not.toHaveBeenCalled();
     expect(display.logError).toHaveBeenCalledExactlyOnceWith(new Error('Oh no!'));
+  });
+
+  it.each([
+    [
+      'preparing options fails',
+      () => {
+        mockPrepareOptions.mockRejectedValueOnce(new Error('Oh no!'));
+      },
+    ],
+    [
+      'prompting for options is cancelled',
+      () => {
+        mockPromptForOptionSchemas.mockResolvedValueOnce({ cancelled: true, prompted: {} });
+      },
+    ],
+    [
+      'prompting for options throws',
+      () => {
+        mockPromptForOptionSchemas.mockRejectedValueOnce(new Error('Oh no!'));
+      },
+    ],
+    [
+      'resolving the remote repository fails',
+      () => {
+        mockPromptForOptionSchemas.mockResolvedValueOnce({ prompted: {} });
+        mockResolveLocalRepository.mockResolvedValueOnce({ remote: new Error('Oh no!') });
+      },
+    ],
+  ])('restores cleared files without running the template when %s', async (_, arrange) => {
+    mockCheckUncommittedChanges.mockResolvedValueOnce('clean');
+    mockGetForkedRepositoryLocator.mockResolvedValueOnce('a/b');
+    arrange();
+
+    await tryCatchError(
+      runModeTransition({
+        argv,
+        configFile: undefined,
+        directory: 'path/to',
+        display,
+        from,
+        rerunCommand,
+        template: templateWithRepository,
+      }),
+    );
+
+    expect(mockSetAsideTemplateFiles).toHaveBeenCalledWith('path/to', display, mockSystem.runner);
+    expect(mockSetAsideFiles.restore).toHaveBeenCalled();
+    expect(mockSetAsideFiles.discard).not.toHaveBeenCalled();
+    expect(mockRunTemplate).not.toHaveBeenCalled();
   });
 
   it('clears the existing repository online when a forked repository locator is available and offline is falsy', async () => {
@@ -609,8 +654,7 @@ describe(runModeTransition, () => {
       status: cliStatuses.success,
     });
     expect(mockLogStartText).toHaveBeenCalledWith('transition', false);
-    expect(mockClearTemplateFiles).toHaveBeenCalled();
-    expect(mockClearLocalGitTags).toHaveBeenCalled();
+    expect(mockSetAsideFiles.discard).toHaveBeenCalledBefore(mockRunTemplate);
     expect(mockCreateInitialCommit).toHaveBeenCalledWith(mockSystem.runner, {
       amend: true,
       push: true,
@@ -644,8 +688,7 @@ describe(runModeTransition, () => {
       status: cliStatuses.success,
     });
     expect(mockLogStartText).toHaveBeenCalledWith('transition', false);
-    expect(mockClearTemplateFiles).toHaveBeenCalled();
-    expect(mockClearLocalGitTags).toHaveBeenCalled();
+    expect(mockSetAsideFiles.discard).toHaveBeenCalledBefore(mockRunTemplate);
     expect(mockCreateInitialCommit).toHaveBeenCalledWith(mockSystem.runner, {
       amend: true,
       push: true,
@@ -675,8 +718,7 @@ describe(runModeTransition, () => {
       status: cliStatuses.success,
     });
     expect(mockLogStartText).toHaveBeenCalledWith('transition', false);
-    expect(mockClearTemplateFiles).not.toHaveBeenCalled();
-    expect(mockClearLocalGitTags).not.toHaveBeenCalled();
+    expect(mockSetAsideTemplateFiles).not.toHaveBeenCalled();
     expect(mockCreateInitialCommit).toHaveBeenCalledWith(mockSystem.runner, {
       amend: true,
       push: true,
@@ -712,8 +754,7 @@ describe(runModeTransition, () => {
       status: cliStatuses.success,
     });
     expect(mockLogStartText).toHaveBeenCalledWith('transition', true);
-    expect(mockClearTemplateFiles).toHaveBeenCalled();
-    expect(mockClearLocalGitTags).toHaveBeenCalled();
+    expect(mockSetAsideFiles.discard).toHaveBeenCalledBefore(mockRunTemplate);
     expect(mockCreateInitialCommit).toHaveBeenCalledWith(mockSystem.runner, {
       amend: true,
       push: false,
