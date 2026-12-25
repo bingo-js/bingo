@@ -29,8 +29,8 @@ const stringifyPair = (key: string, value: unknown): string => {
 
   const flag = `--${key}`;
 
-  if (typeof value === 'boolean' && value) {
-    return flag;
+  if (typeof value === 'boolean') {
+    return value ? flag : `${flag}=false`;
   }
 
   const valueStringified = String(value);

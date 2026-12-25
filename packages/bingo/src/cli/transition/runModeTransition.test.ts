@@ -218,6 +218,52 @@ describe(runModeTransition, () => {
     expect(mockLogRerunSuggestion).toHaveBeenCalledWith(rerunCommand, {});
   });
 
+  it('preserves values of Bingo flags in rerun suggestions', async () => {
+    mockPrepareOptions.mockRejectedValueOnce(new Error('Oh no!'));
+
+    await runModeTransition({
+      argv: [...argv, '--mode', 'transition', '--owner', 'abc', '--skip-files'],
+      configFile: undefined,
+      display,
+      from,
+      rerunCommand,
+      template,
+    });
+
+    expect(mockLogRerunSuggestion).toHaveBeenLastCalledWith(rerunCommand, {
+      mode: 'transition',
+      owner: 'abc',
+      'skip-files': true,
+    });
+  });
+
+  it('uses the values of --owner and --repository to resolve a remote repository', async () => {
+    mockPromptForOptionSchemas.mockImplementationOnce((_, { existing }) => ({
+      cancelled: false,
+      completed: existing,
+      prompted: {},
+    }));
+    mockResolveLocalRepository.mockResolvedValueOnce({ remote: new Error('Oh no!') });
+
+    await runModeTransition({
+      argv: [...argv, '--owner', 'abc', '--remote', '--repository', 'def'],
+      configFile: undefined,
+      display,
+      from,
+      remote: true,
+      rerunCommand,
+      template,
+    });
+
+    expect(mockResolveLocalRepository).toHaveBeenLastCalledWith(
+      display,
+      expect.objectContaining({ owner: 'abc', repository: 'def' }),
+      expect.anything(),
+      mockSystem,
+      template,
+    );
+  });
+
   it('returns the cancellation when promptForOptions is cancelled', async () => {
     mockPromptForOptionSchemas.mockResolvedValueOnce({
       cancelled: true,
