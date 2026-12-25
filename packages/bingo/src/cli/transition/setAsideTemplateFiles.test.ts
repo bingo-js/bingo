@@ -135,6 +135,16 @@ describe(setAsideTemplateFiles, { timeout: 30_000 }, () => {
     expect(git(repository, 'tag')).toBe('');
   });
 
+  it('does not delete a branch that a symbolic tag refers to', async () => {
+    git(repository, 'branch', 'feature');
+    git(repository, 'symbolic-ref', 'refs/tags/latest', 'refs/heads/feature');
+
+    await setAside();
+
+    expect(git(repository, 'tag')).toBe('');
+    expect(git(repository, 'branch', '--format=%(refname:short)')).toBe('feature\nmain');
+  });
+
   it('puts files and tags back when restored', async () => {
     const before = snapshot(repository);
     const { restore } = await setAside();
@@ -235,24 +245,24 @@ describe(setAsideTemplateFiles, { timeout: 30_000 }, () => {
     const { restore } = await setAside();
     fs.writeFileSync(path.join(repository, 'README.md'), 'New');
     fs.mkdirSync(path.join(repository, 'src'));
-    fs.symlinkSync('missing', path.join(repository, 'src/run.sh'));
+    fs.symlinkSync('missing', path.join(repository, 'src/index.js'));
 
     restore();
 
     const [asidePath] = getAsidePaths();
     expect(fs.readFileSync(path.join(repository, 'README.md'), 'utf8')).toBe('New');
-    expect(fs.readlinkSync(path.join(repository, 'src/run.sh'))).toBe('missing');
+    expect(fs.readlinkSync(path.join(repository, 'src/index.js'))).toBe('missing');
     expect(readDirectory(path.join(repository, 'src'))).toEqual(['index.js', 'run.sh']);
     expect(readDirectory(repository)).toContain('node_modules');
     expect(readDirectory(path.join(asidePath, 'files'))).toEqual(['README.md', 'src']);
-    expect(readDirectory(path.join(asidePath, 'files/src'))).toEqual(['run.sh']);
+    expect(readDirectory(path.join(asidePath, 'files/src'))).toEqual(['index.js']);
     expect(git(repository, 'tag')).toBe('v1\nv2');
     expect(display.logError).toHaveBeenCalledExactlyOnceWith(
       new Error(
         [
           `Some cleared files could not be restored. They are in ${asidePath}:`,
           `- README.md: ${path.join(repository, 'README.md')} already exists`,
-          `- src: ${path.join(repository, 'src/run.sh')} already exists`,
+          `- src: ${path.join(repository, 'src/index.js')} already exists`,
         ].join('\n'),
       ),
     );
@@ -370,18 +380,22 @@ describe(setAsideTemplateFiles, { timeout: 30_000 }, () => {
   });
 
   // Windows doesn't allow deleting the current working directory.
-  it.skipIf(process.platform === 'win32')(
-    'clears and restores a relative directory when run from inside of it',
-    async () => {
+  it.skipIf(process.platform === 'win32').each(['src', 'src/a', 'src/a/b/c'])(
+    'clears and restores a relative directory when run from %s inside of it',
+    async (child) => {
+      const workingDirectory = path.join(repository, child);
+      const directory = path.relative(workingDirectory, repository);
+      fs.mkdirSync(workingDirectory, { recursive: true });
       const before = snapshot(repository);
-      process.chdir(path.join(repository, 'src'));
+      process.chdir(workingDirectory);
 
-      const { restore } = await setAside('..');
-      const during = readDirectory('..');
+      const { restore } = await setAside(directory);
+      const during = readDirectory(directory);
       restore();
 
       expect(during).toEqual(['.git']);
       expect(snapshot(repository)).toEqual(before);
+      expect(fs.existsSync(workingDirectory)).toBe(true);
     },
   );
 });

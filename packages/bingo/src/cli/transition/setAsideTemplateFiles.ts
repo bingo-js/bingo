@@ -164,6 +164,10 @@ const move = (from: string, to: string, workingDirectory?: string) => {
 
   if (isDirectory) {
     moveChildren(from, to, workingDirectory);
+    if (isInUse) {
+      // On macOS, the first lookup through each deleted parent of the working directory fails.
+      fs.existsSync(path.relative(workingDirectory, path.dirname(from)));
+    }
   } else {
     copyAndDeleteFile(from, to);
   }
