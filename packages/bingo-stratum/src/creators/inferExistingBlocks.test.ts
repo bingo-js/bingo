@@ -85,6 +85,43 @@ describe('inferPreset', () => {
       expect(actual.blocks).toEqual([]);
     });
 
+    it('returns no blocks when a block outside the inferred preset is missing a whole directory', () => {
+      const blockWithDirectory = base.createBlock({
+        produce: () => ({
+          files: {
+            b: '...',
+            directory: {
+              c: '...',
+            },
+          },
+        }),
+      });
+
+      const presetA = base.createPreset({
+        about: { name: 'A' },
+        blocks: [blockA],
+      });
+
+      const context = {
+        files: {
+          a: '...',
+          b: '...',
+        },
+        options: {
+          name: '...',
+        },
+      };
+
+      const template = base.createStratumTemplate({
+        blocks: [blockWithDirectory],
+        presets: [presetA],
+      });
+
+      const actual = inferExistingBlocks(context, template);
+
+      expect(actual).toEqual({ blocks: [], preset: 'a' });
+    });
+
     it('returns no blocks when one block in the inferred preset matches', () => {
       const presetA = base.createPreset({
         about: { name: 'A' },
@@ -207,6 +244,82 @@ describe('inferPreset', () => {
       const actual = inferExistingBlocks(context, template);
 
       expect(actual.preset).toBe('high-percentage');
+    });
+
+    describe('presets that include other presets', () => {
+      const blockCDE = base.createBlock({
+        produce: () => ({
+          files: {
+            c: '...',
+            d: '...',
+            e: '...',
+          },
+        }),
+      });
+
+      const presetSmaller = base.createPreset({
+        about: { name: 'Smaller' },
+        blocks: [blockA],
+      });
+
+      const presetLarger = base.createPreset({
+        about: { name: 'Larger' },
+        blocks: [blockA, blockB, blockCDE],
+      });
+
+      const template = base.createStratumTemplate({
+        presets: [presetSmaller, presetLarger],
+      });
+
+      it('infers the smaller preset when the larger preset is missing many of its files', () => {
+        const actual = inferExistingBlocks(
+          {
+            files: { a: '...', b: '...' },
+            options: { name: '...' },
+          },
+          template,
+        );
+
+        expect(actual.preset).toBe('smaller');
+      });
+
+      it('infers the smaller preset when the larger preset is missing a whole directory', () => {
+        const blockDirectory = base.createBlock({
+          produce: () => ({
+            files: {
+              directory: {
+                c: '...',
+                d: '...',
+                e: '...',
+              },
+            },
+          }),
+        });
+
+        const actual = inferExistingBlocks(
+          {
+            files: { a: '...', b: '...' },
+            options: { name: '...' },
+          },
+          base.createStratumTemplate({
+            presets: [
+              presetSmaller,
+              base.createPreset({
+                about: { name: 'Larger' },
+                blocks: [blockA, blockB, blockDirectory],
+              }),
+            ],
+          }),
+        );
+
+        expect(actual.preset).toBe('smaller');
+      });
+
+      it('infers the larger preset when its files exist', () => {
+        const actual = inferExistingBlocks({ files, options: { name: '...' } }, template);
+
+        expect(actual.preset).toBe('larger');
+      });
     });
   });
 
