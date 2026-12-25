@@ -55,11 +55,13 @@ export const setAsideTemplateFiles = async (
       }
     };
 
-    for (const child of fs.readdirSync(filesPath)) {
-      attempt(child, () => {
-        move(path.join(filesPath, child), path.join(cwd, child));
-      });
-    }
+    attempt('Files', () => {
+      for (const child of fs.readdirSync(filesPath)) {
+        attempt(child, () => {
+          move(path.join(filesPath, child), path.join(cwd, child));
+        });
+      }
+    });
 
     attempt('Git tags', () => {
       const existing = new Set(listTags(cwd));

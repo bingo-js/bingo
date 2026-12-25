@@ -259,6 +259,37 @@ describe(setAsideTemplateFiles, { timeout: 30_000 }, () => {
     expect(mockLog.step).not.toHaveBeenCalled();
   });
 
+  it('does not restore files through a symlink created in the meantime', async () => {
+    const { restore } = await setAside();
+    const target = path.join(root, 'target');
+    fs.mkdirSync(target);
+    fs.symlinkSync(target, path.join(repository, 'src'));
+
+    restore();
+
+    expect(readDirectory(target)).toEqual([]);
+    expect(readDirectory(path.join(getAsidePaths()[0], 'files/src'))).toEqual([
+      'index.js',
+      'run.sh',
+    ]);
+  });
+
+  it('restores tags and reports where files are when they cannot be listed', async () => {
+    const { restore } = await setAside();
+    const [asidePath] = getAsidePaths();
+    fs.renameSync(path.join(asidePath, 'files'), path.join(asidePath, 'moved'));
+
+    restore();
+
+    expect(git(repository, 'tag')).toBe('v1\nv2');
+    expect(getAsidePaths()).toEqual([asidePath]);
+    expect(display.logError).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        message: expect.stringContaining(`They are in ${asidePath}:\n- Files: ENOENT`),
+      }),
+    );
+  });
+
   it('keeps cleared tags instead of replacing any created in the meantime', async () => {
     const tags = git(
       repository,
