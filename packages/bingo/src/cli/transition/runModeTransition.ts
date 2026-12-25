@@ -70,16 +70,19 @@ export const runModeTransition = async <
   });
 
   const repositoryLocator =
-    template.about?.repository &&
-    (await getForkedRepositoryLocator(directory, template.about.repository));
+    !skips.files && template.about?.repository
+      ? await getForkedRepositoryLocator(directory, template.about.repository)
+      : undefined;
 
   const providedOptions = await parseZodArgs(argv, template.options);
   if (providedOptions instanceof Error) {
     return { error: providedOptions, status: cliStatuses.error };
   }
 
+  const rerunFlags = skips.files ? { 'skip-files': true } : {};
   const rerunOptions = {
     ...providedOptions,
+    ...rerunFlags,
     ...(requestedRemote ? { remote: true } : {}),
     ...(repoVisibility === 'public' ? {} : { 'repo-visibility': repoVisibility }),
   };
@@ -168,8 +171,11 @@ export const runModeTransition = async <
     existing: { ...providedOptions, ...preparedOptions },
     system,
   });
+  const promptedOptions = Object.keys(baseOptions.prompted).length
+    ? { ...baseOptions.prompted, ...rerunFlags }
+    : {};
   if (baseOptions.cancelled) {
-    logRerunSuggestion(rerunCommand, baseOptions.prompted);
+    logRerunSuggestion(rerunCommand, promptedOptions);
     return { status: cliStatuses.cancelled };
   }
 
@@ -182,7 +188,7 @@ export const runModeTransition = async <
   );
 
   if (remote instanceof Error) {
-    logRerunSuggestion(rerunCommand, baseOptions.prompted);
+    logRerunSuggestion(rerunCommand, promptedOptions);
     return { status: cliStatuses.error };
   }
 
@@ -214,7 +220,7 @@ export const runModeTransition = async <
       }),
   );
   if (creation instanceof Error) {
-    logRerunSuggestion(rerunCommand, baseOptions.prompted);
+    logRerunSuggestion(rerunCommand, promptedOptions);
     return {
       outro: cliMessages.leaving,
       status: cliStatuses.error,
@@ -236,7 +242,7 @@ export const runModeTransition = async <
         )
       : undefined;
 
-  logRerunSuggestion(rerunCommand, baseOptions.prompted);
+  logRerunSuggestion(rerunCommand, promptedOptions);
 
   return commit instanceof Error
     ? {
