@@ -52,7 +52,7 @@
   },
   "devDependencies": {
     "@bingo/build": "workspace:^",
-    "@types/hosted-git-info": "3.0.5",
+    "@types/hosted-git-info": "10.1.0",
     "@types/node": "26.6.12",
     "octokit": "5.0.7"
   },
