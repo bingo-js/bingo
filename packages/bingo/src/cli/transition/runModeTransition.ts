@@ -79,10 +79,8 @@ export const runModeTransition = async <
     return { error: providedOptions, status: cliStatuses.error };
   }
 
-  const rerunFlags = skips.files ? { 'skip-files': true } : {};
   const rerunOptions = {
     ...providedOptions,
-    ...rerunFlags,
     ...(requestedRemote ? { remote: true } : {}),
     ...(repoVisibility === 'public' ? {} : { 'repo-visibility': repoVisibility }),
   };
@@ -171,9 +169,10 @@ export const runModeTransition = async <
     existing: { ...providedOptions, ...preparedOptions },
     system,
   });
-  const promptedOptions = Object.keys(baseOptions.prompted).length
-    ? { ...baseOptions.prompted, ...rerunFlags }
-    : {};
+  const promptedOptions =
+    skips.files && Object.keys(baseOptions.prompted).length
+      ? { ...baseOptions.prompted, 'skip-files': true }
+      : baseOptions.prompted;
   if (baseOptions.cancelled) {
     logRerunSuggestion(rerunCommand, promptedOptions);
     return { status: cliStatuses.cancelled };

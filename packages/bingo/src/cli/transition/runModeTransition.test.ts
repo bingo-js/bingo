@@ -544,12 +544,37 @@ describe(runModeTransition, () => {
     });
   });
 
-  it('suggests --skip-files again when skips.files is true and readConfigSettings resolves an error', async () => {
-    mockReadConfigSettings.mockResolvedValueOnce(new Error('Oh no!'));
+  it.each([
+    [
+      'promptForOptions is cancelled',
+      () => {
+        mockPromptForOptionSchemas.mockResolvedValueOnce({
+          cancelled: true,
+          prompted: promptedOptions,
+        });
+      },
+    ],
+    [
+      'resolveLocalRepository resolves with an error',
+      () => {
+        mockPromptForOptionSchemas.mockResolvedValueOnce({ prompted: promptedOptions });
+        mockResolveLocalRepository.mockResolvedValueOnce({ remote: new Error('Oh no!') });
+      },
+    ],
+    [
+      'runTemplate resolves with an error',
+      () => {
+        mockPromptForOptionSchemas.mockResolvedValueOnce({ prompted: promptedOptions });
+        mockResolveLocalRepository.mockResolvedValueOnce({});
+        mockRunTemplate.mockRejectedValueOnce(new Error('Oh no!'));
+      },
+    ],
+  ])('suggests --skip-files again when skips.files is true and %s', async (_, arrange) => {
+    arrange();
 
     await runModeTransition({
       argv,
-      configFile: 'example.config.ts',
+      configFile: undefined,
       display,
       from,
       rerunCommand,
@@ -558,6 +583,7 @@ describe(runModeTransition, () => {
     });
 
     expect(mockLogRerunSuggestion).toHaveBeenCalledExactlyOnceWith(rerunCommand, {
+      ...promptedOptions,
       'skip-files': true,
     });
   });
