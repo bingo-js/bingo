@@ -228,7 +228,7 @@ export const runModeTransition = async <
           'Creating initial commit',
           'Created initial commit',
           async () => {
-            await createInitialCommit(system.runner, {
+            return await createInitialCommit(system.runner, {
               amend: true,
               push: !offline,
             });
@@ -242,6 +242,7 @@ export const runModeTransition = async <
     ? {
         outro: cliMessages.leaving,
         status: cliStatuses.error,
+        suggestions: creation.suggestions,
       }
     : {
         outro: repositoryLocator ? cliMessages.new : cliMessages.done,
