@@ -27,6 +27,9 @@ export const setAsideTemplateFiles = async (
 ): Promise<SetAsideFiles> => {
   const cwd = path.resolve(directory);
   const children = await fs.promises.readdir(cwd);
+  const [workingChild] = path
+    .relative(fs.realpathSync.native(cwd), fs.realpathSync.native(process.cwd()))
+    .split(path.sep);
   const gitDirectory = runGit(cwd, ['rev-parse', '--absolute-git-dir']).trimEnd();
   const tags = listTags(cwd);
 
@@ -95,15 +98,24 @@ export const setAsideTemplateFiles = async (
     // Nothing here can be asynchronous, or the process could exit with it half done.
     for (const child of children) {
       if (child !== '.git') {
-        move(path.join(cwd, child), path.join(filesPath, child));
+        const [from, to] = [path.join(cwd, child), path.join(filesPath, child)];
+
+        // Renaming the current working directory would also move what relative paths refer to.
+        if (child === workingChild) {
+          copyAndDelete(from, to);
+        } else {
+          move(from, to);
+        }
       }
     }
-
-    updateTags(cwd, 'delete', tags);
   } catch (error) {
     restore();
     throw error;
   }
+
+  tryCatchSafeSync(() => {
+    updateTags(cwd, 'delete', tags);
+  });
 
   process.on('exit', restore);
 
@@ -130,19 +142,23 @@ const formatTagUpdates = (command: 'create' | 'delete', tags: string[]) =>
   tags.map((tag) => `${command} ${tag}\n`).join('');
 
 const updateTags = (cwd: string, command: 'create' | 'delete', tags: string[]) => {
-  runGit(cwd, ['update-ref', '--no-deref', '--stdin'], formatTagUpdates(command, tags));
+  if (tags.length) {
+    runGit(cwd, ['update-ref', '--no-deref', '--stdin'], formatTagUpdates(command, tags));
+  }
 };
 
 const move = (from: string, to: string) => {
   try {
     fs.renameSync(from, to);
-    return;
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code !== 'EXDEV') {
       throw error;
     }
+    copyAndDelete(from, to);
   }
+};
 
+const copyAndDelete = (from: string, to: string) => {
   try {
     // cpSync can't copy a symlink whose target doesn't exist, such as if it's already been moved.
     if (fs.lstatSync(from).isSymbolicLink()) {

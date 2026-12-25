@@ -42,6 +42,8 @@ const actualFs = await vi.importActual<typeof fs>('node:fs');
 
 const display = { logError: vi.fn() };
 
+const originalCwd = process.cwd();
+
 describe(setAsideTemplateFiles, { timeout: 30_000 }, () => {
   let root: string;
   let repository: string;
@@ -88,7 +90,7 @@ describe(setAsideTemplateFiles, { timeout: 30_000 }, () => {
   const createError = (code: string) => Object.assign(new Error(`${code}: mocked`), { code });
 
   beforeEach(() => {
-    root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'bingo-set-aside-')));
+    root = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'bingo-set-aside-')));
     repository = path.join(root, 'repository');
     exitListeners = process.listeners('exit');
 
@@ -109,9 +111,10 @@ describe(setAsideTemplateFiles, { timeout: 30_000 }, () => {
     vi.stubEnv('GIT_CONFIG_SYSTEM', config);
 
     createRepository(repository);
-  });
+  }, 30_000);
 
   afterEach(() => {
+    process.chdir(originalCwd);
     for (const listener of getNewExitListeners()) {
       process.off('exit', listener);
     }
@@ -286,15 +289,37 @@ describe(setAsideTemplateFiles, { timeout: 30_000 }, () => {
     expect(getAsidePaths()).toEqual([]);
   });
 
-  it('restores files when tags cannot be deleted', async () => {
+  it('leaves tags alone when they cannot be deleted', async () => {
     const before = snapshot(repository);
-    const lock = path.join(repository, '.git/refs/tags/v2.lock');
-    fs.writeFileSync(lock, '');
+    fs.mkdirSync(path.join(repository, '.git/hooks'), { recursive: true });
+    fs.writeFileSync(
+      path.join(repository, '.git/hooks/reference-transaction'),
+      '#!/bin/sh\nexit 1\n',
+      { mode: 0o755 },
+    );
 
-    await expect(setAside()).rejects.toThrow('v2');
-    fs.rmSync(lock);
+    const { restore } = await setAside();
+    const during = [readDirectory(repository), git(repository, 'tag')];
+    restore();
 
+    expect(during).toEqual([['.git'], 'v1\nv2']);
     expect(snapshot(repository)).toEqual(before);
     expect(getAsidePaths()).toEqual([]);
   });
+
+  // Windows doesn't allow deleting the current working directory.
+  it.skipIf(process.platform === 'win32')(
+    'clears and restores a relative directory when run from inside of it',
+    async () => {
+      const before = snapshot(repository);
+      process.chdir(path.join(repository, 'src'));
+
+      const { restore } = await setAside('..');
+      const during = readDirectory('..');
+      restore();
+
+      expect(during).toEqual(['.git']);
+      expect(snapshot(repository)).toEqual(before);
+    },
+  );
 });
