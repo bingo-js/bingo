@@ -20,10 +20,8 @@ describe(inferOptionValues, () => {
       },
     );
 
-    expect(actual).toEqual({
-      errors: [],
-      values: { directory, first: 'flag', second: 'config', third: 'prepare' },
-    });
+    const values = { directory, first: 'flag', second: 'config', third: 'prepare' };
+    expect(actual).toEqual({ errors: [], prepared: values, values });
     expect(prepare).toHaveBeenCalledWith(
       expect.objectContaining({ options: { directory, first: 'flag', second: 'config' } }),
     );
@@ -42,54 +40,8 @@ describe(inferOptionValues, () => {
 
     expect(actual).toEqual({
       errors: [expect.objectContaining({ option: 'inferred' })],
+      prepared: { config: 'abc', directory, flag: 'abc', inferred: 'abc' },
       values: { config: 'abc', directory, flag: 'abc' },
     });
-  });
-
-  it('logs and keeps invalid inferred values for options that are not required or cannot be prompted for', async () => {
-    const display = { item: vi.fn(), log: vi.fn() };
-    const invalid = 123 as unknown as string;
-
-    const actual = await inferOptionValues(
-      {
-        options: {
-          defaulted: z.string().default('abc'),
-          nullable: z.string().nullable(),
-          object: z.object({ minimum: z.string() }),
-          optional: z.string().optional(),
-          required: z.string(),
-          union: z.union([z.string(), z.object({ npm: z.string() })]),
-        },
-        prepare: () => ({
-          defaulted: invalid,
-          nullable: invalid,
-          object: { minimum: invalid },
-          optional: invalid,
-          required: invalid,
-          union: { npm: invalid },
-        }),
-      },
-      { directory, display, flags: {}, offline: true },
-    );
-
-    expect(actual).toEqual({
-      errors: [
-        expect.objectContaining({ option: 'nullable' }),
-        expect.objectContaining({ option: 'required' }),
-      ],
-      values: {
-        defaulted: invalid,
-        directory,
-        object: { minimum: invalid },
-        optional: invalid,
-        union: { npm: invalid },
-      },
-    });
-    expect(display.log.mock.calls).toEqual([
-      [expect.stringContaining('Invalid inferred value for --defaulted: ')],
-      [expect.stringContaining('Invalid inferred value for --object: ')],
-      [expect.stringContaining('Invalid inferred value for --optional: ')],
-      [expect.stringContaining('Invalid inferred value for --union: ')],
-    ]);
   });
 });

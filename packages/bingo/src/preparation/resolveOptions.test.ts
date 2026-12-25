@@ -415,6 +415,40 @@ describe(resolveOptions, () => {
     });
   });
 
+  it('returns errors for invalid inferred values even if their options are not required', async () => {
+    const actual = await resolveOptions(
+      createTemplate({
+        options: { port: z.number().optional(), tags: z.array(z.string()) },
+        prepare: () => ({ port: 'abc' as unknown as number, tags: 'abc' as unknown as string[] }),
+        produce: vi.fn(),
+      }),
+      { directory: path.join(root, 'created'), mode: 'setup', offline: true },
+    );
+
+    expect(actual).toEqual({
+      errors: [
+        { message: expect.stringContaining('Invalid inferred value for --port: '), option: 'port' },
+        { message: expect.stringContaining('Invalid inferred value for --tags: '), option: 'tags' },
+      ],
+    });
+  });
+
+  it('returns errors for CLI flags that have no effect on settings', async () => {
+    const actual = await resolveOptions(template, {
+      args: ['--help', '--name', 'abc', '--remote'],
+      directory: path.join(root, 'created'),
+      mode: 'setup',
+      offline: true,
+    });
+
+    expect(actual).toEqual({
+      errors: [
+        { message: 'Unknown CLI flag: --help.', option: 'help' },
+        { message: 'Unknown CLI flag: --remote.', option: 'remote' },
+      ],
+    });
+  });
+
   it('does not transform inferred values, as they are already outputs', async () => {
     const actual = await resolveOptions(
       createTemplate({
@@ -435,9 +469,8 @@ describe(resolveOptions, () => {
 
     const actual = await resolveOptions(
       createTemplate({
-        options: { id: z.string().optional(), name: z.string() },
+        options: { name: z.string() },
         prepare: ({ log, take }) => ({
-          id: 123 as unknown as string,
           name: () => {
             log('logged');
             return take(async (context) => {
@@ -451,10 +484,7 @@ describe(resolveOptions, () => {
       { directory: root, display, fetchers, mode: 'transition', runner },
     );
 
-    expect(actual.settings).toMatchObject({ fetchers, options: { id: 123, name: 'ran' }, runner });
-    expect(display.log.mock.calls).toEqual([
-      ['logged'],
-      [expect.stringContaining('Invalid inferred value for --id: ')],
-    ]);
+    expect(actual.settings).toMatchObject({ fetchers, options: { name: 'ran' }, runner });
+    expect(display.log.mock.calls).toEqual([['logged']]);
   });
 });

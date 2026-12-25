@@ -5,7 +5,6 @@ import { z } from 'zod';
 
 import { createSystemContextWithAuth } from '../../contexts/createSystemContextWithAuth.ts';
 import { inferOptionValues } from '../../preparation/inferOptionValues.ts';
-import { joinOptionErrors } from '../../preparation/optionErrors.ts';
 import { runTemplate } from '../../runners/runTemplate.ts';
 import type { AnyShape } from '../../types/shapes.ts';
 import type { RequestedSkips } from '../../types/skips.ts';
@@ -16,6 +15,7 @@ import { logRerunSuggestion } from '../loggers/logRerunSuggestion.ts';
 import { logStartText } from '../loggers/logStartText.ts';
 import { cliMessages } from '../messages.ts';
 import { parseZodArgs } from '../parsers/parseZodArgs.ts';
+import { keepUnpromptedValues } from '../prompts/keepUnpromptedValues.ts';
 import { promptForDirectory } from '../prompts/promptForDirectory.ts';
 import { promptForOptionSchemas } from '../prompts/promptForOptionSchemas.ts';
 import type { RepositoryVisibility } from '../remotes/types.ts';
@@ -108,9 +108,6 @@ export const runModeSetup = async <
     logRerunSuggestion(rerunCommand, rerunOptions);
     return { status: cliStatuses.error };
   }
-  if (inferred.errors.length) {
-    prompts.log.warn(joinOptionErrors(inferred.errors));
-  }
 
   const repository = requestedRepository ?? directory;
   const baseOptions = await promptForOptionSchemas(template, {
@@ -118,7 +115,7 @@ export const runModeSetup = async <
       directory,
       repository,
       ...providedOptions,
-      ...inferred.values,
+      ...(await keepUnpromptedValues(template.options, inferred)),
     },
     system,
   });

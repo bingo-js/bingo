@@ -128,7 +128,7 @@ export const resolveOptions = async <OptionsShape extends AnyShape, Refinements>
   const errors: OptionError[] = [
     ...bingoFlags.errors,
     ...optionFlags.errors,
-    ...getUnknownFlags(flags, template.options).map(({ flag, suggestion }) => ({
+    ...getUnknownFlags(flags, template.options, flagsShape).map(({ flag, suggestion }) => ({
       message: `Unknown CLI flag: --${flag}.${suggestion ? ` Did you mean --${suggestion}?` : ''}`,
       option: flag,
     })),

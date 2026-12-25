@@ -1,4 +1,5 @@
 import type { AnyShape, InferredObject } from '../types/shapes.ts';
+import { checkOmittedOption } from './checkOmittedOption.ts';
 import type { OptionError } from './optionErrors.ts';
 
 export const fillDefaultOptions = async <OptionsShape extends AnyShape>(
@@ -14,13 +15,12 @@ export const fillDefaultOptions = async <OptionsShape extends AnyShape>(
       continue;
     }
 
-    const { data, success } = await schema.safeParseAsync(undefined);
+    const { defaultValue, required } = await checkOmittedOption(schema);
 
-    // Coercions can turn undefined into a value, such as "undefined", without it being a default.
-    if (!success || (data !== undefined && !schema._zod.optin)) {
+    if (required) {
       missing.push({ message: `Missing required option: --${option}.`, option });
-    } else if (data !== undefined) {
-      options[option] = data;
+    } else if (defaultValue !== undefined) {
+      options[option] = defaultValue;
     }
   }
 

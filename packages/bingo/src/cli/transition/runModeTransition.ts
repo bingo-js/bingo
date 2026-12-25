@@ -3,7 +3,7 @@ import { intakeDirectory } from 'bingo-fs';
 
 import { createSystemContextWithAuth } from '../../contexts/createSystemContextWithAuth.ts';
 import { inferOptionValues } from '../../preparation/inferOptionValues.ts';
-import { joinOptionErrors, validateOptions } from '../../preparation/optionErrors.ts';
+import { validateOptions } from '../../preparation/optionErrors.ts';
 import { runTemplate } from '../../runners/runTemplate.ts';
 import type { AnyShape } from '../../types/shapes.ts';
 import type { RequestedSkips } from '../../types/skips.ts';
@@ -14,6 +14,7 @@ import { logRerunSuggestion } from '../loggers/logRerunSuggestion.ts';
 import { logStartText } from '../loggers/logStartText.ts';
 import { cliMessages } from '../messages.ts';
 import { parseZodArgs } from '../parsers/parseZodArgs.ts';
+import { keepUnpromptedValues } from '../prompts/keepUnpromptedValues.ts';
 import { promptForOptionSchemas } from '../prompts/promptForOptionSchemas.ts';
 import type { RepositoryVisibility } from '../remotes/types.ts';
 import { checkUncommittedChanges } from '../repository/checkUncommittedChanges.ts';
@@ -99,7 +100,10 @@ export const runModeTransition = async <
   );
   if (configErrors.length) {
     logRerunSuggestion(rerunCommand, rerunOptions);
-    return { error: new Error(joinOptionErrors(configErrors)), status: cliStatuses.error };
+    return {
+      error: new Error(configErrors.map(({ message }) => message).join('\n')),
+      status: cliStatuses.error,
+    };
   }
 
   // Templates infer options from files on disk, so clearing must happen before
@@ -173,12 +177,12 @@ export const runModeTransition = async <
     logRerunSuggestion(rerunCommand, rerunOptions);
     return { status: cliStatuses.error };
   }
-  if (inferred && inferred.errors.length) {
-    prompts.log.warn(joinOptionErrors(inferred.errors));
-  }
 
   const baseOptions = await promptForOptionSchemas(template, {
-    existing: { ...providedOptions, ...(inferred && inferred.values) },
+    existing: {
+      ...providedOptions,
+      ...(inferred && (await keepUnpromptedValues(template.options, inferred))),
+    },
     system,
   });
   if (baseOptions.cancelled) {

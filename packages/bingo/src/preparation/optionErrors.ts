@@ -61,8 +61,5 @@ export const validateOptions = async <OptionsShape extends AnyShape>(
   return { errors, values: validated as Partial<InferredObject<OptionsShape>> };
 };
 
-export const joinOptionErrors = (errors: OptionError[]): string =>
-  errors.map((error) => error.message).join('\n');
-
 const describeIssue = ({ message, path }: z.core.$ZodIssue) =>
   path.length ? `${z.core.toDotPath(path)}: ${message}` : message;
