@@ -63,6 +63,7 @@ describe(setAsideTemplateFiles, { timeout: 30_000 }, () => {
     fs.mkdirSync(path.join(directory, 'node_modules/dependency'), { recursive: true });
     fs.writeFileSync(path.join(directory, '.gitignore'), 'node_modules\n');
     fs.writeFileSync(path.join(directory, 'README.md'), 'From the template');
+    fs.writeFileSync(path.join(directory, 'src/index.js'), 'index');
     fs.writeFileSync(path.join(directory, 'src/run.sh'), 'echo', { mode: 0o755 });
     fs.writeFileSync(path.join(directory, 'node_modules/dependency/index.js'), 'dependency');
     git(directory, 'init');
@@ -75,7 +76,7 @@ describe(setAsideTemplateFiles, { timeout: 30_000 }, () => {
   const snapshot = (directory: string) => ({
     dependency: fs.readFileSync(path.join(directory, 'node_modules/dependency/index.js'), 'utf8'),
     files: readDirectory(directory),
-    mode: fs.statSync(path.join(directory, 'src/run.sh')).mode,
+    modes: ['src', 'src/run.sh'].map((file) => fs.statSync(path.join(directory, file)).mode),
     status: git(directory, 'status', '--porcelain'),
     tags: git(directory, 'show-ref', '--tags'),
   });
@@ -234,21 +235,24 @@ describe(setAsideTemplateFiles, { timeout: 30_000 }, () => {
     const { restore } = await setAside();
     fs.writeFileSync(path.join(repository, 'README.md'), 'New');
     fs.mkdirSync(path.join(repository, 'src'));
+    fs.symlinkSync('missing', path.join(repository, 'src/run.sh'));
 
     restore();
 
     const [asidePath] = getAsidePaths();
     expect(fs.readFileSync(path.join(repository, 'README.md'), 'utf8')).toBe('New');
-    expect(readDirectory(path.join(repository, 'src'))).toEqual([]);
+    expect(fs.readlinkSync(path.join(repository, 'src/run.sh'))).toBe('missing');
+    expect(readDirectory(path.join(repository, 'src'))).toEqual(['index.js', 'run.sh']);
     expect(readDirectory(repository)).toContain('node_modules');
     expect(readDirectory(path.join(asidePath, 'files'))).toEqual(['README.md', 'src']);
+    expect(readDirectory(path.join(asidePath, 'files/src'))).toEqual(['run.sh']);
     expect(git(repository, 'tag')).toBe('v1\nv2');
     expect(display.logError).toHaveBeenCalledExactlyOnceWith(
       new Error(
         [
           `Some cleared files could not be restored. They are in ${asidePath}:`,
-          '- README.md: something else is there now',
-          '- src: something else is there now',
+          `- README.md: ${path.join(repository, 'README.md')} already exists`,
+          `- src: ${path.join(repository, 'src/run.sh')} already exists`,
         ].join('\n'),
       ),
     );
@@ -278,6 +282,7 @@ describe(setAsideTemplateFiles, { timeout: 30_000 }, () => {
 
   it('copies files that are on a different file system', async () => {
     fs.symlinkSync('.gitignore', path.join(repository, 'link'));
+    fs.chmodSync(path.join(repository, 'src'), 0o700);
     fs.symlinkSync('missing', path.join(repository, 'src/dangling'));
     const before = snapshot(repository);
     mockRename.mockImplementation(() => {
@@ -295,18 +300,14 @@ describe(setAsideTemplateFiles, { timeout: 30_000 }, () => {
     expect(getAsidePaths()).toEqual([]);
   });
 
-  it('restores a partially deleted directory on a different file system', async () => {
+  it('restores a directory that could only be partially moved', async () => {
+    fs.symlinkSync('missing', path.join(repository, 'src/dangling'));
     const before = snapshot(repository);
-    const directory = path.join(repository, 'src');
-    mockRename.mockImplementation((from, to) => {
-      if (from === directory) {
-        throw createError('EXDEV');
-      }
-      actualFs.renameSync(from, to);
+    mockRename.mockImplementation(() => {
+      throw createError('EXDEV');
     });
     mockRm.mockImplementation((target, options) => {
-      if (target === directory) {
-        actualFs.rmSync(path.join(directory, 'run.sh'));
+      if (target === path.join(repository, 'src/index.js')) {
         throw createError('EBUSY');
       }
       actualFs.rmSync(target, options);
@@ -315,6 +316,7 @@ describe(setAsideTemplateFiles, { timeout: 30_000 }, () => {
     await expect(setAside()).rejects.toThrow('EBUSY: mocked');
 
     expect(snapshot(repository)).toEqual(before);
+    expect(fs.readlinkSync(path.join(repository, 'src/dangling'))).toBe('missing');
     expect(getAsidePaths()).toEqual([]);
   });
 

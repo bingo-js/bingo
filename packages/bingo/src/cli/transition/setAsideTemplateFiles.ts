@@ -25,11 +25,9 @@ export const setAsideTemplateFiles = async (
   directory: string,
   display: Pick<ClackDisplay, 'logError'>,
 ): Promise<SetAsideFiles> => {
-  const cwd = path.resolve(directory);
+  const cwd = fs.realpathSync.native(directory);
+  const workingDirectory = fs.realpathSync.native(process.cwd());
   const children = await fs.promises.readdir(cwd);
-  const [workingChild] = path
-    .relative(fs.realpathSync.native(cwd), fs.realpathSync.native(process.cwd()))
-    .split(path.sep);
   const gitDirectory = runGit(cwd, ['rev-parse', '--absolute-git-dir']).trimEnd();
   const tags = listTags(cwd);
 
@@ -59,11 +57,7 @@ export const setAsideTemplateFiles = async (
 
     for (const child of fs.readdirSync(filesPath)) {
       attempt(child, () => {
-        const target = path.join(cwd, child);
-        if (fs.lstatSync(target, { throwIfNoEntry: false })) {
-          throw new Error('something else is there now');
-        }
-        move(path.join(filesPath, child), target);
+        move(path.join(filesPath, child), path.join(cwd, child));
       });
     }
 
@@ -98,14 +92,7 @@ export const setAsideTemplateFiles = async (
     // Nothing here can be asynchronous, or the process could exit with it half done.
     for (const child of children) {
       if (child !== '.git') {
-        const [from, to] = [path.join(cwd, child), path.join(filesPath, child)];
-
-        // Renaming the current working directory would also move what relative paths refer to.
-        if (child === workingChild) {
-          copyAndDelete(from, to);
-        } else {
-          move(from, to);
-        }
+        move(path.join(cwd, child), path.join(filesPath, child), workingDirectory);
       }
     }
   } catch (error) {
@@ -147,38 +134,72 @@ const updateTags = (cwd: string, command: 'create' | 'delete', tags: string[]) =
   }
 };
 
-const move = (from: string, to: string) => {
-  try {
-    fs.renameSync(from, to);
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code !== 'EXDEV') {
-      throw error;
+/**
+ * Moves a file or directory, merging into existing directories but never replacing files.
+ */
+const move = (from: string, to: string, workingDirectory?: string) => {
+  const isDirectory = fs.lstatSync(from).isDirectory();
+  const existing = fs.lstatSync(to, { throwIfNoEntry: false });
+
+  if (existing && !(isDirectory && existing.isDirectory())) {
+    throw new Error(`${to} already exists`);
+  }
+
+  // Renaming the current working directory would also move what relative paths refer to.
+  const isInUse =
+    workingDirectory !== undefined && (workingDirectory + path.sep).startsWith(from + path.sep);
+
+  if (!existing && !isInUse) {
+    try {
+      fs.renameSync(from, to);
+      return;
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'EXDEV') {
+        throw error;
+      }
     }
-    copyAndDelete(from, to);
+  }
+
+  if (isDirectory) {
+    moveChildren(from, to, workingDirectory);
+  } else {
+    copyAndDeleteFile(from, to);
   }
 };
 
-const copyOptions = { preserveTimestamps: true, recursive: true, verbatimSymlinks: true };
+const moveChildren = (from: string, to: string, workingDirectory?: string) => {
+  const created = fs.mkdirSync(to, { recursive: true });
+  const errors: unknown[] = [];
 
-const copyAndDelete = (from: string, to: string) => {
+  for (const child of fs.readdirSync(from)) {
+    try {
+      move(path.join(from, child), path.join(to, child), workingDirectory);
+    } catch (error) {
+      errors.push(error);
+    }
+  }
+
+  if (errors.length) {
+    throw errors[0];
+  }
+
+  if (created) {
+    fs.chmodSync(to, fs.statSync(from).mode);
+  }
+  fs.rmdirSync(from);
+};
+
+const copyAndDeleteFile = (from: string, to: string) => {
   try {
     // cpSync can't copy a symlink whose target doesn't exist, such as if it's already been moved.
     if (fs.lstatSync(from).isSymbolicLink()) {
       fs.symlinkSync(fs.readlinkSync(from), to);
     } else {
-      fs.cpSync(from, to, copyOptions);
+      fs.cpSync(from, to, { preserveTimestamps: true });
     }
+    fs.rmSync(from);
   } catch (error) {
-    fs.rmSync(to, { force: true, recursive: true });
-    throw error;
-  }
-
-  try {
-    fs.rmSync(from, { recursive: true });
-  } catch (error) {
-    // Some of it might have been deleted, so put back only what's missing.
-    fs.cpSync(to, from, { ...copyOptions, force: false });
-    fs.rmSync(to, { force: true, recursive: true });
+    fs.rmSync(to, { force: true });
     throw error;
   }
 };
