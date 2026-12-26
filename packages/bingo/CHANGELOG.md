@@ -1,5 +1,13 @@
 # bingo
 
+## 0.18.3
+
+### Patch Changes
+
+- [#869](https://github.com/bingo-js/bingo/pull/869) [`e6152a2`](https://github.com/bingo-js/bingo/commit/e6152a250068c1897462dee2c6424f63dc7d2f50) Thanks [@JoshuaKGoldberg](https://github.com/JoshuaKGoldberg)! - `--mode setup` now runs in setup mode even if the directory contains the template's config file, instead of running in transition mode and overwriting files there.
+
+- [#868](https://github.com/bingo-js/bingo/pull/868) [`86b937c`](https://github.com/bingo-js/bingo/commit/86b937ca3f68d73f6858b5a2d10b7f993ce6fad7) Thanks [@JoshuaKGoldberg](https://github.com/JoshuaKGoldberg)! - Config files are now loaded from the right place when `--directory` is a subfolder or an absolute path, instead of failing with a "Cannot find module" error.
+
 ## 0.18.2
 
 ### Patch Changes
