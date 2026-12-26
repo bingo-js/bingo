@@ -72,7 +72,7 @@ If you have a use case for root-level flags that shouldn't be made into an optio
 
 ### Why do templates define a separate `prepare()`, not Zod methods like `refine` or `transform`?
 
-Bingo intentionally does not use any Zod features beyond creating and describing schemas.
+Bingo intentionally does not use Zod methods to load default values.
 This is for two reasons:
 
 - Bases often need data to be shared between multiple -even many- different Options.

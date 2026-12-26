@@ -2,11 +2,13 @@ import * as prompts from '@clack/prompts';
 import { intakeDirectory } from 'bingo-fs';
 
 import { createSystemContextWithAuth } from '../../contexts/createSystemContextWithAuth.ts';
+import { parseOptions } from '../../preparation/parseOptions.ts';
 import { prepareOptions } from '../../preparation/prepareOptions.ts';
 import { runTemplate } from '../../runners/runTemplate.ts';
-import type { AnyShape } from '../../types/shapes.ts';
+import type { AnyShape, InferredObject } from '../../types/shapes.ts';
 import type { RequestedSkips } from '../../types/skips.ts';
 import type { Template } from '../../types/templates.ts';
+import { tryCatchError } from '../../utils/tryCatch.ts';
 import type { ClackDisplay } from '../display/createClackDisplay.ts';
 import { runSpinnerTask } from '../display/runSpinnerTask.ts';
 import { logRerunSuggestion } from '../loggers/logRerunSuggestion.ts';
@@ -90,9 +92,17 @@ export const runModeTransition = async <
     return { error: loadedConfig, status: cliStatuses.error };
   }
 
+  const existingOptions = { ...loadedConfig?.options, ...providedOptions, directory };
+
   // Templates infer options from files on disk, so clearing must happen before
   // prepareOptions. It can't be undone, so it's refused on uncommitted changes.
   if (repositoryLocator) {
+    const parsedOptions = await tryCatchError(parseOptions(template.options, existingOptions));
+    if (parsedOptions instanceof Error) {
+      logRerunSuggestion(rerunCommand, rerunOptions);
+      return { error: parsedOptions, status: cliStatuses.error };
+    }
+
     const uncommittedChanges = await checkUncommittedChanges(system.runner);
     if (uncommittedChanges !== 'clean') {
       logRerunSuggestion(rerunCommand, rerunOptions);
@@ -150,11 +160,7 @@ export const runModeTransition = async <
       async () => {
         return await prepareOptions(template, {
           ...system,
-          existing: {
-            ...loadedConfig?.options,
-            ...providedOptions,
-            directory,
-          },
+          existing: existingOptions,
           offline,
         });
       },
@@ -165,7 +171,7 @@ export const runModeTransition = async <
   }
 
   const baseOptions = await promptForOptionSchemas(template, {
-    existing: { ...providedOptions, ...preparedOptions },
+    existing: (preparedOptions || providedOptions) as Partial<InferredObject<OptionsShape>>,
     system,
   });
   if (baseOptions.cancelled) {

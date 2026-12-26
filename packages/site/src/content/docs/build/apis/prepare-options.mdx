@@ -37,7 +37,7 @@ await prepareOptions(template);
 ```
 
 :::tip
-If the Template does not define a `prepare()`, then `settings.options` will be returned directly.
+If the Template does not define a `prepare()`, then [`settings.existing`](#existing) will be returned.
 :::
 
 ## Settings
@@ -86,11 +86,11 @@ However, nothing prevents them from manually sending a network request with `fet
 If you are finding your input or template still sends requests offline, file a bug on the template.
 :::
 
-### `options`
+### `existing`
 
 Any number of options defined by the template's [`options` schema](/build/apis/create-template#options).
 
-Providing `options` in the settings object prevents any default values defined in `prepare()` from being used.
+Providing `existing` in the settings object prevents any default values defined in `prepare()` from being used.
 
 For example, the following template declares an optional `value` option that defaults to `"default"`.
 Passing in a `value` prevents that default value from being used:
@@ -115,7 +115,7 @@ const template = createTemplate({
 
 // { value: "override" }
 await prepareOptions(template, {
-  options: {
+  existing: {
     value: 'override',
   },
 });

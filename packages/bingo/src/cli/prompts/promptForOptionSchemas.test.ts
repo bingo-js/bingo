@@ -121,4 +121,61 @@ describe(promptForOptionSchemas, () => {
 
     expect(actual).toEqual({ cancelled: true, prompted: {} });
   });
+
+  it('transforms prompted values only for completed options', async () => {
+    mockPromptForOptionSchema.mockResolvedValueOnce('3');
+    const template = createTemplate({
+      options: { value: z.number().transform((value) => value * 2) },
+      produce: vi.fn(),
+    });
+
+    const actual = await promptForOptionSchemas(template, {
+      existing: {},
+      system,
+    });
+
+    expect(actual).toEqual({
+      cancelled: false,
+      completed: { directory, value: 6 },
+      prompted: { value: '3' },
+    });
+  });
+
+  it('leaves out omitted options when their schemas do not have a value for them', async () => {
+    const template = createTemplate({
+      options: { coerced: z.coerce.string(), optional: z.string().optional() },
+      produce: vi.fn(),
+    });
+
+    const actual = await promptForOptionSchemas(template, {
+      existing: {},
+      system,
+    });
+
+    expect(actual).toStrictEqual({ cancelled: false, completed: { directory }, prompted: {} });
+  });
+
+  it('uses the transformed value of an omitted option when it does not need to be prompted for', async () => {
+    const template = createTemplate({
+      options: {
+        optional: z
+          .string()
+          .optional()
+          .transform((value) => value?.length ?? 0),
+      },
+      produce: vi.fn(),
+    });
+
+    const actual = await promptForOptionSchemas(template, {
+      existing: {},
+      system,
+    });
+
+    expect(actual).toEqual({
+      cancelled: false,
+      completed: { directory, optional: 0 },
+      prompted: {},
+    });
+    expect(mockPromptForOptionSchema).not.toHaveBeenCalled();
+  });
 });

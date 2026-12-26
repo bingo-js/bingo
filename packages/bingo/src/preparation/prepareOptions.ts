@@ -5,7 +5,8 @@ import type { BingoSystem } from 'bingo-systems';
 import type { Display } from '../contexts/createDisplay.ts';
 import { createSystemContextWithAuth } from '../contexts/createSystemContextWithAuth.ts';
 import type { LazyOptionalOptions, OptionsContext } from '../types/options.ts';
-import type { AnyShape, InferredObject } from '../types/shapes.ts';
+import type { AnyShape, InferredObject, ProvidedOptions } from '../types/shapes.ts';
+import { parseOptions } from './parseOptions.ts';
 
 /**
  * Any object that has options, and optionally a prepare function.
@@ -25,7 +26,7 @@ export interface PrepareOptionsSettings<
 > extends Partial<BingoSystem> {
   directory?: string;
   display?: Display;
-  existing?: Partial<InferredObject<OptionsShape>>;
+  existing?: ProvidedOptions<OptionsShape>;
   files?: CreatedDirectory;
   offline?: boolean;
 }
@@ -39,7 +40,7 @@ export const prepareOptions = async <OptionsShape extends AnyShape>(
   base: HasOptionsAndMaybePrepare<OptionsShape>,
   settings: PrepareOptionsSettings<OptionsShape> = {},
 ): Promise<Partial<InferredObject<OptionsShape>>> => {
-  const { existing = {} } = settings;
+  const existing = await parseOptions(base.options, settings.existing ?? {});
   if (!base.prepare) {
     return existing;
   }

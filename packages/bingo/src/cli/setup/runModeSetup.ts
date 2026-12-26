@@ -6,7 +6,7 @@ import { z } from 'zod';
 import { createSystemContextWithAuth } from '../../contexts/createSystemContextWithAuth.ts';
 import { prepareOptions } from '../../preparation/prepareOptions.ts';
 import { runTemplate } from '../../runners/runTemplate.ts';
-import type { AnyShape, InferredObject } from '../../types/shapes.ts';
+import type { AnyShape, ProvidedOptions } from '../../types/shapes.ts';
 import type { RequestedSkips } from '../../types/skips.ts';
 import type { Template } from '../../types/templates.ts';
 import type { ClackDisplay } from '../display/createClackDisplay.ts';
@@ -69,9 +69,13 @@ export const runModeSetup = async <
     return { error: providedOptions, status: cliStatuses.error };
   }
 
+  const providedEntries = Object.entries(providedOptions);
+  const providedBaseOptions = Object.fromEntries(
+    providedEntries.filter(([key]) => !(key in template.options)),
+  );
   const providedTemplateOptions = Object.fromEntries(
-    Object.entries(providedOptions).filter(([key]) => key in template.options),
-  ) as Partial<InferredObject<OptionsShape>>;
+    providedEntries.filter(([key]) => key in template.options),
+  ) as ProvidedOptions<OptionsShape>;
 
   const directory = await promptForDirectory({
     requestedDirectory,
@@ -116,7 +120,7 @@ export const runModeSetup = async <
     existing: {
       directory,
       repository,
-      ...providedOptions,
+      ...providedBaseOptions,
       ...preparedOptions,
     },
     system,

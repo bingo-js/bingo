@@ -232,6 +232,34 @@ export default createTemplate({
 });
 ```
 
+#### Options with Transforms
+
+Options may use the Zod `.transform()` method to accept values in more than one format.
+
+For example, this template's `email` option can be a single string or an object:
+
+```ts
+import { createTemplate } from 'bingo';
+import { z } from 'zod';
+
+export default createTemplate({
+  options: {
+    email: z
+      .union([z.string(), z.object({ github: z.string(), npm: z.string() })])
+      .transform((email) => (typeof email === 'string' ? { github: email, npm: email } : email)),
+  },
+  produce: ({ options }) => {
+    return {
+      files: {
+        'README.md': `Contact: ${options.email.github}`,
+      },
+    };
+  },
+});
+```
+
+Running that template with `--email hello@example.com` would provide `{ github: "hello@example.com", npm: "hello@example.com" }` to `produce()`.
+
 #### Options for Setup
 
 Templates on their own do are not required to have any particular named options.

@@ -9,12 +9,12 @@ import {
 
 import type { z } from 'zod';
 
-import type { AnyShape, InferredObject } from '../../types/shapes.ts';
+import type { AnyShape, ProvidedOptions } from '../../types/shapes.ts';
 
 export const parseZodArgs = async <OptionsShape extends AnyShape>(
   args: string[],
   options: OptionsShape,
-): Promise<Error | InferredObject<OptionsShape>> => {
+): Promise<Error | ProvidedOptions<OptionsShape>> => {
   const argsOptions: ParseArgsOptionsConfig = {};
 
   for (const [key, value] of Object.entries(options)) {
@@ -52,7 +52,7 @@ export const parseZodArgs = async <OptionsShape extends AnyShape>(
     parsed[key] = value;
   }
 
-  return parsed as InferredObject<OptionsShape>;
+  return parsed as ProvidedOptions<OptionsShape>;
 };
 
 const describeInvalidValue = (key: string, value: unknown, error: z.ZodError) =>
@@ -62,7 +62,7 @@ const describeInvalidValue = (key: string, value: unknown, error: z.ZodError) =>
         .map((issue) => issue.message)
         .join('; ')}`;
 
-const coerceValue = async (schema: z.ZodType, value: unknown): Promise<unknown> => {
+export const coerceValue = async (schema: z.ZodType, value: unknown): Promise<unknown> => {
   const def = schema.def;
 
   switch (def.type) {
@@ -145,11 +145,27 @@ const zodValueToArgsOption = (
     case 'readonly':
       return zodValueToArgsOption(key, (def as z.core.$ZodOptionalDef).innerType as z.ZodType);
 
-    case 'pipe':
-      return zodValueToArgsOption(key, (def as z.core.$ZodPipeDef).in as z.ZodType);
+    case 'pipe': {
+      const { in: input, out } = def as z.core.$ZodPipeDef;
+      if ((input as z.ZodType).def.type !== 'transform') {
+        return zodValueToArgsOption(key, input as z.ZodType);
+      }
 
-    case 'union':
-      return zodValueToArgsOption(key, (def as z.core.$ZodUnionDef).options[0] as z.ZodType);
+      // z.preprocess() schemas don't describe what type they take in.
+      const output = zodValueToArgsOption(key, out as z.ZodType);
+
+      return { type: output instanceof Error ? 'string' : output.type };
+    }
+
+    case 'union': {
+      const argsOption = (def as z.core.$ZodUnionDef).options
+        .map((option) => zodValueToArgsOption(key, option as z.ZodType))
+        .find((option) => !(option instanceof Error));
+
+      if (argsOption) {
+        return argsOption;
+      }
+    }
   }
 
   return new Error(`create does not know how to parse --${key}'s Zod type on the CLI: ${def.type}`);

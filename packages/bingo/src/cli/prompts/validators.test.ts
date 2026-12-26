@@ -1,7 +1,7 @@
 import { describe, expect, it, test, vi } from 'vitest';
 import { z } from 'zod';
 
-import { validateNewDirectory, validateNumber, validatorFromSchema } from './validators.ts';
+import { validateNewDirectory, validatorFromSchema } from './validators.ts';
 
 const mockExistsSync = vi.fn();
 
@@ -37,18 +37,6 @@ describe('validators', () => {
     });
   });
 
-  describe(validateNumber, () => {
-    test.each([
-      ['', undefined],
-      ['a', 'Please enter a numeric value.'],
-      ['a1', 'Please enter a numeric value.'],
-      ['0', undefined],
-      ['1', undefined],
-    ])('%j', (input, expected) => {
-      expect(validateNumber(input)).toEqual(expected);
-    });
-  });
-
   describe(validatorFromSchema, () => {
     const schema = z.string().refine((value) => value !== 'a', {
       error: "Value cannot be 'a'",
@@ -60,8 +48,17 @@ describe('validators', () => {
       ['a', "Value cannot be 'a'"],
       ['', 'Please enter a value.'],
       ['b', undefined],
-    ])('%j', (input, expected) => {
-      expect(validator(input)).toEqual(expected);
+    ])('%j', async (input, expected) => {
+      expect(await validator(input)).toEqual(expected);
+    });
+
+    it('validates the coerced value when the schema is a number', async () => {
+      const validate = validatorFromSchema(z.number().max(5));
+
+      expect(await validate('5')).toBeUndefined();
+      expect(await validate('6')).toMatch(/Too big/);
+      expect(await validate('a')).toMatch(/expected number/);
+      expect(await validate(undefined)).toBe('Please enter a value.');
     });
   });
 });
