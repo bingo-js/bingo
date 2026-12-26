@@ -1,3 +1,5 @@
+import path from 'node:path';
+
 import { describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 
@@ -181,6 +183,23 @@ const promptedOptions = {
 };
 
 describe(runModeTransition, () => {
+  it('reads the config file without adding the directory to its path when a directory is provided', async () => {
+    const configFile = path.join('app', 'example.config.ts');
+    mockReadConfigSettings.mockResolvedValueOnce(new Error('Oh no!'));
+
+    await runModeTransition({
+      argv,
+      configFile,
+      directory: 'app',
+      display,
+      from,
+      rerunCommand,
+      template,
+    });
+
+    expect(mockReadConfigSettings).toHaveBeenCalledExactlyOnceWith(configFile, template);
+  });
+
   it('returns the error when readConfigSettings resolves an error', async () => {
     const error = new Error('Oh no!');
     mockReadConfigSettings.mockResolvedValueOnce(error);

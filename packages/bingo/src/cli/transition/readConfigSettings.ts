@@ -8,15 +8,13 @@ import { templateMismatchError } from './templateMismatchError.ts';
 
 export const readConfigSettings = async <OptionsShape extends AnyShape, Refinements>(
   configFile: string | undefined,
-  directory: string,
   template: Template<OptionsShape, Refinements>,
 ): Promise<Error | TemplateConfig<OptionsShape, Refinements> | undefined> => {
   if (!configFile) {
     return undefined;
   }
 
-  const relativeConfigFile = path.join(process.cwd(), directory, configFile);
-  const contents = (await tryImportConfig(relativeConfigFile)) as
+  const contents = (await tryImportConfig(path.resolve(configFile))) as
     | Error
     | TemplateConfig<OptionsShape, Refinements>;
 
