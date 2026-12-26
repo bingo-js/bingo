@@ -85,6 +85,29 @@ describe(readProductionSettings, () => {
     expect(actual).toEqual({ configFile, mode: 'transition' });
   });
 
+  it('returns the config file and mode: transition when a config file is found with mode transition', async () => {
+    const configFile = 'create-example.config.ts';
+    mockReaddir.mockResolvedValueOnce([configFile]);
+
+    const actual = await readProductionSettings({
+      from: 'create-example',
+      mode: 'transition',
+    });
+
+    expect(actual).toEqual({ configFile, mode: 'transition' });
+  });
+
+  it('returns only mode: setup when a config file is found with mode setup', async () => {
+    mockReaddir.mockResolvedValueOnce(['create-example.config.ts']);
+
+    const actual = await readProductionSettings({
+      from: 'create-example',
+      mode: 'setup',
+    });
+
+    expect(actual).toEqual({ mode: 'setup' });
+  });
+
   it('returns the config file and mode: transition when a config file is found for a scoped package name', async () => {
     const configFile = 'scope-create-example.config.ts';
     mockReaddir.mockResolvedValueOnce([configFile]);
