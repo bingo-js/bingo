@@ -25,6 +25,10 @@ process.exitCode = await runTemplateCli(template);
 
 It returns a Promise for a numeric status code.
 
+:::tip
+To run a template with CLI args but without any prompts, see [`resolveOptions`](/build/apis/resolve-options).
+:::
+
 ## Package Data
 
 If the optional package data argument is not provided, then `runTemplateCli` will attempt to read from the nearest `package.json` to the file that is calling it.

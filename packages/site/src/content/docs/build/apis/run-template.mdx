@@ -45,6 +45,7 @@ await writeTemplate(template);
 :::note
 `runTemplate()` will not run a template's [`prepare()`](/build/apis/create-template#prepare) method to infer option defaults.
 Use the asynchronous [`prepareOptions`](/build/apis/prepare-options) API to generate options that can be passed as [settings `options`](#options).
+Or, use [`resolveOptions`](/build/apis/resolve-options) to find and validate all settings from CLI args.
 :::
 
 ## Settings

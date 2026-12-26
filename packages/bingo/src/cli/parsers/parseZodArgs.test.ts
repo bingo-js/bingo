@@ -86,7 +86,7 @@ describe(parseZodArgs, () => {
     const args = ['--value'];
     const options = { value: z.object({}) };
 
-    expect(await parseZodArgs(args, options)).toEqual({ value: true });
+    expect(await parseZodArgs(args, options)).toEqual(new Error('--value needs a value.'));
   });
 
   test('array of strings parsing success', async () => {
@@ -107,11 +107,17 @@ describe(parseZodArgs, () => {
     expect(actual).toEqual({ value: ['abc', 'def'] });
   });
 
+  test('object given with an equals sign parsing failure', async () => {
+    const options = { value: z.object({}) };
+
+    expect(await parseZodArgs(['--value=abc'], options)).toBeInstanceOf(Error);
+  });
+
   test('array of unsupported objects parsing failure', async () => {
     const args = ['--value'];
     const options = { value: z.array(z.object({})) };
 
-    expect(await parseZodArgs(args, options)).toEqual({ value: true });
+    expect(await parseZodArgs(args, options)).toEqual(new Error('--value needs a value.'));
   });
 
   test('enum parsing success', async () => {
@@ -347,7 +353,9 @@ describe(parseZodArgs, () => {
       }),
     };
 
-    expect(await parseZodArgs(['--name=a'], options)).toEqual(new Error('Oh no!'));
+    expect(await parseZodArgs(['--name=a'], options)).toEqual(
+      new Error('Non-error thrown: Oh no!'),
+    );
   });
 
   test('multiple issues are all reported', async () => {

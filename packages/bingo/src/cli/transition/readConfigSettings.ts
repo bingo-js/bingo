@@ -15,8 +15,7 @@ export const readConfigSettings = async <OptionsShape extends AnyShape, Refineme
     return undefined;
   }
 
-  const relativeConfigFile = path.join(process.cwd(), directory, configFile);
-  const contents = (await tryImportConfig(relativeConfigFile)) as
+  const contents = (await tryImportConfig(path.resolve(directory, configFile))) as
     | Error
     | TemplateConfig<OptionsShape, Refinements>;
 

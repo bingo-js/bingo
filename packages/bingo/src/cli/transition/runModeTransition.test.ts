@@ -10,6 +10,7 @@ import { runModeTransition } from './runModeTransition.ts';
 const mockLog = {
   error: vi.fn(),
   message: vi.fn(),
+  warn: vi.fn(),
 };
 
 const mockCancel = Symbol('cancel');
@@ -24,7 +25,7 @@ vi.mock('@clack/prompts', () => ({
 
 vi.mock('bingo-fs');
 
-const mockPrepareOptions = vi.fn();
+const mockPrepareOptions = vi.fn().mockResolvedValue({});
 
 vi.mock('../../preparation/prepareOptions.js', () => ({
   get prepareOptions() {
@@ -352,6 +353,94 @@ describe(runModeTransition, () => {
     expect(mockPromptForOptionSchemas).toHaveBeenLastCalledWith(
       expect.anything(),
       expect.objectContaining({ existing: expect.objectContaining({ kind: 'web', port: 3000 }) }),
+    );
+  });
+
+  it('returns an error without clearing the existing repository when a config file value is invalid', async () => {
+    const templateWithKind = createTemplate({
+      about: { name: 'Test Template', repository: { owner: 'a', repository: 'b' } },
+      options: { kind: z.enum(['library', 'web']), port: z.number() },
+      produce: vi.fn(),
+    });
+    mockGetForkedRepositoryLocator.mockResolvedValueOnce('a/b');
+    mockReadConfigSettings.mockResolvedValueOnce({
+      options: { kind: 'unknown', port: 'abc' },
+      template: templateWithKind,
+    });
+
+    const actual = await runModeTransition({
+      argv: [...argv, '--port', '3000'],
+      configFile: 'example.config.ts',
+      display,
+      from,
+      rerunCommand,
+      template: templateWithKind,
+    });
+
+    expect(actual).toEqual({
+      error: expect.objectContaining({
+        message: expect.stringMatching(/^Invalid config file value for --kind: .*$/),
+      }),
+      status: cliStatuses.error,
+    });
+    expect(mockCheckUncommittedChanges).not.toHaveBeenCalled();
+    expect(mockClearTemplateFiles).not.toHaveBeenCalled();
+    expect(mockLogRerunSuggestion).toHaveBeenCalledWith(rerunCommand, { port: 3000 });
+  });
+
+  it('uses values from flags, the config file, and prepare()', async () => {
+    const templateWithSources = createTemplate({
+      options: { config: z.string(), flag: z.string(), prepared: z.string() },
+      produce: vi.fn(),
+    });
+    mockReadConfigSettings.mockResolvedValueOnce({
+      options: { config: 'config', flag: 'config' },
+      template: templateWithSources,
+    });
+    mockPrepareOptions.mockImplementationOnce((_, { existing }: { existing: object }) =>
+      Promise.resolve({ prepared: 'prepared', ...existing }),
+    );
+    mockPromptForOptionSchemas.mockResolvedValueOnce({ cancelled: true, prompted: {} });
+
+    await runModeTransition({
+      argv: [...argv, '--flag', 'flag'],
+      configFile: 'example.config.ts',
+      display,
+      from,
+      rerunCommand,
+      template: templateWithSources,
+    });
+
+    expect(mockPromptForOptionSchemas).toHaveBeenCalledWith(
+      templateWithSources,
+      expect.objectContaining({
+        existing: { config: 'config', directory: '.', flag: 'flag', prepared: 'prepared' },
+      }),
+    );
+  });
+
+  it('warns about invalid inferred values and leaves them to be prompted for', async () => {
+    mockPrepareOptions.mockResolvedValueOnce({ port: 'abc' });
+    mockPromptForOptionSchemas.mockResolvedValueOnce({ cancelled: true, prompted: {} });
+
+    await runModeTransition({
+      argv,
+      configFile: undefined,
+      display,
+      from,
+      rerunCommand,
+      template: createTemplate({
+        options: { port: z.number() },
+        produce: vi.fn(),
+      }),
+    });
+
+    expect(mockLog.warn).toHaveBeenCalledWith(
+      expect.stringContaining('Invalid inferred value for --port: '),
+    );
+    expect(mockPromptForOptionSchemas).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ existing: {} }),
     );
   });
 

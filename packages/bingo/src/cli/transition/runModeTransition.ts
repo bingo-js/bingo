@@ -2,7 +2,8 @@ import * as prompts from '@clack/prompts';
 import { intakeDirectory } from 'bingo-fs';
 
 import { createSystemContextWithAuth } from '../../contexts/createSystemContextWithAuth.ts';
-import { prepareOptions } from '../../preparation/prepareOptions.ts';
+import { inferOptionValues } from '../../preparation/inferOptionValues.ts';
+import { validateOptions } from '../../preparation/optionErrors.ts';
 import { runTemplate } from '../../runners/runTemplate.ts';
 import type { AnyShape } from '../../types/shapes.ts';
 import type { RequestedSkips } from '../../types/skips.ts';
@@ -13,6 +14,7 @@ import { logRerunSuggestion } from '../loggers/logRerunSuggestion.ts';
 import { logStartText } from '../loggers/logStartText.ts';
 import { cliMessages } from '../messages.ts';
 import { parseZodArgs } from '../parsers/parseZodArgs.ts';
+import { keepUnpromptedValues } from '../prompts/keepUnpromptedValues.ts';
 import { promptForOptionSchemas } from '../prompts/promptForOptionSchemas.ts';
 import type { RepositoryVisibility } from '../remotes/types.ts';
 import { checkUncommittedChanges } from '../repository/checkUncommittedChanges.ts';
@@ -90,6 +92,20 @@ export const runModeTransition = async <
     return { error: loadedConfig, status: cliStatuses.error };
   }
 
+  const { errors: configErrors } = await validateOptions(
+    template.options,
+    loadedConfig?.options ?? {},
+    'config file',
+    providedOptions,
+  );
+  if (configErrors.length) {
+    logRerunSuggestion(rerunCommand, rerunOptions);
+    return {
+      error: new Error(configErrors.map(({ message }) => message).join('\n')),
+      status: cliStatuses.error,
+    };
+  }
+
   // Templates infer options from files on disk, so clearing must happen before
   // prepareOptions. It can't be undone, so it's refused on uncommitted changes.
   if (repositoryLocator) {
@@ -141,31 +157,32 @@ export const runModeTransition = async <
     }
   }
 
-  const preparedOptions =
+  const inferred =
     Object.keys(template.options).length &&
     (await runSpinnerTask(
       display,
       'Inferring options from existing repository',
       'Inferred options from existing repository',
       async () => {
-        return await prepareOptions(template, {
+        return await inferOptionValues(template, {
           ...system,
-          existing: {
-            ...loadedConfig?.options,
-            ...providedOptions,
-            directory,
-          },
+          config: loadedConfig?.options,
+          directory,
+          flags: providedOptions,
           offline,
         });
       },
     ));
-  if (preparedOptions instanceof Error) {
+  if (inferred instanceof Error) {
     logRerunSuggestion(rerunCommand, rerunOptions);
     return { status: cliStatuses.error };
   }
 
   const baseOptions = await promptForOptionSchemas(template, {
-    existing: { ...providedOptions, ...preparedOptions },
+    existing: {
+      ...providedOptions,
+      ...(inferred && (await keepUnpromptedValues(template.options, inferred))),
+    },
     system,
   });
   if (baseOptions.cancelled) {

@@ -6,8 +6,12 @@ export interface UnknownFlag {
   suggestion?: string;
 }
 
-export const getUnknownFlags = (values: object, optionsShape: AnyShape): UnknownFlag[] => {
-  const knownFlags = [...Object.keys(cliArgsOptions), ...Object.keys(optionsShape)];
+export const getUnknownFlags = (
+  values: object,
+  optionsShape: AnyShape,
+  bingoFlags: object = cliArgsOptions,
+): UnknownFlag[] => {
+  const knownFlags = [...Object.keys(bingoFlags), ...Object.keys(optionsShape)];
   const knownFlagsSet = new Set(knownFlags);
 
   return Object.keys(values)
