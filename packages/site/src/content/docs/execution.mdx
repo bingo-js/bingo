@@ -38,7 +38,8 @@ For example, to generate a new repository using [`@mfaith/create`](https://githu
 │  Running with mode --setup for a new repository.
 ```
 
-You can force running in setup mode in a non-empty directory with `--mode setup`:
+You can force running in setup mode from a non-empty directory with `--mode setup`.
+If you don't provide a [`--directory`](/cli#--directory) or [`--repository`](/cli#--repository), you'll be prompted for a new or empty one to run under:
 
 <PackageManagers args="--mode setup" pkg="@mfaith/create" type="dlx" />
 
