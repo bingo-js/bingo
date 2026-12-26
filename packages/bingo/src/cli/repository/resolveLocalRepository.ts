@@ -9,6 +9,7 @@ import { createRemoteRepository } from '../remotes/createRemoteRepository.ts';
 import { resolveRemoteRepositoryFromOrigin } from '../remotes/resolveRemoteRepositoryFromOrigin.ts';
 import { resolveRemoteRepositoryToCreate } from '../remotes/resolveRemoteRepositoryToCreate.ts';
 import type { PartialRepositoryLocator, RepositoryVisibility } from '../remotes/types.ts';
+import { getRemoteBranchError } from './getRemoteBranchError.ts';
 
 export interface RemoteRepositoryRequest {
   offline?: boolean | undefined;
@@ -81,6 +82,12 @@ export const resolveLocalRepository = async <
 
   if (!request.remote) {
     return { remote: undefined, repositoryType };
+  }
+
+  const branchError =
+    repositoryType === 'root' ? await getRemoteBranchError(system.runner) : undefined;
+  if (branchError) {
+    return failWith(branchError);
   }
 
   if (!system.fetchers.octokit) {

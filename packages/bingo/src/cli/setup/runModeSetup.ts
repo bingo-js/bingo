@@ -177,7 +177,7 @@ export const runModeSetup = async <
       'Preparing local Git repository',
       'Prepared local Git repository',
       async () => {
-        await prepareGitRepository(remote, system.runner);
+        return await prepareGitRepository(remote, system.runner);
       },
     ));
 

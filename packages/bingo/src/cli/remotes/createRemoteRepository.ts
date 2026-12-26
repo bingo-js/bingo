@@ -34,6 +34,8 @@ export const createRemoteRepository = async <
         repository: locator.repository,
         template: template.about?.repository,
       });
+
+      // Setup mode doesn't have any files to push yet, so failures only matter after they're created.
       await prepareGitRepository(locator, system.runner);
     },
   );
