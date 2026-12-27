@@ -8,12 +8,26 @@ export interface CreateInitialCommitSettings {
 export const createInitialCommit = async (
   runner: SystemRunner,
   { amend, push }: CreateInitialCommitSettings,
-): Promise<void> => {
-  for (const command of [
-    `git add -A`,
-    `git commit --message feat:\\ initialized\\ repo\\ ✨ ${amend ? '--amend ' : ''}--no-gpg-sign`,
-    ...(push ? [`git push -u origin main --force`] : []),
-  ]) {
-    await runner(command);
+): Promise<Error | undefined> => {
+  const added = await runner(`git add -A`);
+  if (added instanceof Error) {
+    return added;
   }
+
+  const committed = await runner(
+    `git commit --message feat:\\ initialized\\ repo\\ ✨ ${amend ? '--amend --allow-empty ' : ''}--no-gpg-sign`,
+  );
+  if (
+    committed instanceof Error &&
+    // Without --allow-empty, committing also fails when there's nothing to commit.
+    (amend || (await runner('git diff --cached --quiet')).failed)
+  ) {
+    return committed;
+  }
+
+  if (push) {
+    await runner(`git push -u origin main --force`);
+  }
+
+  return undefined;
 };

@@ -464,6 +464,30 @@ describe(runModeSetup, () => {
     expect(mockPrepareGitRepository).not.toHaveBeenCalled();
   });
 
+  it.each([
+    [cliStatuses.error, { owner: 'user', repository: 'repo' }],
+    [cliStatuses.success, undefined],
+  ])('returns status %s when committing fails and the remote is %o', async (status, remote) => {
+    mockPromptForDirectory.mockResolvedValueOnce('test-directory');
+    mockPromptForOptionSchemas.mockResolvedValueOnce({
+      cancelled: false,
+      prompted: {},
+    });
+    mockResolveLocalRepository.mockResolvedValueOnce({ remote, repositoryType: 'none' });
+    mockRunTemplate.mockResolvedValueOnce({ creation: {}, suggestions: ['Suggestion.'] });
+    mockPrepareGitRepository.mockResolvedValueOnce(new Error('Commit failed.'));
+
+    const actual = await runModeSetup({
+      argv,
+      display,
+      from,
+      rerunCommand,
+      template,
+    });
+
+    expect(actual).toMatchObject({ status, suggestions: ['Suggestion.'] });
+  });
+
   it('reports the error when prepareGitRepository rejects', async () => {
     const preparationError = new Error('Preparation error.');
 

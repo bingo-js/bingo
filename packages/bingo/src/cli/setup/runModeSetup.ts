@@ -177,7 +177,10 @@ export const runModeSetup = async <
       'Preparing local Git repository',
       'Prepared local Git repository',
       async () => {
-        await prepareGitRepository(remote, system.runner);
+        const commitError = await prepareGitRepository(remote, system.runner);
+
+        // Creating files locally still works on machines where Git can't commit.
+        return remote && commitError;
       },
     ));
 
@@ -196,6 +199,7 @@ export const runModeSetup = async <
     return {
       outro: cliMessages.leaving,
       status: cliStatuses.error,
+      suggestions: creation.suggestions,
     };
   }
 
