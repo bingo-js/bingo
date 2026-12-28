@@ -25,6 +25,7 @@ For example, this template uses a `../template/package.json.hbs` file relative t
 import { createTemplate } from 'bingo';
 import { handlebars } from 'bingo-handlebars';
 import path from 'node:path';
+import { z } from 'zod';
 
 export default createTemplate({
   about: { name: 'My Handlebars Template' },
@@ -52,7 +53,7 @@ If a `template/package.json.hbs` file exists with the following contents:
 	"name": "{{repository}}",
 	"repository": {
 		"type": "git",
-		"url": "https://github.com/{{owner}}/{{repository}}",
+		"url": "https://github.com/{{owner}}/{{repository}}"
 	}
 }
 ```
@@ -78,6 +79,7 @@ Throws an error if the `sourcePath` is a file.
 import { createTemplate } from 'bingo';
 import { handlebarsDirectory } from 'bingo-handlebars';
 import path from 'node:path';
+import { z } from 'zod';
 
 export default createTemplate({
   about: { name: 'My Handlebars Template' },
@@ -93,7 +95,12 @@ export default createTemplate({
 });
 ```
 
-This can be useful for locations such as the root [`file` Creation](/build/concepts/creations#files) where TypeScript requires a directory (`CreatedDirectory`) rather than a file (`CreatedFileEntry`).
+This can be useful for locations such as the root [`file` Creation](/build/concepts/creations#files) where a directory (`CreatedDirectory`) is required rather than a file (`CreatedFileEntry`).
+
+:::note
+`handlebarsDirectory()` generates a directory, but its return type is currently `CreatedFileEntry`.
+TypeScript will report a type error for root `files` unless it's suppressed, such as with a `// @ts-expect-error` comment.
+:::
 
 ### `handlebarsFile`
 
@@ -104,6 +111,7 @@ Throws an error if the `sourcePath` is a directory.
 import { createTemplate } from 'bingo';
 import { handlebarsFile } from 'bingo-handlebars';
 import path from 'node:path';
+import { z } from 'zod';
 
 export default createTemplate({
   about: { name: 'My Handlebars Template' },
@@ -135,8 +143,9 @@ For example, this template uses a `../template` directory relative to the templa
 
 ```ts
 import { createTemplate } from 'bingo';
-import { handlebars } from 'bingo-handlebars';
+import { handlebarsDirectory } from 'bingo-handlebars';
 import path from 'node:path';
+import { z } from 'zod';
 
 export default createTemplate({
   about: { name: 'My Handlebars Template' },
@@ -146,7 +155,7 @@ export default createTemplate({
   },
   produce: async ({ options }) => {
     return {
-      files: await handlebars(path.join(import.meta.dirname, 'template'), options),
+      files: await handlebarsDirectory(path.join(import.meta.dirname, '../template'), options),
     };
   },
 });

@@ -56,14 +56,14 @@ Creates a new `SystemFetchers` instance.
 ```ts
 import { createSystemFetchers } from 'bingo-systems';
 
-const fetchers = createSystemFetchers();
+const fetchers = createSystemFetchers({});
 
 await fetchers.fetch('...');
 ```
 
-Takes in an optional object parameter with up to two properties:
+Takes in an object parameter with up to two properties:
 
-- `auth` (`string`): a GitHub auth token create the `octokit` property with
+- `auth` (`string`): a GitHub auth token to create the `octokit` property with
 - `fetch`: a function to use in place of the global [`fetch`](https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API)
   - This is used both for the `fetch` property and in the `octokit`
 
@@ -71,7 +71,7 @@ Takes in an optional object parameter with up to two properties:
 
 A GitHub auth token to pass to the `octokit`.
 
-If not provided, the `octokit` will run as an anonymous user without authentication.
+If not provided, the `octokit` property will be `undefined`.
 
 For example, this authenticates with the running user's auth token if possible via [`get-github-auth-token`](https://www.npmjs.com/package/get-github-auth-token):
 
@@ -102,9 +102,9 @@ For example, this adds logging to all network requests, including those in the `
 import { createSystemFetchers } from 'bingo-systems';
 
 createSystemFetchers({
-  fetch: (...args) => {
+  fetch: async (...args) => {
     const request = new Request(...args);
-    request.headers.set('Authorization', 'Bearer ...');
+    console.log('Fetching:', request.url);
     return await fetch(request);
   },
 });
@@ -133,7 +133,7 @@ An asynchronous version of [`createSystemFetchers`](#createsystemfetchers) that 
 ```ts
 import { createSystemFetchersWithAuth } from 'bingo-systems';
 
-const fetchers = createSystemFetchersWithAuth();
+const fetchers = await createSystemFetchersWithAuth();
 
 await fetchers.fetch('...');
 ```
@@ -210,7 +210,7 @@ import { createWritingFileSystem } from 'bingo-systems';
 const files = createWritingFileSystem();
 
 await files.writeDirectory('src');
-await files.readFile('src/index.js', `console.log("Hello, world!");`);
+await files.writeFile('src/index.js', `console.log("Hello, world!");`);
 ```
 
 ## Runner

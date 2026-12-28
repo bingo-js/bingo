@@ -13,7 +13,7 @@ The `bingo-stratum` package provides additional runner APIs for other layers:
 - [`runBlock`](#runblock): runs a [Block](/engines/stratum/concepts/blocks) production
 - [`runPreset`](#runpreset): runs a [Preset](/engines/stratum/concepts/presets) production
 
-Each Stratum runner API allows up to two parameters:
+Each Stratum runner API takes in two parameters:
 
 1. The construct to be produced
 2. An object with properties from the corresponding [Stratum Context](/engines/stratum/details/contexts)
@@ -27,10 +27,10 @@ For the API to only create those objects in memory, see [Producers](/engines/str
 
 Given a [Block](/engines/stratum/concepts/blocks), creates a [Creation](/build/concepts/creations) output by running its [`produce()`](/engines/stratum/apis/create-base#createblock-produce).
 
-`runBlock` allows up to two parameters:
+`runBlock` takes in two parameters:
 
 1. `block` _(required)_: a Block
-2. `context` _(required)_: any properties from a [Block Context](/engines/stratum/details/contexts#block-contexts)
+2. `context` _(required)_: `options`, along with any other properties from a [Block Context](/engines/stratum/details/contexts#block-contexts)
 
 `runBlock` returns the Block's [`Creation`](/build/concepts/creations).
 Its `suggestions` include any from the Block, as well as any `onFailSuggestion` of scripts that failed.
@@ -38,9 +38,10 @@ Its `suggestions` include any from the Block, as well as any `onFailSuggestion` 
 For example, given this Block that produces the start of a README.md file, `runBlock` can run its `produce()` with any provided options:
 
 ```ts
-import { Base, createBlock } from 'bingo-stratum';
+import { type Base, runBlock } from 'bingo-stratum';
+import { z } from 'zod';
 
-declare const base: Base<{ title: string }>;
+declare const base: Base<{ title: z.ZodString }>;
 
 const blockReadme = base.createBlock({
   produce: ({ options }) => {
@@ -53,7 +54,7 @@ const blockReadme = base.createBlock({
 });
 
 // { files: { "README.md": `# My App` }}
-runBlock(blockReadme, { options: { title: 'My App' } });
+await runBlock(blockReadme, { options: { title: 'My App' } });
 ```
 
 ### `props` {#runblock-props}
@@ -63,9 +64,10 @@ Any number of [Props](/engines/stratum/apis/create-base#createblock-props) defin
 For example, given this Block with a `prefix` Prop and a `name` Option, both can be specified in `runBlock`:
 
 ```ts
-import { Base, createBlock } from 'bingo-stratum';
+import { type Base, runBlock } from 'bingo-stratum';
+import { z } from 'zod';
 
-declare const base: Base<{ name: string }>;
+declare const base: Base<{ name: z.ZodString }>;
 
 const blockPrefixedReadme = base.createBlock({
   props: {
@@ -74,14 +76,14 @@ const blockPrefixedReadme = base.createBlock({
   produce: ({ props, options }) => {
     return {
       files: {
-        'README.md': `# ${props.prefix} ${options.title}`,
+        'README.md': `# ${props.prefix} ${options.name}`,
       },
     };
   },
 });
 
 // { files: { "README.md": `# The App` }}
-runBlock(blockPrefixedReadme, {
+await runBlock(blockPrefixedReadme, {
   props: {
     prefix: 'The',
   },
@@ -98,10 +100,10 @@ Whether to hint to the Block not to make network requests.
 This is equivalent to the [`--offline` CLI flag](/cli#--offline).
 If provided, [Input Context fetchers](/build/details/contexts#input-fetchers) will be hinted not to make any network requests.
 
-For example, this Base is told to run offline:
+For example, this Block is told to run offline:
 
 ```ts
-import { runBlock } from 'bingo';
+import { runBlock } from 'bingo-stratum';
 
 import { base } from './base';
 
@@ -114,10 +116,10 @@ const blockInstallDependencies = base.createBlock({
 });
 
 // { scripts: ["pnpm install"] }
-runBlock(blockInstallDependencies);
+await runBlock(blockInstallDependencies, { options: { title: 'My App' } });
 
 // { scripts: ["pnpm install --offline"] }
-runBlock(blockInstallDependencies, { offline: true });
+await runBlock(blockInstallDependencies, { offline: true, options: { title: 'My App' } });
 ```
 
 ### `options` {#runblock-options}
@@ -127,7 +129,7 @@ Any number of options defined by the Block's [Base](/engines/stratum/concepts/ba
 For example, this Block is run with one `repository` option:
 
 ```ts
-import { createBase } from 'bingo-stratum';
+import { createBase, runBlock } from 'bingo-stratum';
 import { z } from 'zod';
 
 const base = createBase({
@@ -136,8 +138,8 @@ const base = createBase({
   },
 });
 
-const blockPackageJson = createBlock({
-  produce: () => {
+const blockPackageJson = base.createBlock({
+  produce: ({ options }) => {
     return {
       files: {
         'package.json': JSON.stringify({ name: options.repository }),
@@ -146,8 +148,8 @@ const blockPackageJson = createBlock({
   },
 });
 
-// { files: { "package.json": `{repository":"my-app"}` } }
-runBlock(block, {
+// { files: { "package.json": `{"name":"my-app"}` } }
+await runBlock(blockPackageJson, {
   options: {
     repository: 'my-app',
   },
@@ -158,23 +160,25 @@ runBlock(block, {
 
 Given a [Preset](/engines/stratum/concepts/presets), runs a [Creation](/build/concepts/creations) output by calling each of its Blocks [`produce()`](/engines/stratum/concepts/blocks#production).
 
-`runPreset` allows up to two parameters:
+`runPreset` takes in two parameters:
 
 1. `preset` _(required)_: a Preset
-2. `context` _(optional)_: any of the following properties
+2. `context` _(required)_: `options`, along with any of the other following properties
 
 `runPreset` returns the Preset's [`Creation`](/build/concepts/creations), including both [direct creations](/build/concepts/creations#direct-creations) and [indirect creations](/build/concepts/creations#indirect-creations).
 
 For example, given this Preset that includes the `blockReadme` from [`runBlock`](#runblock), `runPreset` can run its `produce()` with any provided options:
 
 ```ts
-import { runPreset } from 'bingo';
+import { runPreset } from 'bingo-stratum';
 
 import { base } from './base';
 import { blockReadme } from './blockReadme';
 
 const preset = base.createPreset({
-  name: 'Example',
+  about: {
+    name: 'Example',
+  },
   blocks: [blockReadme],
 });
 
@@ -183,35 +187,6 @@ await runPreset(preset, {
   options: { title: 'My App' },
 });
 ```
-
-### `blocks` {#preset-blocks}
-
-Any Blocks to `add` and/or `remove`.
-
-For example, this production swaps in a Jest Block instead of a Vitest Block:
-
-```ts
-import { Preset, runPreset } from 'bingo';
-import { z } from 'zod';
-
-import { blockJest } from './blockJest';
-import { blockVitest } from './blockVitest';
-
-declare const preset: Preset;
-
-await runPreset(preset, {
-  blocks: {
-    add: [blockJest],
-    exclude: [blockVitest],
-  },
-  options: {
-    name: 'My Production',
-    preset: 'example',
-  },
-});
-```
-
-See [Configurations > `blocks`](/engines/stratum/details/configurations#blocks) for how this is used.
 
 ### `offline` {#preset-offline}
 
@@ -223,8 +198,7 @@ If provided, [Input Context fetchers](/build/details/contexts#input-fetchers) wi
 For example, this Preset is told to run offline:
 
 ```ts
-import { Preset, runPreset } from 'bingo';
-import { z } from 'zod';
+import { type Preset, runPreset } from 'bingo-stratum';
 
 declare const preset: Preset;
 
@@ -251,7 +225,7 @@ It may also include any other optional Options.
 For example, this Preset is run with a `name` option:
 
 ```ts
-import { Preset, runPreset } from 'bingo';
+import { type Preset, runPreset } from 'bingo-stratum';
 import { z } from 'zod';
 
 declare const preset: Preset<{ name: z.ZodString }>;
@@ -259,7 +233,6 @@ declare const preset: Preset<{ name: z.ZodString }>;
 await runPreset(preset, {
   options: {
     name: 'My Production',
-    preset: 'example',
   },
 });
 ```
@@ -272,12 +245,20 @@ If you want to include the inferred options from a Preset's Base you'll have to 
 For example, this directly passes produced Options from a Base to a Preset:
 
 ```ts
+import { prepareOptions } from 'bingo';
+import { runPreset } from 'bingo-stratum';
+
 import { base } from './base';
 import { preset } from './preset';
 
-const options = await prepareBase(base);
+const options = await prepareOptions(base);
 
-await runPreset(preset, { options });
+await runPreset(preset, {
+  options: {
+    name: 'My Production',
+    ...options,
+  },
+});
 ```
 
 ### `refinements` {#preset-refinements}
@@ -292,35 +273,35 @@ Extensions allow you to add additional [Props](/engines/stratum/apis/create-base
 For example, this production extends the preset by adding a `"generated"` Prop to its Prettier Block:
 
 ```ts
-import { Preset, runPreset } from 'bingo';
-import { z } from 'zod';
+import { type Preset, runPreset } from 'bingo-stratum';
 
 import { blockPrettier } from './blockPrettier';
 
 declare const preset: Preset;
 
 await runPreset(preset, {
-  extensions: [
-    blockPrettier({
-      ignores: ['generated'],
-    }),
-  ],
   options: {
     name: 'My Production',
     preset: 'example',
+  },
+  refinements: {
+    extensions: [
+      blockPrettier({
+        ignores: ['generated'],
+      }),
+    ],
   },
 });
 ```
 
 #### `blocks` {#preset-blocks}
 
-Any Blocks to `add` and/or `remove`.
+Any Blocks to `add` and/or `exclude`.
 
 For example, this production swaps in a Jest Block instead of a Vitest Block:
 
 ```ts
-import { Preset, runPreset } from 'bingo';
-import { z } from 'zod';
+import { type Preset, runPreset } from 'bingo-stratum';
 
 import { blockJest } from './blockJest';
 import { blockVitest } from './blockVitest';
@@ -328,13 +309,15 @@ import { blockVitest } from './blockVitest';
 declare const preset: Preset;
 
 await runPreset(preset, {
-  blocks: {
-    add: [blockJest],
-    exclude: [blockVitest],
-  },
   options: {
     name: 'My Production',
     preset: 'example',
+  },
+  refinements: {
+    blocks: {
+      add: [blockJest],
+      exclude: [blockVitest],
+    },
   },
 });
 ```
@@ -349,17 +332,23 @@ This is used to resolve any [Block Refinements](/engines/stratum/concepts/templa
 For example, this production runs a Preset that includes an "Extra Fun" Block from its parent Template:
 
 ```ts
-import { Preset, producePreset } from 'bingo';
-import { z } from 'zod';
+import type { AnyShape } from 'bingo';
+import { type Preset, runPreset, type StratumTemplate } from 'bingo-stratum';
 
 declare const preset: Preset;
-declare const template: Template;
+declare const template: StratumTemplate<AnyShape>;
 
-producePreset(preset, {
+await runPreset(preset, {
   options: {
     'add-extra-fun': true,
     name: 'My Production',
+    preset: 'example',
   },
-  preset: 'example',
+  template,
 });
 ```
+
+:::note
+`runPreset` uses `template` when it's provided, but its types don't yet include it.
+TypeScript will report a type error unless it's suppressed, such as with a `// @ts-expect-error` comment.
+:::
