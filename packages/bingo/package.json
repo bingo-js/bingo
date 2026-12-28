@@ -29,7 +29,8 @@
     "bingo": "./src/bin/index.ts"
   },
   "files": [
-    "dist/"
+    "dist/",
+    "skills/"
   ],
   "dependencies": {
     "@clack/prompts": "^1.9.0",
