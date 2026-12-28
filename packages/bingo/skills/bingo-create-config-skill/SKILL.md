@@ -44,7 +44,7 @@ Follow [`template.md`](./template.md), filling in its `<placeholders>` and remov
 | Not Stratum, without any refinements | The same, and don't mention `refinements`                                                               |
 | Another engine built on Bingo        | As for not Stratum, using that engine's own terms for its refinements                                   |
 
-Use the name the script printed, such as `mfaith-create-config` for `@mfaith/create`, for both the directory and the `name` in the frontmatter.
+Use the name the script printed, such as `mfaith-create-config` for `@mfaith/create`, for both the directory and the `name` at the top of `SKILL.md`.
 A generic name such as `config` would clash with other packages' skills.
 
 Get these right, because they're easy to get wrong:
