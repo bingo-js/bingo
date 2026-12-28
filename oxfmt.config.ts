@@ -4,6 +4,7 @@ const config: OxfmtConfig = defineConfig({
   astro: true,
   ignorePatterns: [
     '.all-contributorsrc',
+    '.claude/worktrees',
     '**/CHANGELOG.md',
     'coverage',
     'packages/*/dist',
