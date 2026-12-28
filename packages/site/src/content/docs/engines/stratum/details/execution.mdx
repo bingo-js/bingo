@@ -11,7 +11,7 @@ The algorithm is roughly...
 
 1. Collect all Blocks defined in the Preset, along with all Props provided by any [Extensions](/engines/stratum/concepts/blocks#extensions) that those Blocks have produced:
    1. Run any [`intake`](/engines/stratum/apis/create-base#createblock-intake) methods to generate default Prop values
-   2. Apply all [`refinements`](/engines/stratum/details/configurations/#refinements) on top of those
+   2. Apply all [`refinements`](/engines/stratum/details/configurations/#refinements) on top of those, replacing any `intake` values for the same Props
 2. Create a queue of Blocks to be run, starting with all defined in the Preset
 3. For each Block in the queue:
    1. Get the Creation from the Block, passing any current known Props

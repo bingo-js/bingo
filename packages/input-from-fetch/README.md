@@ -13,9 +13,9 @@ pnpm add input-from-fetch
 ```
 
 ```ts
-import { inputFromScript } from 'input-from-fetch';
+import { inputFromFetch } from 'input-from-fetch';
 
-await take(inputFromScript, { command: 'https://example.com' });
+await take(inputFromFetch, { resource: 'https://example.com' });
 ```
 
 ## Options

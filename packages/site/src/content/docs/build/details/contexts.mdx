@@ -26,10 +26,10 @@ import { z } from 'zod';
 
 export const inputCurrentTime = createInput({
   props: {
-    roundTo: z.boolean().default(1000),
+    roundTo: z.number().default(1000),
   },
   produce: ({ props }) => {
-    return Math.floor(+new Date() * props.roundTo) / props.roundTo;
+    return Math.floor(+new Date() / props.roundTo) * props.roundTo;
   },
 });
 ```
@@ -74,10 +74,10 @@ import { z } from 'zod';
 
 export const inputFromFile = createInput({
   props: {
-    fileName: z.string(),
+    filePath: z.string(),
   },
   produce: async ({ props, fs }) => {
-    return (await fs.readFile(props.fileName)).toString();
+    return await fs.readFile(props.filePath);
   },
 });
 ```
@@ -93,6 +93,7 @@ For example, this input resolves with `undefined` instead of sending a request w
 
 ```ts
 import { createInput } from 'bingo';
+import { z } from 'zod';
 
 export const inputFromFetch = createInput({
   props: {
@@ -138,6 +139,7 @@ For example, this input uses `take` to read in data from a file from another inp
 ```ts
 import { createInput } from 'bingo';
 import { inputFromFile } from 'input-from-file';
+import { z } from 'zod';
 
 export const inputFromFileJson = createInput({
   props: {
@@ -188,6 +190,7 @@ For example, this template logs if its name falls back to the default:
 
 ```ts
 import { createTemplate } from 'bingo';
+import { z } from 'zod';
 
 export default createTemplate({
   options: {
@@ -234,6 +237,7 @@ For example, this template defaults an `name` option to a kebab-case version of 
 
 ```ts
 import { createTemplate } from 'bingo';
+import { z } from 'zod';
 
 export default createTemplate({
   options: {
@@ -242,7 +246,7 @@ export default createTemplate({
   },
   prepare: ({ options }) => {
     return {
-      name: options.title.toLowerCase().replaceAll(' ', '-'),
+      name: options.title?.toLowerCase().replaceAll(' ', '-'),
     };
   },
   produce: () => {
@@ -267,6 +271,7 @@ For example, this template uses `take` to default an option to the contents of a
 ```ts
 import { createTemplate } from 'bingo';
 import { inputFromFile } from 'input-from-file';
+import { z } from 'zod';
 
 export default createTemplate({
   options: {
@@ -274,7 +279,11 @@ export default createTemplate({
   },
   prepare: ({ take }) => {
     return {
-      nvm: async () => await take(inputFromFile, { filePath: '.nvmrc' }),
+      nvm: async () => {
+        const contents = await take(inputFromFile, { filePath: '.nvmrc' });
+
+        return contents instanceof Error ? undefined : contents;
+      },
     };
   },
   produce: () => {
@@ -302,8 +311,7 @@ This is equivalent to the [`--offline` CLI flag](/cli#--offline).
 For example, this template adds an `--offline` flag to its installation script if `offline` is true:
 
 ```ts
-import { createTemplate, take } from 'bingo';
-import { z } from 'zod';
+import { createTemplate } from 'bingo';
 
 export default createTemplate({
   produce: ({ offline }) => {
@@ -322,6 +330,7 @@ For example, this template uses its `title` option to create a `README.md`:
 
 ```ts
 import { createTemplate } from 'bingo';
+import { z } from 'zod';
 
 export default createTemplate({
   options: {

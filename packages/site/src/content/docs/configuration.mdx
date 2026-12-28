@@ -36,6 +36,12 @@ Configuration files can have any extension supported by your Node.js version, in
 Configuration file names are based on the template's package name.
 Scoped package names have their leading `@` removed and `/` replaced with `-`: for example, a `@scope/create-example` template would read from a `scope-create-example.config.*` file.
 
+:::note
+Configuration files must import the same installed copy of the template that's being run.
+Install the template in your repository and run that copy, such as with `npx create-example` or `pnpm exec create-example`.
+Commands that download a separate copy, such as `pnpm dlx create-example` or `npx create-example@latest`, will give an error that the configuration file's template and the running template _"are not the same object"_.
+:::
+
 ## `createConfig`
 
 Each template's exported `createConfig` function takes in an object containing any `options` and/or `refinements` to be passed to the template.
@@ -51,7 +57,7 @@ Any type-safe options the template has declared.
 For example, this configuration keeps a repository up-to-date with [`@mfaith/create`](https://github.com/michaelfaith/mfaith-create), which requires a `preset` option to be specified:
 
 ```ts title="mfaith-create.config.ts"
-import { createConfig } from '@mfaith/create';
+import { createConfig } from '@mfaith/create/config';
 
 export default createConfig({
   options: {
@@ -73,12 +79,13 @@ Any custom customizations specified by the template.
 For example, this configuration customizes the preset list of blocks in [`@mfaith/create`](https://github.com/michaelfaith/mfaith-create)'s _Everything_ `preset`:
 
 ```ts title="mfaith-create.config.ts"
-import { blockCSpell, createConfig } from '@mfaith/create';
+import { blockCspell } from '@mfaith/create';
+import { createConfig } from '@mfaith/create/config';
 
 export default createConfig({
   refinements: {
     blocks: {
-      exclude: [blockCSpell],
+      exclude: [blockCspell],
     },
   },
 });

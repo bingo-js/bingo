@@ -44,6 +44,9 @@ import { base } from './base';
 import { blockNvmrc } from './blockNvmrc';
 
 export const presetVersioned = base.createPreset({
+  about: {
+    name: 'Versioned',
+  },
   blocks: [
     blockNvmrc,
     // ...
@@ -99,7 +102,7 @@ export const blockNames = base.createBlock({
   props: {
     names: z.array(z.string()).default([]),
   },
-  produce: async ({ props }) => {
+  produce: ({ props }) => {
     return {
       files: {
         'names.txt': props.names.join('\n'),
@@ -125,7 +128,7 @@ export const blockNames = base.createBlock({
   props: {
     names: z.array(z.string()).default([]),
   },
-  produce: async ({ props }) => {
+  produce: ({ props }) => {
     return {
       files: {
         'names.txt': props.names.join('\n'),
@@ -135,7 +138,7 @@ export const blockNames = base.createBlock({
 });
 
 export const blockFruitNames = base.createBlock({
-  produce: async () => {
+  produce: () => {
     return {
       extensions: [
         blockNames({

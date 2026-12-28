@@ -33,20 +33,21 @@ For example, this test snippet runs an integration test for a template repositor
 
 ```ts
 import { produceTemplate } from 'bingo';
-import { intake } from 'bingo-fs';
+import { intakeDirectory } from 'bingo-fs';
 import { diffCreatedDirectory } from 'bingo-testers';
+import { expect } from 'vitest';
 
 import { exampleTemplate } from './exampleTemplate.js';
 
-const actual = await intake('.', {
+const actual = await intakeDirectory('.', {
   exclude: /node_modules|^\.git$/,
 });
 
 const created = await produceTemplate(exampleTemplate, {
-  preset: 'everything',
+  options: { preset: 'everything' },
 });
 
-expect(diffCreatedDirectory(actual, created)).toBeUndefined();
+expect(await diffCreatedDirectory(actual, created.files ?? {})).toBeUndefined();
 ```
 
 ### DiffedCreatedDirectory
@@ -103,14 +104,22 @@ describe('inputNow', () => {
 
 As with [`runInput`](/build/apis/run-input), `testInput` returns the data from the Input.
 
+:::note
+`testInput` can run Inputs that don't define `props`, but its types don't yet allow them.
+TypeScript will report a type error for those Inputs unless it's suppressed, such as with a `// @ts-expect-error` comment.
+:::
+
 `settings` and all its properties are optional.
 However, some properties will cause `testInput` to throw an error if they're not provided and the Input attempts to use them:
 
-- [`props`](#testinput-props): throws an error if accessed at all
-- [`fetchers`](#testinput-fetchers): each throw an error if called as a function
+- [`props`](#testinput-props): throws an error if the Input defines `props`
 - [`fs`](#testinput-fs): each method throws an error if called as a function
 - [`runner`](#testinput-runner): throws an error if called as a function
-- [`take`](#testinput-take): throws an error if called as a function
+
+Other properties have working defaults if they're not provided:
+
+- [`fetchers`](#testinput-fetchers): sends real network requests
+- [`take`](#testinput-take): runs the Input it's given, with the same mock context
 
 ### `props` {#testinput-props}
 
@@ -145,14 +154,13 @@ describe('inputFromFile', () => {
 ### `fetchers` {#testinput-fetchers}
 
 A mock object to act as the global [`fetch`](https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API).
-This is typically created by passing a function to [`createSystemFetchers`](/build/packages/bingo-systems#createsystemfetchers).
+This is typically created by passing a `fetch` function to [`createSystemFetchers`](/build/packages/bingo-systems#createsystemfetchers).
 
 For example, this test asserts that an `inputCatFact` Input returns the `fact` property of a response:
 
 ```ts
 import { createSystemFetchers } from 'bingo-systems';
 import { testInput } from 'bingo-testers';
-import { Octokit } from 'octokit';
 import { describe, expect, it, vi } from 'vitest';
 
 import { inputCatFact } from './inputCatFact';
@@ -164,7 +172,7 @@ describe('inputCatFact', () => {
     const fetch = vi.fn().mockResolvedValueOnce({
       json: () => Promise.resolve({ fact }),
     });
-    const fetchers = createSystemFetchers(fetch);
+    const fetchers = createSystemFetchers({ fetch });
 
     const actual = await testInput(inputCatFact, { fetchers });
 
@@ -187,7 +195,7 @@ For example, this test asserts that an `inputFromFile` input returns the text of
 import { testInput } from 'bingo-testers';
 import { describe, expect, it, vi } from 'vitest';
 
-import { inputFromFile } from './inputCatFact';
+import { inputFromFile } from './inputFromFile';
 
 describe('inputFromFile', () => {
   it('returns the contents of a file', async () => {
@@ -195,7 +203,7 @@ describe('inputFromFile', () => {
     const readFile = vi.fn().mockResolvedValue(contents);
 
     const actual = await testInput(inputFromFile, {
-      props: { fileName: 'text.txt' },
+      props: { filePath: 'text.txt' },
       fs: { readFile },
     });
 
@@ -258,7 +266,7 @@ describe('inputNpmUsername', () => {
       stdout: username,
     });
 
-    const actual = await testInput(inputNpmUsername);
+    const actual = await testInput(inputNpmUsername, { take });
 
     expect(actual).toBe(username);
     expect(take).toHaveBeenCalledWith(inputNpmWhoami);
@@ -336,7 +344,7 @@ describe('exampleTemplate', () => {
 
 Simulated user-provided [template options](/build/apis/create-template#options) may be provided under `options`.
 
-For example, this test asserts that a template defaults its `title` to a title-case version of its `title`:
+For example, this test asserts that a template defaults its `title` to a title-case version of its `name`:
 
 ```ts
 import { testOptions } from 'bingo-testers';
@@ -347,7 +355,7 @@ import { exampleTemplate } from './exampleTemplate.js';
 
 describe('exampleTemplate', () => {
   describe('title', () => {
-    it('defaults to a lowercase title if not provided', async () => {
+    it('defaults to a title-case name if not provided', async () => {
       const actual = await testOptions(exampleTemplate, {
         options: {
           name: 'my-app',
@@ -404,15 +412,16 @@ describe('exampleTemplate', () => {
 For example, the [Stratum engine's Bases](/engines/stratum/concepts/bases) can be tested with `testOptions`:
 
 ```ts
-import { testOptions } from 'bingo-testers';
 import { createBase } from 'bingo-stratum';
+import { testOptions } from 'bingo-testers';
+import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 
 const base = createBase({
   options: {
     value: z.string().optional(),
   },
-  prepare: (options) => {
+  prepare: () => {
     return {
       value: 'default',
     };
@@ -438,7 +447,7 @@ For [Templates](/build/concepts/templates), a `testTemplate` function is exporte
 It takes in similar arguments:
 
 1. `template` _(required)_: a [Template](/build/concepts/templates)
-2. `context` _(optional)_: any properties from a [Template Context](/build/details/contexts#template-contexts)
+2. `settings` _(required)_: an object containing the [`options`](#testtemplate-options) to run the template with
 
 For example, this test asserts that a template creates an `.nvmrc` file:
 
@@ -450,7 +459,7 @@ import { exampleTemplate } from './exampleTemplate.js';
 
 describe('exampleTemplate', () => {
   it('creates an .nvmrc file', async () => {
-    const actual = await testTemplate(exampleTemplate);
+    const actual = await testTemplate(exampleTemplate, { options: {} });
 
     expect(actual).toEqual({
       files: { '.nvmrc': '20.12.2' },
@@ -462,14 +471,9 @@ describe('exampleTemplate', () => {
 As with [`produceTemplate`](/build/apis/produce-template), `testTemplate` returns the template's [Creation](/build/concepts/creations).
 Both [Direct Creations](/build/concepts/creations#direct-creations) and [Indirect Creations](/build/concepts/creations#indirect-creations) will be present.
 
-`settings` and all its properties are optional.
-However, some properties will cause `testTemplate` to throw an error if they're not provided and the Block attempts to use them:
-
-- [`options`](#testtemplate-options): each property throws an error if accessed at all
-
 ### `options` {#testtemplate-options}
 
-Simulated user-provided [template options](/build/apis/create-template#options) may be provided under `options`.
+Simulated user-provided [template options](/build/apis/create-template#options) must be provided under `options`, even if it's an empty object.
 
 For example, this test asserts that a template creates an `.nvmrc` file with content equal to its `version` option:
 
