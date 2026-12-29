@@ -5,11 +5,11 @@ description: Create, use, and test Bingo Inputs, which read external resources (
 
 # Create a Bingo Input
 
-An Input is a function that reads an external resource through a context Bingo provides, so tests can swap in mocks. Inputs are mostly used in `prepare()` to infer option values the user didn't provide.
+An Input is how a template's options can use external resources, such as files, network requests, or shell commands. It's a reusable function that takes in props, reads from the resource, and returns data. Inputs are mostly used in `prepare()` to infer option values the user didn't provide.
 
 ## 1. Decide whether you need an Input
 
-Use one when an option's default comes from the file system, the network, the GitHub API, or a shell command. Don't call `fetch`, `node:fs`, or `execa` directly in `prepare()`: it works, but tests can't mock it through Bingo.
+Use one when an option's default comes from the file system, the network, the GitHub API, or a shell command. Don't call `fetch`, `node:fs`, or `execa` directly in `prepare()`. Inputs run with Bingo's context, so they use the directory being generated, the user's GitHub authentication, and offline mode. They're also easier to mock in tests.
 
 You don't need one when:
 
