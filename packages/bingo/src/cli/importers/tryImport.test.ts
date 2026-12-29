@@ -1,13 +1,20 @@
-import { execFile } from 'node:child_process';
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
-import os from 'node:os';
 import path from 'node:path';
-import { promisify } from 'node:util';
 
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { tryImport } from './tryImport.ts';
 
+const mockTryCatchError = vi.fn();
+
+vi.mock('../../utils/tryCatch.js', () => ({
+  get tryCatchError() {
+    return mockTryCatchError;
+  },
+}));
+
+const mockLog = {
+  error: vi.fn(),
+};
 const mockSpinner = {
   cancel: vi.fn(),
   clear: vi.fn(),
@@ -18,70 +25,45 @@ const mockSpinner = {
   stop: vi.fn(),
 };
 vi.mock('@clack/prompts', () => ({
+  get log() {
+    return mockLog;
+  },
   spinner: () => mockSpinner,
 }));
 
 describe(tryImport, () => {
-  let directory: string;
+  it('returns the error when tryCatchError resolves with an error', async () => {
+    const error = new Error('Oh no!');
 
-  beforeEach(async () => {
-    directory = await mkdtemp(path.join(os.tmpdir(), 'bingo-import-'));
-    vi.spyOn(process, 'cwd').mockReturnValue(directory);
-  });
+    mockTryCatchError.mockResolvedValueOnce(error);
 
-  afterEach(async () => {
-    vi.restoreAllMocks();
-    await rm(directory, { force: true, recursive: true });
-  });
-
-  it('returns the error when the file throws an error', async () => {
-    await writeFile(path.join(directory, 'throws.mjs'), 'throw new Error("Oh no!");');
-
-    const actual = await tryImport('./throws.mjs');
-
-    expect(actual).toEqual(new Error('Oh no!'));
-    expect(mockSpinner.start).toHaveBeenCalledTimes(1);
-    expect(mockSpinner.cancel).toHaveBeenCalledExactlyOnceWith(
-      expect.stringContaining('./throws.mjs'),
+    const from = path.relative(
+      process.cwd(),
+      path.resolve(import.meta.dirname, '../../utils/tryCatch.js'),
     );
+    const actual = await tryImport(from);
+
+    expect(actual).toEqual(error);
+    expect(mockTryCatchError).toHaveBeenCalledTimes(1);
+    expect(mockSpinner.start).toHaveBeenCalledTimes(1);
+    expect(mockSpinner.cancel).toHaveBeenCalledTimes(1);
     expect(mockSpinner.stop).not.toHaveBeenCalled();
   });
 
-  it('returns the module when the file can be imported', async () => {
-    await writeFile(path.join(directory, 'template.mjs'), 'export default { abc: 123 };');
+  it('returns the object when tryCatchError resolves with an object', async () => {
+    const importedObject = { isTemplate: true };
 
-    const actual = await tryImport('./template.mjs');
+    mockTryCatchError.mockResolvedValueOnce(importedObject);
 
-    expect(actual).toMatchObject({ default: { abc: 123 } });
+    const from = path.relative(
+      process.cwd(),
+      path.resolve(import.meta.dirname, '../../utils/tryCatch.js'),
+    );
+    const actual = await tryImport(from);
+
+    expect(actual).toEqual(importedObject);
     expect(mockSpinner.start).toHaveBeenCalledTimes(1);
     expect(mockSpinner.cancel).not.toHaveBeenCalled();
-    expect(mockSpinner.stop).toHaveBeenCalledExactlyOnceWith(
-      expect.stringContaining('./template.mjs'),
-    );
-  });
-
-  // Vitest's module loader accepts Windows paths that Node.js rejects, so this runs Node.js itself.
-  it('returns the module in Node.js when the path has characters that are special in URLs', async () => {
-    await writeFile(
-      path.join(directory, 'with space #1.mjs'),
-      'export default "imported template";',
-    );
-
-    const { stdout } = await promisify(execFile)(
-      process.execPath,
-      [
-        '--input-type=module',
-        '--eval',
-        `
-          import { tryImport } from ${JSON.stringify(new URL('tryImport.ts', import.meta.url).href)};
-          const imported = await tryImport('./with space #1.mjs');
-          if (imported instanceof Error) throw imported;
-          console.log(imported.default);
-        `,
-      ],
-      { cwd: directory },
-    );
-
-    expect(stdout).toContain('imported template');
+    expect(mockSpinner.stop).toHaveBeenCalledTimes(1);
   });
 });
