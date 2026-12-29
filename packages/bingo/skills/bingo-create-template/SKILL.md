@@ -23,7 +23,8 @@ Start with the simplest one that fits. Moving to an engine later is fine.
 | Many files, mostly static text, few options              | Template files on disk, rendered inside `produce()`, which can be async |
 | Many options, or tooling users can pick, remove, or swap | The Stratum engine, `bingo-stratum`                                     |
 
-- For template files, use the templating library the project already has, or `bingo-handlebars`.
+- For template files, use the templating library the project already has.
+  If it has none, read them with `node:fs/promises` and replace placeholders, or ask the user which library to add.
   Resolve their paths from `import.meta.url`, not the current directory, and add them to `files` in `package.json`.
   npm doesn't publish files named `.gitignore` or `.npmrc`, so store those under another name.
 - With Stratum, `options` and `prepare` go on `createBase()`, and the template comes from `base.createStratumTemplate()`.
