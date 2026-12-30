@@ -10,11 +10,12 @@ For the equivalent API to apply those objects, including writing files, see [`ru
 
 Given a [Template](/build/concepts/templates) and any settings, creates a [Creation](/build/concepts/creations) output by running the template's production function(s).
 
-`produceTemplate` takes in two arguments:
+`produceTemplate` takes in up to two arguments:
 
 1. A template
-2. A settings object containing:
-   - `options`: any options matching the template's [`options` schema](/build/apis/create-template#options), or an empty object if there are none
+2. A settings object, only required if the template includes required options.
+   It may contain:
+   - `options`: any options matching the template's [`options` schema](/build/apis/create-template#options)
    - _(optional)_ any other properties from a [Template Context](/build/details/contexts#template-contexts)
 
 It returns a Promise for the resultant [`Creation`](/build/concepts/creations), including both [direct creations](/build/concepts/creations#direct-creations) and [indirect creations](/build/concepts/creations#indirect-creations).
@@ -35,7 +36,7 @@ const template = createTemplate({
 });
 
 // { files: { "README.md": "# Hello, World!" } }
-await produceTemplate(template, { options: {} });
+await produceTemplate(template);
 ```
 
 :::note
@@ -51,6 +52,8 @@ Any number of options defined by the template's [`options` schema](/build/apis/c
 
 This must include all required options from the schema.
 It may also include any other optional options.
+
+Options with a Zod `.default()` count as required, because `produceTemplate()` doesn't apply those defaults.
 
 For example, this Template is run with a `title` option:
 
@@ -110,7 +113,7 @@ const template = createTemplate({
 //     "README.md": "# My App",
 //   },
 // }
-await produceTemplate(template, { mode: 'setup', options: {} });
+await produceTemplate(template, { mode: 'setup' });
 ```
 
 ### `offline`
@@ -133,10 +136,10 @@ const template = createTemplate({
 });
 
 // { scripts: ["pnpm install"] }
-await produceTemplate(template, { options: {} });
+await produceTemplate(template);
 
 // { scripts: ["pnpm install --offline"] }
-await produceTemplate(template, { offline: true, options: {} });
+await produceTemplate(template, { offline: true });
 ```
 
 ### `refinements`

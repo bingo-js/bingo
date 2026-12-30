@@ -447,7 +447,7 @@ For [Templates](/build/concepts/templates), a `testTemplate` function is exporte
 It takes in similar arguments:
 
 1. `template` _(required)_: a [Template](/build/concepts/templates)
-2. `settings` _(required)_: an object containing the [`options`](#testtemplate-options) to run the template with
+2. `settings` _(only required if the template includes required options)_: an object containing any [`options`](#testtemplate-options) to run the template with
 
 For example, this test asserts that a template creates an `.nvmrc` file:
 
@@ -459,7 +459,7 @@ import { exampleTemplate } from './exampleTemplate.js';
 
 describe('exampleTemplate', () => {
   it('creates an .nvmrc file', async () => {
-    const actual = await testTemplate(exampleTemplate, { options: {} });
+    const actual = await testTemplate(exampleTemplate);
 
     expect(actual).toEqual({
       files: { '.nvmrc': '20.12.2' },
@@ -473,7 +473,8 @@ Both [Direct Creations](/build/concepts/creations#direct-creations) and [Indirec
 
 ### `options` {#testtemplate-options}
 
-Simulated user-provided [template options](/build/apis/create-template#options) must be provided under `options`, even if it's an empty object.
+Simulated user-provided [template options](/build/apis/create-template#options) may be provided under `options`.
+This must include all required options from the template.
 
 For example, this test asserts that a template creates an `.nvmrc` file with content equal to its `version` option:
 
