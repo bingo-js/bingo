@@ -26,7 +26,8 @@
     "./package.json": "./package.json"
   },
   "files": [
-    "dist/"
+    "dist/",
+    "skills/"
   ],
   "dependencies": {
     "cached-factory": "^0.3.0",

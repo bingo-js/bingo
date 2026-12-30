@@ -39,7 +39,7 @@ It takes in similar arguments:
 For example, this test asserts that an nvmrc Block creates an `.nvmrc` file with content `"20.12.2"`:
 
 ```ts
-import { testBlock } from 'create-testers';
+import { testBlock } from 'bingo-stratum-testers';
 import { describe, expect, it } from 'vitest';
 
 import { blockNvmrc } from './blockNvmrc';
@@ -70,7 +70,7 @@ However, some properties will cause `testBlock` to throw an error if they're not
 For example, this test asserts that a Prettier block adds a `useTabs` arg to its output `".prettierrc.json"`:
 
 ```ts
-import { testBlock } from 'create-testers';
+import { testBlock } from 'bingo-stratum-testers';
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 
@@ -119,7 +119,7 @@ describe('blockPrettier', () => {
 For example, this test asserts that a README.md uses the `title` defined under `options`:
 
 ```ts
-import { testBlock } from 'create-testers';
+import { testBlock } from 'bingo-stratum-testers';
 import { describe, expect, it } from 'vitest';
 
 import { base } from './base';
@@ -168,7 +168,7 @@ Files in the directory must be stored as [`[string, CreatedFileMetatdata?]` tupl
 For example, this test asserts that an nvmrc Block intakes a `version` Prop from an existing `.nvmrc` file on disk:
 
 ```ts
-import { testIntake } from 'create-testers';
+import { testIntake } from 'bingo-stratum-testers';
 import { describe, expect, it } from 'vitest';
 
 import { blockNvmrc } from './blockNvmrc';
