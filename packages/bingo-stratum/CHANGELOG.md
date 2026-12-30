@@ -1,5 +1,13 @@
 # bingo-stratum
 
+## 0.12.5
+
+### Patch Changes
+
+- [#913](https://github.com/bingo-js/bingo/pull/913) [`ee515eb`](https://github.com/bingo-js/bingo/commit/ee515eb23915790ca46f2345036a73fe1863d290) Thanks [@michaelfaith](https://github.com/michaelfaith)! - Added a `bingo-create-block` agent skill, which helps coding agents write and test Blocks. If you use pnpm 12.11 or later, run `pnpm approve` to link it into your repository.
+- Updated dependencies [[`2537640`](https://github.com/bingo-js/bingo/commit/2537640c2a3d82afbf87a95bf6c73813027b3073), [`e6152a2`](https://github.com/bingo-js/bingo/commit/e6152a250068c1897462dee2c6424f63dc7d2f50), [`86b937c`](https://github.com/bingo-js/bingo/commit/86b937ca3f68d73f6858b5a2d10b7f993ce6fad7), [`55c60e5`](https://github.com/bingo-js/bingo/commit/55c60e5dcc8ca1eed7329e31759019928ed61320), [`e2bf831`](https://github.com/bingo-js/bingo/commit/e2bf83147775fce4d8be1891c65a6d999345badc), [`6a5223a`](https://github.com/bingo-js/bingo/commit/6a5223a2a2a1bc13c5459a093ac9f58c40a11343), [`7e57f87`](https://github.com/bingo-js/bingo/commit/7e57f8791cabe6fc8008d0ab543371dbcfb8583d)]:
+  - bingo@0.18.3
+
 ## 0.12.4
 
 ### Patch Changes

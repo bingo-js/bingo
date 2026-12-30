@@ -1,5 +1,23 @@
 # bingo
 
+## 0.18.3
+
+### Patch Changes
+
+- [#912](https://github.com/bingo-js/bingo/pull/912) [`2537640`](https://github.com/bingo-js/bingo/commit/2537640c2a3d82afbf87a95bf6c73813027b3073) Thanks [@michaelfaith](https://github.com/michaelfaith)! - Added a `bingo-create-template` agent skill, which helps agents create, try, and test a Bingo template.
+
+- [#869](https://github.com/bingo-js/bingo/pull/869) [`e6152a2`](https://github.com/bingo-js/bingo/commit/e6152a250068c1897462dee2c6424f63dc7d2f50) Thanks [@JoshuaKGoldberg](https://github.com/JoshuaKGoldberg)! - `--mode setup` now runs in setup mode even if the directory contains the template's config file, instead of running in transition mode and overwriting files there.
+
+- [#868](https://github.com/bingo-js/bingo/pull/868) [`86b937c`](https://github.com/bingo-js/bingo/commit/86b937ca3f68d73f6858b5a2d10b7f993ce6fad7) Thanks [@JoshuaKGoldberg](https://github.com/JoshuaKGoldberg)! - Config files are now loaded from the right place when `--directory` is a subfolder or an absolute path, instead of failing with a "Cannot find module" error.
+
+- [#911](https://github.com/bingo-js/bingo/pull/911) [`55c60e5`](https://github.com/bingo-js/bingo/commit/55c60e5dcc8ca1eed7329e31759019928ed61320) Thanks [@michaelfaith](https://github.com/michaelfaith)! - Added a `bingo-create-input` agent skill, which helps agents create, use, and test Inputs for a template.
+
+- [#922](https://github.com/bingo-js/bingo/pull/922) [`e2bf831`](https://github.com/bingo-js/bingo/commit/e2bf83147775fce4d8be1891c65a6d999345badc) Thanks [@michaelfaith](https://github.com/michaelfaith)! - `runTemplate`, `produceTemplate`, and `testTemplate` no longer require settings for templates without required options. `options` now defaults to an empty object.
+
+- [#919](https://github.com/bingo-js/bingo/pull/919) [`6a5223a`](https://github.com/bingo-js/bingo/commit/6a5223a2a2a1bc13c5459a093ac9f58c40a11343) Thanks [@michaelfaith](https://github.com/michaelfaith)! - Config files and local templates now load on Windows, instead of failing with an `ERR_UNSUPPORTED_ESM_URL_SCHEME` error.
+
+- [#920](https://github.com/bingo-js/bingo/pull/920) [`7e57f87`](https://github.com/bingo-js/bingo/commit/7e57f8791cabe6fc8008d0ab543371dbcfb8583d) Thanks [@michaelfaith](https://github.com/michaelfaith)! - `runInput` now passes `offline` to the Input, and no longer requires settings for Inputs that don't define `props`.
+
 ## 0.18.2
 
 ### Patch Changes
