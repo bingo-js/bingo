@@ -25,6 +25,8 @@ Any [Block Props](/engines/stratum/concepts/blocks#props) that have been provide
 For example, this Gitignore Block defines an `ignores` Prop that other Blocks can use to add to its created `.gitignore` file:
 
 ```ts
+import { z } from 'zod';
+
 import { base } from './base';
 
 export const blockGitignore = base.createBlock({
@@ -52,6 +54,7 @@ For example, this Base defines a `repository` option, which the Block then print
 
 ```ts
 import { createBase } from 'bingo-stratum';
+import { z } from 'zod';
 
 export const base = createBase({
   options: {
@@ -59,7 +62,7 @@ export const base = createBase({
   },
 });
 
-export const blockPackageJson = createBlock({
+export const blockPackageJson = base.createBlock({
   produce: ({ options }) => {
     return {
       files: {
@@ -89,14 +92,16 @@ import { base } from './base';
 
 export const blockNpmignore = base.createBlock({
   props: {
-    ignores: z.array(z.string()).optional(),
+    ignores: z.array(z.string()).default([]),
   },
   intake: ({ files }) => {
+    const existing = files['.npmignore'];
+
     return {
-      ignores: files['.npmignore']?.split('\n').filter(Boolean),
+      ignores: Array.isArray(existing) ? existing[0].split('\n').filter(Boolean) : undefined,
     };
   },
-  produce: async ({ props }) => {
+  produce: ({ props }) => {
     return {
       files: {
         '.npmignore': [...props.ignores, ''].join('\n'),
