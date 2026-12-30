@@ -40,6 +40,7 @@ Scoped package names have their leading `@` removed and `/` replaced with `-`: f
 Configuration files must import the same installed copy of the template that's being run.
 Install the template in your repository and run that copy, such as with `npx create-example` or `pnpm exec create-example`.
 Commands that download a separate copy, such as `pnpm dlx create-example` or `npx create-example@latest`, will give an error that the configuration file's template and the running template _"are not the same object"_.
+See [#563](https://github.com/bingo-js/bingo/issues/563) for work on making this less strict.
 :::
 
 ## `createConfig`
