@@ -6,6 +6,7 @@ import type {
   Input,
   InputContextWithoutProps,
   InputContextWithProps,
+  InputWithoutProps,
   ProvidedInputProps,
 } from '../types/inputs.ts';
 import type { AnyShape, InferredObject } from '../types/shapes.ts';
@@ -40,13 +41,23 @@ export function runInput<Result, PropsShape extends AnyShape>(
   input: Input<Result, PropsShape>,
   settings: RunInputSettings<InferredObject<PropsShape>>,
 ): Result;
+
+/**
+ * Runs the produce() of an Input without a props schema.
+ * @param input Input that does not define a props schema.
+ * @param settings Any settings to run the Input with.
+ */
+export function runInput<Result>(
+  input: InputWithoutProps<Result>,
+  settings?: Omit<RunInputSettings, 'props'>,
+): Result;
 export function runInput(
   input: (
     context: InputContextWithoutProps & {
       props: InferredObject<AnyShape> | undefined;
     },
   ) => unknown,
-  settings: Partial<RunInputSettings<InferredObject<AnyShape>>>,
+  settings: Partial<RunInputSettings<InferredObject<AnyShape>>> = {},
 ): unknown {
   const system = createSystemContext({
     directory: settings.directory ?? '.',
@@ -54,6 +65,7 @@ export function runInput(
   });
 
   return input({
+    offline: settings.offline,
     props: settings.props,
     ...system,
     fs: createDirectoryFileSystem(system.fs, system.directory),

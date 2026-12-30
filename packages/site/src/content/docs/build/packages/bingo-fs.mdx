@@ -74,8 +74,10 @@ import { createTemplate } from 'bingo';
 export default createTemplate({
   produce: () => {
     return {
-      '.husky': {
-        'pre-commit': ['npx lint-staged\n', { executable: true }],
+      files: {
+        '.husky': {
+          'pre-commit': ['npx lint-staged\n', { executable: true }],
+        },
       },
     };
   },
@@ -91,8 +93,10 @@ import { createTemplate } from 'bingo';
 export default createTemplate({
   produce: () => {
     return {
-      '.github': {
-        'FUNDING.yaml': ['github: abc', { previously: ['FUNDING.yml'] }],
+      files: {
+        '.github': {
+          'FUNDING.yaml': ['github: abc', { previously: ['FUNDING.yml'] }],
+        },
       },
     };
   },
