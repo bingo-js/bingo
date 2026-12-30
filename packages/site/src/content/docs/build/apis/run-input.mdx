@@ -5,10 +5,10 @@ description: Bingo API to run an input.
 
 Given an [Input](/build/details/inputs), runs its `produce()` with any provided props.
 
-`runInput` takes in two arguments:
+`runInput` takes in up to two arguments:
 
 1. `input` _(required)_: an Input
-2. `context` _(required)_: an object with any properties from an [Input Context](/build/details/contexts#input-contexts)
+2. `context` _(required if the Input defines [`props`](#props))_: an object with any properties from an [Input Context](/build/details/contexts#input-contexts)
 
 `runInput` returns the result of the Input's [`produce()`](/build/apis/create-input#produce).
 
@@ -24,13 +24,8 @@ const inputDataJson = createInput({
 });
 
 // The parsed contents of data.json
-await runInput(inputDataJson, {});
+await runInput(inputDataJson);
 ```
-
-:::note
-`runInput` can run Inputs that don't define `props`, but its types don't yet allow them.
-TypeScript will report a type error for those Inputs unless it's suppressed, such as with a `// @ts-expect-error` comment.
-:::
 
 ### `props`
 
@@ -81,7 +76,7 @@ export const inputCatFact = createInput({
 });
 
 // "Cats can jump up to 7 times their tail length."
-await runInput(inputCatFact, {});
+await runInput(inputCatFact);
 
 // undefined
 await runInput(inputCatFact, { offline: true });
