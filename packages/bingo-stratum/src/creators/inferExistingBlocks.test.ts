@@ -208,6 +208,89 @@ describe('inferPreset', () => {
 
       expect(actual.preset).toBe('high-percentage');
     });
+
+    it('infers the smaller preset when a larger preset matches one extra file but misses several of its own', () => {
+      const blockC = base.createBlock({
+        about: { name: 'C' },
+        produce: () => ({
+          files: {
+            c: '...',
+          },
+        }),
+      });
+      const blockExtra = base.createBlock({
+        about: { name: 'Extra' },
+        produce: () => ({
+          files: {
+            f: '...',
+            g: '...',
+            h: '...',
+            i: '...',
+            j: '...',
+          },
+        }),
+      });
+
+      const presetCommon = base.createPreset({
+        about: { name: 'Common' },
+        blocks: [blockAB],
+      });
+      const presetEverything = base.createPreset({
+        about: { name: 'Everything' },
+        blocks: [blockAB, blockC, blockExtra],
+      });
+
+      const template = base.createStratumTemplate({
+        presets: [presetCommon, presetEverything],
+      });
+
+      const actual = inferExistingBlocks(
+        {
+          files: {
+            a: '...',
+            b: '...',
+            c: '...',
+            d: '...',
+          },
+          options: {
+            name: '...',
+          },
+        },
+        template,
+      );
+
+      expect(actual.preset).toBe('common');
+    });
+
+    it('infers no preset when missing produced files push a preset below the 35% threshold', () => {
+      const blockLarge = base.createBlock({
+        about: { name: 'Large' },
+        produce: () => ({
+          files: {
+            a: '...',
+            b: '...',
+            f: '...',
+            g: '...',
+            h: '...',
+            i: '...',
+            j: '...',
+          },
+        }),
+      });
+
+      const presetLarge = base.createPreset({
+        about: { name: 'Large' },
+        blocks: [blockLarge],
+      });
+
+      const template = base.createStratumTemplate({
+        presets: [presetLarge],
+      });
+
+      const actual = inferExistingBlocks(context, template);
+
+      expect(actual.preset).toBeUndefined();
+    });
   });
 
   describe('previous file paths', () => {

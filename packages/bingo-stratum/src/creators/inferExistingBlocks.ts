@@ -59,7 +59,8 @@ export const inferExistingBlocks = <OptionsShape extends AnyShape, Refinements>(
       .filter((x) => !!x)
       .reduce(mergeCreations, {});
     const counted = countMatchedFilePaths(files, existingPresetProduction.files);
-    const percentage = counted.matched / counted.created;
+    const total = counted.created + counted.missed;
+    const percentage = total ? counted.matched / total : 0;
 
     if (record) {
       if (percentage > record.percentage) {
