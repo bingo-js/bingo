@@ -2,4 +2,4 @@
 'bingo-fs': patch
 ---
 
-fix: narrow `isFile()` to `CreatedFileEntry` instead of `CreatedEntry`
+The `isFile()` type guard now narrows entries to `CreatedFileEntry`, so TypeScript no longer treats directories as files.
