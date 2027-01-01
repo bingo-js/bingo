@@ -32,8 +32,23 @@ describe(getInstalledPackageVersion, () => {
     expect(actual).toBeUndefined();
   });
 
+  it('returns the version when the package is only resolvable through its exported package.json', async () => {
+    await fs.writeFile(
+      path.join(directory, 'package.json'),
+      JSON.stringify({
+        exports: { './package.json': './package.json' },
+        name: 'create-example',
+        version: '1.2.3',
+      }),
+    );
+
+    const actual = await getInstalledPackageVersion(directory, 'create-example');
+
+    expect(actual).toBe('1.2.3');
+  });
+
   it.each(['create-example', '@scope/create'])(
-    'returns the version when %s is installed in the directory',
+    'returns the version when %s is installed without exporting its package.json',
     async (name) => {
       await writePackage(directory, name, '1.2.3');
 

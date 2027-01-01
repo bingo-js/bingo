@@ -1,17 +1,27 @@
+import { createRequire } from 'node:module';
 import path from 'node:path';
 
 import { readPackage } from 'read-pkg';
 
-import { tryCatchSafe } from '../../utils/tryCatch.ts';
+import { tryCatchSafe, tryCatchSafeSync } from '../../utils/tryCatch.ts';
 
 /**
- * Finds the version of a package that files in a directory would import from node_modules.
- * This reads from disk because packages often don't include their package.json in their exports.
+ * Finds the version of a package that files in a directory would import.
  */
 export const getInstalledPackageVersion = async (
   directory: string,
   packageName: string,
 ): Promise<string | undefined> => {
+  // This resolves from the directory, whereas import() would resolve from Bingo's own install.
+  const require = createRequire(path.resolve(directory, 'package.json'));
+  const exported = tryCatchSafeSync(
+    () => require(`${packageName}/package.json`) as { version?: string },
+  );
+  if (exported?.version) {
+    return exported.version;
+  }
+
+  // Packages that define exports don't always include their package.json.
   let current = path.resolve(directory);
 
   while (true) {

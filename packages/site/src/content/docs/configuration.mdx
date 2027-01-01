@@ -43,7 +43,7 @@ The simplest way to do that is to install the template in your repository and ru
 Commands that download a separate copy, such as `pnpm dlx create-example` or `npx create-example@latest`, also work if all of the following are true:
 
 - The template has an [`about.name`](/build/apis/create-template#about)
-- The template is installed in a `node_modules` directory in your repository or one of its parent directories
+- The template is installed in your repository or one of its parent directories
 - The installed version is the same as the downloaded version
 
 Bingo will then run the installed copy of the template, so that any `refinements` imported from it are applied.

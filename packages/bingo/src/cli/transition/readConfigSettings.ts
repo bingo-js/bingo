@@ -9,10 +9,7 @@ import { getInstalledPackageVersion } from './getInstalledPackageVersion.ts';
 import { templateMismatchError } from './templateMismatchError.ts';
 
 /**
- * Reads the config file, if there is one, and checks that it's for the running template.
- * The config's template might be a separate install of the same version as the running template.
- * If so, the config's template should be the one that's run: refinements can refer to objects
- * from its install, such as Stratum Blocks, which wouldn't be recognized by the running template.
+ * Reads the config file, if provided, and checks that its template matches the running one.
  */
 export const readConfigSettings = async <OptionsShape extends AnyShape, Refinements>(
   configFile: string | undefined,
