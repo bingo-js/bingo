@@ -8,6 +8,7 @@ import type { AnyShape } from '../../types/shapes.ts';
 import type { RequestedSkips } from '../../types/skips.ts';
 import type { Template } from '../../types/templates.ts';
 import type { ClackDisplay } from '../display/createClackDisplay.ts';
+import type { DisplayPackageData } from '../display/runInsideClackDisplay.ts';
 import { runSpinnerTask } from '../display/runSpinnerTask.ts';
 import { logRerunSuggestion } from '../loggers/logRerunSuggestion.ts';
 import { logStartText } from '../loggers/logStartText.ts';
@@ -43,6 +44,7 @@ export interface RunModeTransitionSettings<
   rerunCommand: string;
   skips?: RequestedSkips;
   template: Template<OptionsShape, Refinements>;
+  templatePackageData?: DisplayPackageData;
 }
 
 export const runModeTransition = async <
@@ -59,7 +61,8 @@ export const runModeTransition = async <
   repoVisibility = 'public',
   rerunCommand,
   skips = {},
-  template,
+  template: runningTemplate,
+  templatePackageData,
 }: RunModeTransitionSettings<OptionsShape, Refinements>): Promise<ModeResults> => {
   logStartText('transition', offline);
 
@@ -70,10 +73,10 @@ export const runModeTransition = async <
   });
 
   const repositoryLocator =
-    template.about?.repository &&
-    (await getForkedRepositoryLocator(directory, template.about.repository));
+    runningTemplate.about?.repository &&
+    (await getForkedRepositoryLocator(directory, runningTemplate.about.repository));
 
-  const providedOptions = await parseZodArgs(argv, template.options);
+  const providedOptions = await parseZodArgs(argv, runningTemplate.options);
   if (providedOptions instanceof Error) {
     return { error: providedOptions, status: cliStatuses.error };
   }
@@ -84,11 +87,14 @@ export const runModeTransition = async <
     ...(repoVisibility === 'public' ? {} : { 'repo-visibility': repoVisibility }),
   };
 
-  const loadedConfig = await readConfigSettings(configFile, template);
+  const loadedConfig = await readConfigSettings(configFile, runningTemplate, templatePackageData);
   if (loadedConfig instanceof Error) {
     logRerunSuggestion(rerunCommand, rerunOptions);
     return { error: loadedConfig, status: cliStatuses.error };
   }
+
+  // The config's template may be a separate install that its refinements rely on.
+  const template = loadedConfig?.template ?? runningTemplate;
 
   // Templates infer options from files on disk, so clearing must happen before
   // prepareOptions. It can't be undone, so it's refused on uncommitted changes.

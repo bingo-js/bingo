@@ -13,6 +13,22 @@ vi.mock('../../config/tryImportConfig.js', () => ({
   },
 }));
 
+const mockGetInstalledPackageVersion = vi.fn();
+
+vi.mock('./getInstalledPackageVersion.js', () => ({
+  get getInstalledPackageVersion() {
+    return mockGetInstalledPackageVersion;
+  },
+}));
+
+const createNamedTemplate = () =>
+  createTemplate({
+    about: { name: 'Create Example' },
+    produce: vi.fn(),
+  });
+
+const packageData = { name: 'create-example', version: '1.2.3' };
+
 const template = createTemplate({
   produce: vi.fn(),
 });
@@ -63,7 +79,52 @@ describe(readConfigSettings, () => {
     expect(actual).toEqual(expect.any(Error));
   });
 
-  it('returns a mismatch error when the imported config matches the provided template', async () => {
+  it('returns the config with its own template when a separate install has the same name and version', async () => {
+    const config = createNamedTemplate().createConfig();
+    mockTryImportConfig.mockResolvedValueOnce(config);
+    mockGetInstalledPackageVersion.mockResolvedValueOnce('1.2.3');
+
+    const actual = await readConfigSettings(
+      path.join('app', 'example.config.ts'),
+      createNamedTemplate(),
+      packageData,
+    );
+
+    expect(actual).toBe(config);
+    expect(mockGetInstalledPackageVersion).toHaveBeenCalledExactlyOnceWith(
+      path.resolve('app'),
+      'create-example',
+    );
+  });
+
+  it.each([
+    ['is a different version', '1.0.0', 'uses create-example@1.0.0'],
+    ['has an unknown version', undefined, `couldn't be determined`],
+  ])('returns a mismatch error when a separate install %s', async (_, version, message) => {
+    mockTryImportConfig.mockResolvedValueOnce(createNamedTemplate().createConfig());
+    mockGetInstalledPackageVersion.mockResolvedValueOnce(version);
+
+    const actual = await readConfigSettings(
+      'example.config.ts',
+      createNamedTemplate(),
+      packageData,
+    );
+
+    expect(actual).toEqual(
+      expect.objectContaining({ message: expect.stringContaining(message) as string }),
+    );
+  });
+
+  it('returns a mismatch error without checking versions when the templates are anonymous', async () => {
+    mockTryImportConfig.mockResolvedValueOnce(templateOther.createConfig());
+
+    const actual = await readConfigSettings('example.config.ts', template, packageData);
+
+    expect(actual).toEqual(expect.any(Error));
+    expect(mockGetInstalledPackageVersion).not.toHaveBeenCalled();
+  });
+
+  it('returns the config when the imported config matches the provided template', async () => {
     const config = template.createConfig();
     mockTryImportConfig.mockResolvedValueOnce(config);
 

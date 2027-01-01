@@ -55,4 +55,51 @@ describe(templateMismatchError, () => {
       new Error(`Config file template A is not the same as running template (anonymous).`),
     );
   });
+
+  it('returns a general error when both templates have the same name and packages are not provided', () => {
+    const actual = templateMismatchError(templateNamedA, { ...templateNamedA });
+
+    expect(actual).toEqual(
+      new Error(
+        `Config file and running template have the same name, A, but are not the same object. Are there multiple template versions?`,
+      ),
+    );
+  });
+
+  it('returns an error with both versions when the installed version is known', () => {
+    const actual = templateMismatchError(
+      templateNamedA,
+      { ...templateNamedA },
+      {
+        configFile: 'create-a.config.js',
+        installedVersion: '1.0.0',
+        running: { name: 'create-a', version: '2.0.0' },
+      },
+    );
+
+    expect(actual.message).toBe(
+      [
+        'Config file create-a.config.js uses create-a@1.0.0, but the running version is 2.0.0.',
+        'Either:',
+        '- Run the installed version, such as with: npx create-a',
+        '- Install create-a@2.0.0 in the repository, then re-run',
+      ].join('\n'),
+    );
+  });
+
+  it('returns an error saying the version is undetermined when the installed version is unknown', () => {
+    const actual = templateMismatchError(
+      templateNamedA,
+      { ...templateNamedA },
+      {
+        configFile: 'create-a.config.js',
+        installedVersion: undefined,
+        running: { name: 'create-a', version: '2.0.0' },
+      },
+    );
+
+    expect(actual.message).toContain(
+      `Config file create-a.config.js uses a separate copy of create-a, and it couldn't be determined whether it's the same version as the running one, 2.0.0.`,
+    );
+  });
 });

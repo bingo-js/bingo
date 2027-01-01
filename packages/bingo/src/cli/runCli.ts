@@ -5,6 +5,7 @@ import { z } from 'zod';
 import type { AnyShape } from '../types/shapes.ts';
 import type { Template } from '../types/templates.ts';
 import type { ClackDisplay } from './display/createClackDisplay.ts';
+import type { DisplayPackageData } from './display/runInsideClackDisplay.ts';
 import { getRerunCommand } from './loggers/getRerunCommand.ts';
 import { logHelpText } from './loggers/logHelpText.ts';
 import { logOutro } from './loggers/logOutro.ts';
@@ -37,6 +38,7 @@ export interface RunCliSettings<OptionsShape extends AnyShape = AnyShape, Refine
   from: string;
   rerunFrom?: string;
   template: Template<OptionsShape, Refinements>;
+  templatePackageData?: DisplayPackageData;
   values: RunCliRawValues;
 }
 
@@ -46,6 +48,7 @@ export const runCli = async <OptionsShape extends AnyShape = AnyShape, Refinemen
   from,
   rerunFrom = from,
   template,
+  templatePackageData,
   values,
 }: RunCliSettings<OptionsShape, Refinements>): Promise<typeof cliStatuses.error | ModeResults> => {
   const unknownFlags = getUnknownFlags(values, template.options);
@@ -93,5 +96,6 @@ export const runCli = async <OptionsShape extends AnyShape = AnyShape, Refinemen
     : await runModeTransition({
         ...sharedSettings,
         configFile: productionSettings.configFile,
+        templatePackageData,
       });
 };
