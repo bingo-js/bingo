@@ -97,11 +97,6 @@ export default createTemplate({
 
 This can be useful for locations such as the root [`file` Creation](/build/concepts/creations#files) where a directory (`CreatedDirectory`) is required rather than a file (`CreatedFileEntry`).
 
-:::note
-`handlebarsDirectory()` generates a directory, but its return type is currently `CreatedFileEntry`.
-TypeScript will report a type error for root `files` unless it's suppressed, such as with a `// @ts-expect-error` comment.
-:::
-
 ### `handlebarsFile`
 
 Behaves the same as `handlebars()`, but only supports generating a single file.
