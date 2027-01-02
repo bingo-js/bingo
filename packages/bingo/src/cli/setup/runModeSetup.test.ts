@@ -493,6 +493,36 @@ describe(runModeSetup, () => {
     });
   });
 
+  it('reports the error when prepareGitRepository resolves with an error', async () => {
+    const preparationError = new Error('Push failed.');
+
+    mockPromptForDirectory.mockResolvedValueOnce('test-directory');
+    mockPromptForOptionSchemas.mockResolvedValueOnce({
+      cancelled: false,
+      prompted: {},
+    });
+    mockResolveLocalRepository.mockResolvedValueOnce({
+      remote: { owner: 'user', repository: 'repo' },
+      repositoryType: 'none',
+    });
+    mockRunTemplate.mockResolvedValueOnce({ creation: {} });
+    mockPrepareGitRepository.mockResolvedValueOnce(preparationError);
+
+    const actual = await runModeSetup({
+      argv,
+      display,
+      from,
+      rerunCommand,
+      template,
+    });
+
+    expect(actual).toEqual({
+      outro: cliMessages.leaving,
+      status: cliStatuses.error,
+    });
+    expect(display.logError).toHaveBeenCalledWith(preparationError);
+  });
+
   it('logs a success outro and suggestions when everything succeeds', async () => {
     const suggestions = ['Suggestion.'];
 
