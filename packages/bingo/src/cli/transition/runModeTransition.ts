@@ -16,6 +16,8 @@ import { logRerunSuggestion } from '../loggers/logRerunSuggestion.ts';
 import { logStartText } from '../loggers/logStartText.ts';
 import { cliMessages } from '../messages.ts';
 import { parseZodArgs } from '../parsers/parseZodArgs.ts';
+import { createMissingOptionsError } from '../prompts/createMissingOptionsError.ts';
+import { getMissingOptionNames } from '../prompts/getMissingOptionNames.ts';
 import { promptForOptionSchemas } from '../prompts/promptForOptionSchemas.ts';
 import { resolveRemoteRepositoryFromOrigin } from '../remotes/resolveRemoteRepositoryFromOrigin.ts';
 import type { RepositoryVisibility } from '../remotes/types.ts';
@@ -96,6 +98,14 @@ export const runModeTransition = async <
   }
 
   const existingOptions = { ...loadedConfig?.options, ...providedOptions, directory };
+
+  // Without a prepare() to infer options, any missing ones are known before clearing.
+  if (!process.stdin.isTTY && !template.prepare) {
+    const missing = await getMissingOptionNames(template.options, existingOptions);
+    if (missing.length) {
+      return { error: createMissingOptionsError(missing), status: cliStatuses.error };
+    }
+  }
 
   // Templates infer options from files on disk, so clearing must happen before
   // prepareOptions. It can't be undone, so it's refused on uncommitted changes.
@@ -184,6 +194,9 @@ export const runModeTransition = async <
     provided: existingOptions,
     system,
   });
+  if (baseOptions instanceof Error) {
+    return { error: baseOptions, status: cliStatuses.error };
+  }
   if (baseOptions.cancelled) {
     logRerunSuggestion(rerunCommand, baseOptions.prompted);
     return { status: cliStatuses.cancelled };

@@ -1,4 +1,5 @@
 import * as prompts from '@clack/prompts';
+import { withoutUndefinedProperties } from 'without-undefined-properties';
 
 import type { AnyShape, InferredObject, ProvidedOptions } from '../../types/shapes.ts';
 import type { SystemContext } from '../../types/system.ts';
@@ -6,6 +7,8 @@ import type { Template } from '../../types/templates.ts';
 import { getSchemaDefaultValue } from '../../utils/getSchemaDefaultValue.ts';
 import { getSchemaDescription } from '../../utils/getSchemaDescription.ts';
 import { coerceValue } from '../parsers/parseZodArgs.ts';
+import { createMissingOptionsError } from './createMissingOptionsError.ts';
+import { getMissingOptionNames } from './getMissingOptionNames.ts';
 import { promptForOptionSchema } from './promptForOptionSchema.ts';
 
 export type PromptedOptions<Options extends object> =
@@ -37,7 +40,7 @@ export interface PromptForOptionsSettings<OptionsShape extends AnyShape> {
 export const promptForOptionSchemas = async <OptionsShape extends AnyShape, Refinements>(
   template: Template<OptionsShape, Refinements>,
   { existing, provided, system }: PromptForOptionsSettings<OptionsShape>,
-): Promise<PromptedOptions<InferredObject<OptionsShape>>> => {
+): Promise<Error | PromptedOptions<InferredObject<OptionsShape>>> => {
   type Options = InferredObject<OptionsShape>;
 
   const { directory } = system;
@@ -47,13 +50,23 @@ export const promptForOptionSchemas = async <OptionsShape extends AnyShape, Refi
   };
   const prompted: Record<string, unknown> = {};
 
+  if (!process.stdin.isTTY) {
+    const missing = await getMissingOptionNames(template.options, {
+      ...completed,
+      ...withoutUndefinedProperties({ ...provided }),
+    });
+    if (missing.length) {
+      return createMissingOptionsError(missing);
+    }
+  }
+
   for (const [key, schema] of Object.entries(template.options)) {
     if (completed[key] !== undefined || provided[key] !== undefined) {
       continue;
     }
 
     const defaultValue = getSchemaDefaultValue(schema);
-    if (defaultValue === undefined) {
+    if (defaultValue === undefined || !process.stdin.isTTY) {
       const omitted = await schema.safeParseAsync(undefined);
       if (omitted.success) {
         // z.coerce.string() allows undefined, but only by converting it to 'undefined'.

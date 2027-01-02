@@ -16,6 +16,8 @@ import { logRerunSuggestion } from '../loggers/logRerunSuggestion.ts';
 import { logStartText } from '../loggers/logStartText.ts';
 import { cliMessages } from '../messages.ts';
 import { parseZodArgs } from '../parsers/parseZodArgs.ts';
+import { createMissingOptionsError } from '../prompts/createMissingOptionsError.ts';
+import { getMissingOptionNames } from '../prompts/getMissingOptionNames.ts';
 import { promptForDirectory } from '../prompts/promptForDirectory.ts';
 import { promptForOptionSchemas } from '../prompts/promptForOptionSchemas.ts';
 import type { RepositoryVisibility } from '../remotes/types.ts';
@@ -78,11 +80,32 @@ export const runModeSetup = async <
     providedEntries.filter(([key]) => key in template.options),
   ) as ProvidedOptions<OptionsShape>;
 
+  if (!process.stdin.isTTY) {
+    // prepare() might infer template options, but only once there's a directory to run it in.
+    // The directory is checked on its own, and the repository defaults to it.
+    const missing = template.prepare
+      ? []
+      : (await getMissingOptionNames(template.options, providedOptions)).filter(
+          (name) => name !== 'directory' && name !== 'repository',
+        );
+
+    if (!requestedDirectory) {
+      missing.push('directory');
+    }
+
+    if (missing.length) {
+      return { error: createMissingOptionsError(missing), status: cliStatuses.error };
+    }
+  }
+
   const directory = await promptForDirectory({
     requestedDirectory,
     requestedRepository,
     template,
   });
+  if (directory instanceof Error) {
+    return { error: directory, status: cliStatuses.error };
+  }
   if (directory === undefined) {
     return { status: cliStatuses.cancelled };
   }
@@ -127,6 +150,9 @@ export const runModeSetup = async <
     provided: providedTemplateOptions,
     system,
   });
+  if (baseOptions instanceof Error) {
+    return { error: baseOptions, status: cliStatuses.error };
+  }
   if (baseOptions.cancelled) {
     logRerunSuggestion(rerunCommand, baseOptions.prompted);
     return { status: cliStatuses.cancelled };
