@@ -7,7 +7,7 @@ import { createTrackingBranches } from './createTrackingBranches.ts';
 export const prepareGitRepository = async (
   locator: RepositoryLocator | undefined,
   runner: SystemRunner,
-): Promise<void> => {
+): Promise<Error | undefined> => {
   await createTrackingBranches(locator, runner);
-  await createInitialCommit(runner, { push: !!locator });
+  return await createInitialCommit(runner, { push: !!locator });
 };

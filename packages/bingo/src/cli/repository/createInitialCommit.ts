@@ -1,4 +1,4 @@
-import type { SystemRunner } from 'bingo-systems';
+import type { SystemRunner, SystemRunnerResult } from 'bingo-systems';
 
 export interface CreateInitialCommitSettings {
   /** Hash of the commit to replace, both locally and on the remote. */
@@ -12,19 +12,33 @@ export const createInitialCommit = async (
   { amend, force = true, push }: CreateInitialCommitSettings,
 ): Promise<Error | undefined> => {
   const lease = amend ? ` --force-with-lease=main:${amend}` : '';
+  const results: SystemRunnerResult[] = [];
 
-  await runner('git add -A');
-  await runner(
+  for (const command of [
+    `git add -A`,
     `git commit --message feat:\\ initialized\\ repo\\ ✨ ${amend ? '--amend ' : ''}--no-gpg-sign`,
-  );
+    ...(push ? [`git push -u origin main${force ? ' --force' : lease}`] : []),
+  ]) {
+    results.push(await runner(command));
+  }
 
-  if (!push) {
+  const [, committed, pushed] = results;
+
+  // Committing fails when there's nothing to commit, so that alone isn't reported.
+  if (!push || !pushed.failed) {
     return undefined;
   }
 
-  const pushed = await runner(`git push -u origin main${force ? ' --force' : lease}`);
+  // Pushing fails when there's nothing to push, such as in setup mode with --skip-files.
+  if (committed.failed) {
+    const files = await runner('git ls-files --cached --others --exclude-standard');
+    if (!files.failed && !files.stdout) {
+      return undefined;
+    }
+  }
 
-  return pushed.failed
-    ? new Error('Could not push to the main branch on GitHub.', { cause: pushed })
-    : undefined;
+  return new AggregateError(
+    results.filter((result) => result.failed),
+    'Could not push to the main branch on GitHub.',
+  );
 };

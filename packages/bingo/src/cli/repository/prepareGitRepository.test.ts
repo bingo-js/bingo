@@ -35,4 +35,13 @@ describe(prepareGitRepository, () => {
       push: false,
     });
   });
+
+  it('returns the error from createInitialCommit', async () => {
+    const error = new Error('Oh no!');
+    mockCreateInitialCommit.mockResolvedValueOnce(error);
+
+    const actual = await prepareGitRepository(undefined, vi.fn());
+
+    expect(actual).toBe(error);
+  });
 });

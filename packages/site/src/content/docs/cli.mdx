@@ -101,8 +101,10 @@ Defaults to whether an `origin` Git remote already exists in the repository.
 
 When enabled, Bingo will:
 
-- Create a remote repository on GitHub if one does not exist, adding it as the `origin` remote
+- Create a remote repository on GitHub if one does not exist, adding it as the `origin` remote and pushing local files to its `main` branch
 - Apply any network requests specified by the template to the remote repository
+
+To create a remote repository for an existing local Git repository, its `main` branch must be checked out.
 
 When disabled, Bingo will not create a remote repository and will skip requests ([`--skip-requests`](#--skip-requests) will default to `true`).
 

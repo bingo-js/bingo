@@ -22,6 +22,7 @@ import { createInitialCommit } from '../repository/createInitialCommit.ts';
 import { getGitHubInitialCommit } from '../repository/getGitHubInitialCommit.ts';
 import { listIgnoredFiles } from '../repository/listIgnoredFiles.ts';
 import { resolveLocalRepository } from '../repository/resolveLocalRepository.ts';
+import { validateBranchForRemote } from '../repository/validateBranchForRemote.ts';
 import { cliStatuses } from '../status.ts';
 import type { ModeResults } from '../types.ts';
 import { clearTemplateFiles } from './clearTemplateFiles.ts';
@@ -86,7 +87,7 @@ export const runModeTransition = async <
     ...(repoVisibility === 'public' ? {} : { 'repo-visibility': repoVisibility }),
   };
 
-  const loadedConfig = await readConfigSettings(configFile, directory, template);
+  const loadedConfig = await readConfigSettings(configFile, template);
   if (loadedConfig instanceof Error) {
     logRerunSuggestion(rerunCommand, rerunOptions);
     return { error: loadedConfig, status: cliStatuses.error };
@@ -126,6 +127,12 @@ export const runModeTransition = async <
         ),
         status: cliStatuses.error,
       };
+    }
+
+    const branchError = requestedRemote && (await validateBranchForRemote(system.runner));
+    if (branchError) {
+      logRerunSuggestion(rerunCommand, rerunOptions);
+      return { error: branchError, status: cliStatuses.error };
     }
 
     const cleared = await runSpinnerTask(

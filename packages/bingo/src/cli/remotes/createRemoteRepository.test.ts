@@ -91,6 +91,19 @@ describe(createRemoteRepository, () => {
     );
   });
 
+  it('ignores a push failure from preparing the local repository', async () => {
+    mockPrepareGitRepository.mockResolvedValueOnce(new Error('Push failed.'));
+
+    const actual = await createRemoteRepository(
+      stubDisplay,
+      stubLocator,
+      stubSystem,
+      {} as Template,
+    );
+
+    expect(actual).toBe(undefined);
+  });
+
   it('creates a private GitHub repository when private visibility is requested', async () => {
     mockNewGitHubRepository.mockClear();
 

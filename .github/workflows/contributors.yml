@@ -20,6 +20,6 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - uses: $/.github/actions/setup
-      - uses: JoshuaKGoldberg/all-contributors-auto-action@v0.7.0
+      - uses: JoshuaKGoldberg/all-contributors-auto-action@v0.9.1
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

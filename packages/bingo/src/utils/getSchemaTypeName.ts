@@ -18,14 +18,12 @@ export const getSchemaTypeName = (schema: z.ZodType): string => {
         .join(' | ');
 
     case 'union':
-      return (
-        (def as z.core.$ZodUnionDef).options
-          .map((constituent) => getSchemaTypeName(constituent as z.ZodType))
-          // TODO: Once these can be parsed as args, reuse that here...
-          // https://github.com/bingo-js/bingo/issues/285
-          .filter((typeName) => !['object', 'record'].includes(typeName))
-          .join(' | ')
-      );
+      return (def as z.core.$ZodUnionDef).options
+        .map((constituent) => getSchemaTypeName(constituent as z.ZodType))
+        // TODO: Once these can be parsed as args, reuse that here...
+        // https://github.com/bingo-js/bingo/issues/285
+        .filter((typeName) => !['object', 'record'].includes(typeName))
+        .join(' | ');
 
     default:
       return def.type;

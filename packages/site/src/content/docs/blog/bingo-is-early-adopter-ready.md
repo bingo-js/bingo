@@ -72,11 +72,13 @@ export default createTemplate({
   },
   produce({ options }) {
     return {
-      'package.json': JSON.stringify({
-        name: options.name,
-        repository: `github:${options.owner}/${options.repository}`,
-      }),
-      'README.md': `# ${options.repository}\n\nHello, world!`,
+      files: {
+        'package.json': JSON.stringify({
+          name: options.repository,
+          repository: `github:${options.owner}/${options.repository}`,
+        }),
+        'README.md': `# ${options.repository}\n\nHello, world!`,
+      },
     };
   },
 });

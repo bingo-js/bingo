@@ -7,6 +7,7 @@ import { createSystemContextWithAuth } from '../contexts/createSystemContextWith
 import { produceTemplate } from '../producers/produceTemplate.ts';
 import type { Creation } from '../types/creations.ts';
 import type { ProductionMode } from '../types/modes.ts';
+import type { TemplateSettingsArgs } from '../types/settings.ts';
 import type { AnyShape, InferredObject } from '../types/shapes.ts';
 import type { RequestedSkips } from '../types/skips.ts';
 import type { Template } from '../types/templates.ts';
@@ -63,12 +64,18 @@ export interface RunTemplateSettings<
  * Generates and applies Creation output for a template.
  * @template OptionsShape Schemas of options the template takes in.
  * @template Refinements Any optional customizations from a template-specific config file.
+ * @param template Template to run.
+ * @param args Settings to run the template with, only required if the template has required options.
  * @see {@link https://www.create.bingo/build/apis/run-template}
  */
-export const runTemplate = async <OptionsShape extends AnyShape, Refinements>(
+export async function runTemplate<OptionsShape extends AnyShape, Refinements>(
   template: Template<OptionsShape, Refinements>,
-  settings: RunTemplateSettings<OptionsShape, Refinements>,
-): Promise<Partial<Creation>> => {
+  ...args: TemplateSettingsArgs<OptionsShape, RunTemplateSettings<OptionsShape, Refinements>>
+): Promise<Partial<Creation>>;
+export async function runTemplate(
+  template: Template<AnyShape, object>,
+  settings: Partial<RunTemplateSettings<AnyShape, object>> = {},
+): Promise<Partial<Creation>> {
   const { directory = '.', offline, skips = {} } = settings;
 
   if (!skips.files) {
@@ -87,4 +94,4 @@ export const runTemplate = async <OptionsShape extends AnyShape, Refinements>(
   // Add new suggestions generated as part of the creation run
   const suggestions = [...(creation.suggestions ?? []), ...result.newSuggestions];
   return suggestions.length ? { ...creation, suggestions } : creation;
-};
+}

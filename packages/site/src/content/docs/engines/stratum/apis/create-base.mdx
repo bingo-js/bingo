@@ -8,7 +8,7 @@ That object provides granular APIs for each of the layers:
 
 - [`createBlock`](#createblock): creates a new [Block](/engines/stratum/concepts/blocks) for the Base
 - [`createPreset`](#createpreset): creates a new [Preset](/engines/stratum/concepts/presets) for the Base
-- [`createTemplate`](#createtemplate): creates a new [Template](/engines/stratum/concepts/templates) for the Base
+- [`createStratumTemplate`](#createtemplate): creates a new [Template](/engines/stratum/concepts/templates) for the Base
 
 ## `createBase`
 
@@ -27,6 +27,7 @@ For example, this Base defines a required `name` string and optional `value` num
 
 ```ts
 import { createBase } from 'bingo-stratum';
+import { z } from 'zod';
 
 export const base = createBase({
   options: {
@@ -61,7 +62,11 @@ export const base = createBase({
   },
   prepare: ({ take }) => {
     return {
-      name: async () => (await take(inputFromFileJson, { fileName: 'package.json' })).name,
+      name: async () => {
+        const packageData = await take(inputFromFileJson, { filePath: 'package.json' });
+
+        return packageData instanceof Error ? undefined : (packageData as { name?: string }).name;
+      },
     };
   },
 });
@@ -109,7 +114,7 @@ base.createBlock({
 ### `props` {#createblock-props}
 
 Block Definitions may include a `props` object defining [Zod](https://zod.dev) values as its properties.
-Whenever a new instance of a Block with props is constructed, those values must be provided to it.
+Each of those values must be optional or have a default, as other Blocks might not provide them.
 
 For example, this Prettier block optionally allows adding in any plugins with a `plugins` arg:
 
@@ -122,7 +127,7 @@ export const blockPrettier = base.createBlock({
   props: {
     plugins: z.array(z.string()).optional(),
   },
-  produce: async ({ props }) => {
+  produce: ({ props }) => {
     return {
       files: {
         '.prettierrc.json':
@@ -158,13 +163,13 @@ export const blockPrettier = base.createBlock({
     plugins: z.array(z.string()).optional(),
   },
   intake: ({ files }) => {
-    const existingConfig = files['.prettierrc.json']?.[0];
+    const existingConfig = files['.prettierrc.json'];
 
     return {
-      plugins: existingConfig && JSON.parse(existingConfig).plugins,
+      plugins: Array.isArray(existingConfig) ? JSON.parse(existingConfig[0]).plugins : undefined,
     };
   },
-  produce: async ({ props }) => {
+  produce: ({ props }) => {
     // ...
   },
 });
@@ -180,7 +185,7 @@ For example, this Block creates a starter `index.js` file when first run:
 ```ts
 import { base } from './base';
 
-export const blockStarterFile = createBlock({
+export const blockStarterFile = base.createBlock({
   setup: () => {
     return {
       files: {
@@ -201,10 +206,10 @@ For example, this Block deletes any already-existing test config files when run 
 ```ts
 import { base } from './base';
 
-export const blockConfigFiles = createBlock({
+export const blockConfigFiles = base.createBlock({
   transition: () => {
     return {
-      commands: ['rm .mocha* jest.config.* vitest.config.*'],
+      scripts: ['npx rimraf --glob .mocha* jest.config.* vitest.config.*'],
     };
   },
 });
@@ -242,17 +247,17 @@ export const blockKnip = base.createBlock({
 
 A Preset Definition is an object containing:
 
-- [`about`](#createpreset-about) _(optional)_: tooling metadata for the Preset
+- [`about`](#createpreset-about) _(required)_: tooling metadata for the Preset, including its name
 - [`blocks`](#createpreset-blocks) _(required)_: any number of [Blocks](/engines/stratum/concepts/blocks) run by the Preset
 
 ### `about` {#createpreset-about}
 
 Metadata about the Preset that can be used by tooling to describe it.
 
-This is an object containing any of:
+This is an object containing:
 
-- `description`: a sentence describing what the Preset does
-- `name`: what to refer to the Preset as
+- `description` _(optional)_: a sentence describing what the Preset does
+- `name` _(required)_: what to refer to the Preset as
 
 For example, this Preset describes itself as setting up a bare-bones TypeScript monorepo:
 
@@ -282,21 +287,24 @@ import { blockBuilds } from './blockBuilds';
 import { blockTests } from './blockTests';
 
 base.createPreset({
+  about: {
+    name: 'Common',
+  },
   blocks: [blockBuilds, blockTests],
 });
 ```
 
 The Blocks provided to a Preset must be created from the same root [Base](/engines/stratum/concepts/bases).
 
-## `createTemplate`
+## `createStratumTemplate` {#createtemplate}
 
-[Templates](/engines/stratum/concepts/templates) can be created by the `createTemplate()` function of a [Base](/engines/stratum/concepts/bases).
-`createTemplate()` takes in a _Template Definition_ and returns a _Template_.
+[Templates](/engines/stratum/concepts/templates) can be created by the `createStratumTemplate()` function of a [Base](/engines/stratum/concepts/bases).
+`createStratumTemplate()` takes in a _Template Definition_ and returns a _Template_.
 
 A Template Definition is an object containing:
 
 - [`about`](#createtemplate-about) _(optional)_: tooling metadata for the Template
-- [`presets`](#createtemplate-presets) _(required)_: an array of objects for the Presets available with the Template
+- [`presets`](#createtemplate-presets) _(required)_: an array of the Presets available with the Template
 - [`suggested`](#createtemplate-suggested) _(optional)_: Which Preset should be selected by default in CLIs
 
 ### `about` {#createtemplate-about}
@@ -314,7 +322,7 @@ For example, this Template describes itself as a solution for TypeScript reposit
 ```ts
 import { base } from './base';
 
-base.createTemplate({
+base.createStratumTemplate({
   about: {
     description: 'One-stop shop for the latest and greatest TypeScript tooling.',
     name: 'Create TypeScript App',
@@ -340,15 +348,16 @@ This is the same `about` field as the general Bingo [`createTemplate` API](/buil
 Sets up lazily loaded default values for options.
 Receives an [Options Context](/build/details/contexts#options-contexts) and returns values or lazy functions for options values.
 
-Templates can optionally define a `prepare()` function that provides fallback values for options.
+Stratum Templates use the [`prepare()` function of their Base](#createbase-prepare) to provide fallback values for options.
 Those values will be used if the user doesn't provide explicit values during creation.
 
-For example, this template defaults its `value` option to `"default"` if not provided:
+For example, templates created from this Base default their `value` option to `"default"` if not provided:
 
 ```ts
-import { createTemplate } from 'bingo';
+import { createBase } from 'bingo-stratum';
+import { z } from 'zod';
 
-export default createTemplate({
+export const base = createBase({
   options: {
     value: z.string().optional(),
   },
@@ -357,13 +366,10 @@ export default createTemplate({
       value: 'default',
     };
   },
-  produce: () => {
-    // ...
-  },
 });
 ```
 
-Running that template without an explicit `--value` would be equivalent to running with `--value "default"`.
+Running one of those templates without an explicit `--value` would be equivalent to running with `--value "default"`.
 
 #### Preset Inference
 
@@ -375,10 +381,7 @@ If Preset with the greatest percentage matches 35% or more of its created files,
 
 The Presets users can choose from with the Template, in order of how they should be listed.
 
-Each element in the array is an object containing:
-
-- `label` _(required)_: a brief name for the Preset for text displays
-- `preset` _(required)_: the Preset itself
+Each Preset is listed using the `name` from its [`about`](#createpreset-about).
 
 For example, this Template allows choosing between two Presets for TypeScript apps:
 
@@ -387,14 +390,11 @@ import { base } from './base';
 import { presetCommon } from './presetCommon';
 import { presetEverything } from './presetEverything';
 
-export const templateTypeScriptApp = base.createTemplate({
+export const templateTypeScriptApp = base.createStratumTemplate({
   about: {
     name: 'TypeScript App',
   },
-  presets: [
-    { label: 'Common', preset: presetCommon },
-    { label: 'Everything', preset: presetEverything },
-  ],
+  presets: [presetCommon, presetEverything],
 });
 ```
 
@@ -402,7 +402,7 @@ export const templateTypeScriptApp = base.createTemplate({
 
 The suggested Preset to select for users by default, if not the first in the array.
 
-This should be the same values as under [`presets`](#createtemplate-presets).
+This should be one of the values under [`presets`](#createtemplate-presets).
 
 For example, this Template defaults to the `"Common"` Preset:
 
@@ -411,11 +411,8 @@ import { base } from './base';
 import { presetCommon } from './presetCommon';
 import { presetEverything } from './presetEverything';
 
-export const templateTypeScriptApp = base.createTemplate({
-  presets: [
-    { label: 'Common', preset: presetCommon },
-    { label: 'Everything', preset: presetEverything },
-  ],
+export const templateTypeScriptApp = base.createStratumTemplate({
+  presets: [presetCommon, presetEverything],
   suggested: presetCommon,
 });
 ```
