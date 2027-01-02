@@ -168,6 +168,26 @@ describe(runCli, () => {
     expect(mockRunModeTransition).toHaveBeenCalled();
   });
 
+  it('provides skipClear when --skip-clear is provided', async () => {
+    mockReadProductionSettings.mockResolvedValueOnce({
+      mode: 'transition',
+    });
+
+    await runCli({
+      argv,
+      display: createClackDisplay(),
+      from: '',
+      template,
+      values: {
+        'skip-clear': true,
+      },
+    });
+
+    expect(mockRunModeTransition).toHaveBeenCalledWith(
+      expect.objectContaining({ skipClear: true }),
+    );
+  });
+
   it('provides skips.files when --skip-files is provided', async () => {
     mockReadProductionSettings.mockResolvedValueOnce({
       mode: 'setup',

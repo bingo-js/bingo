@@ -11,6 +11,7 @@ export interface RunCliRawValues {
   remote?: boolean | string | undefined;
   'repo-visibility'?: boolean | string | undefined;
   repository?: boolean | string | undefined;
+  'skip-clear'?: boolean | string | undefined;
   'skip-files'?: boolean | string | undefined;
   'skip-requests'?: boolean | string | undefined;
   'skip-scripts'?: boolean | string | undefined;

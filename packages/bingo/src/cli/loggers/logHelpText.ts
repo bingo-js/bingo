@@ -77,6 +77,12 @@ export const logHelpText = <OptionsShape extends AnyShape, Refinements>(
       type: 'string',
     },
     {
+      examples: ['--skip-clear'],
+      flag: '--skip-clear',
+      text: "Whether transition mode should skip clearing files and Git tags, and amending the last commit, in the template's own repository or one made from it.",
+      type: 'boolean',
+    },
+    {
       examples: ['--skip-files'],
       flag: '--skip-files',
       text: 'Whether to skip creating files on disk.',

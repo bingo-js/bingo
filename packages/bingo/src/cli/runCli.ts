@@ -26,6 +26,7 @@ const valuesSchema = z.object({
   remote: z.boolean().optional(),
   'repo-visibility': z.enum(['public', 'private', 'internal']).optional(),
   repository: z.string().optional(),
+  'skip-clear': z.boolean().optional(),
   'skip-files': z.boolean().optional(),
   'skip-requests': z.boolean().optional(),
   'skip-scripts': z.boolean().optional(),
@@ -93,5 +94,6 @@ export const runCli = async <OptionsShape extends AnyShape = AnyShape, Refinemen
     : await runModeTransition({
         ...sharedSettings,
         configFile: productionSettings.configFile,
+        skipClear: validatedValues['skip-clear'],
       });
 };

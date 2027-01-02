@@ -55,6 +55,14 @@ When running a Bingo template in transition mode, it will:
    - If this was a fresh template repository clone, create and push an initial commit
 3. Apply the template's creations to the repository
 
+A repository is considered freshly cloned if it directly contains a `.git` directory and its `package.json` has the same `repository` as the template's [`about.repository`](/build/apis/create-template#about).
+Subdirectories and linked worktrees don't contain that directory, so they're always updated in place.
+
+:::caution
+The template's own repository also matches that check.
+Use [`--skip-clear`](/cli#--skip-clear) to keep its files, tags, and commits when running the template at its root.
+:::
+
 For example, to update an existing repository to the latest [`@mfaith/create`](https://github.com/michaelfaith/mfaith-create):
 
 <PackageManagers type="dlx" pkg="@mfaith/create" />

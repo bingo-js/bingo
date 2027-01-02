@@ -9,6 +9,7 @@ import type { RequestedSkips } from '../../types/skips.ts';
 import type { Template } from '../../types/templates.ts';
 import type { ClackDisplay } from '../display/createClackDisplay.ts';
 import { runSpinnerTask } from '../display/runSpinnerTask.ts';
+import { getGitRepositoryType } from '../getGitRepositoryType.ts';
 import { logRerunSuggestion } from '../loggers/logRerunSuggestion.ts';
 import { logStartText } from '../loggers/logStartText.ts';
 import { cliMessages } from '../messages.ts';
@@ -41,6 +42,7 @@ export interface RunModeTransitionSettings<
   remote?: boolean;
   repoVisibility?: RepositoryVisibility;
   rerunCommand: string;
+  skipClear?: boolean;
   skips?: RequestedSkips;
   template: Template<OptionsShape, Refinements>;
 }
@@ -58,6 +60,7 @@ export const runModeTransition = async <
   remote: requestedRemote,
   repoVisibility = 'public',
   rerunCommand,
+  skipClear = false,
   skips = {},
   template,
 }: RunModeTransitionSettings<OptionsShape, Refinements>): Promise<ModeResults> => {
@@ -69,17 +72,29 @@ export const runModeTransition = async <
     offline,
   });
 
-  const repositoryLocator =
-    template.about?.repository &&
-    (await getForkedRepositoryLocator(directory, template.about.repository));
+  const forkedLocator =
+    !skipClear && template.about?.repository
+      ? await getForkedRepositoryLocator(directory, template.about.repository)
+      : undefined;
+  const repositoryType = forkedLocator && (await getGitRepositoryType(system.runner));
+
+  // Other packages in the template's own monorepo have the same package.json repository,
+  // but a repository made from the template is always the root of its Git repository.
+  const repositoryLocator = repositoryType === 'subdirectory' ? undefined : forkedLocator;
 
   const providedOptions = await parseZodArgs(argv, template.options);
   if (providedOptions instanceof Error) {
     return { error: providedOptions, status: cliStatuses.error };
   }
 
+  // Without these, re-running could clear a different directory than this run updated.
+  const rerunFlags = {
+    ...(directory === '.' ? {} : { directory, mode: 'transition' }),
+    ...(skipClear ? { 'skip-clear': true } : {}),
+  };
   const rerunOptions = {
     ...providedOptions,
+    ...rerunFlags,
     ...(requestedRemote ? { remote: true } : {}),
     ...(repoVisibility === 'public' ? {} : { 'repo-visibility': repoVisibility }),
   };
@@ -93,13 +108,14 @@ export const runModeTransition = async <
   // Templates infer options from files on disk, so clearing must happen before
   // prepareOptions. It can't be undone, so it's refused on uncommitted changes.
   if (repositoryLocator) {
-    const uncommittedChanges = await checkUncommittedChanges(system.runner);
+    const uncommittedChanges =
+      repositoryType === 'root' ? await checkUncommittedChanges(system.runner) : 'unknown';
     if (uncommittedChanges !== 'clean') {
       logRerunSuggestion(rerunCommand, rerunOptions);
       return {
         error: new Error(
           uncommittedChanges === 'changes'
-            ? `Transitioning a repository cloned from ${repositoryLocator} clears all of its files, but this one has uncommitted changes. Commit or stash them, then re-run.`
+            ? `Transitioning a repository cloned from ${repositoryLocator} clears all of its files, but this one has uncommitted changes. Commit or stash them, then re-run. Or, use --skip-clear to update it in place.`
             : `Transitioning a repository cloned from ${repositoryLocator} clears all of its files, but it couldn't be determined whether this one has uncommitted changes. Make sure git is installed and this is a git repository, then re-run.`,
         ),
         status: cliStatuses.error,
@@ -118,7 +134,7 @@ export const runModeTransition = async <
                 ...(ignoredFiles.length > maxListedIgnoredFiles
                   ? [`- ...and ${String(ignoredFiles.length - maxListedIgnoredFiles)} more`]
                   : []),
-                'Move or delete them, then re-run.',
+                'Move or delete them, then re-run. Or, use --skip-clear to update it in place.',
               ].join('\n')
             : `Transitioning a repository cloned from ${repositoryLocator} clears all of its files, but it couldn't be determined whether this one has files ignored by Git. Make sure git is installed and this is a git repository, then re-run.`,
         ),
@@ -168,8 +184,11 @@ export const runModeTransition = async <
     existing: { ...providedOptions, ...preparedOptions },
     system,
   });
+  const promptedOptions = Object.keys(baseOptions.prompted).length
+    ? { ...baseOptions.prompted, ...rerunFlags }
+    : {};
   if (baseOptions.cancelled) {
-    logRerunSuggestion(rerunCommand, baseOptions.prompted);
+    logRerunSuggestion(rerunCommand, promptedOptions);
     return { status: cliStatuses.cancelled };
   }
 
@@ -182,7 +201,7 @@ export const runModeTransition = async <
   );
 
   if (remote instanceof Error) {
-    logRerunSuggestion(rerunCommand, baseOptions.prompted);
+    logRerunSuggestion(rerunCommand, promptedOptions);
     return { status: cliStatuses.error };
   }
 
@@ -214,7 +233,7 @@ export const runModeTransition = async <
       }),
   );
   if (creation instanceof Error) {
-    logRerunSuggestion(rerunCommand, baseOptions.prompted);
+    logRerunSuggestion(rerunCommand, promptedOptions);
     return {
       outro: cliMessages.leaving,
       status: cliStatuses.error,
@@ -236,7 +255,7 @@ export const runModeTransition = async <
         )
       : undefined;
 
-  logRerunSuggestion(rerunCommand, baseOptions.prompted);
+  logRerunSuggestion(rerunCommand, promptedOptions);
 
   return commit instanceof Error
     ? {
