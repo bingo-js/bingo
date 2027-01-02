@@ -369,4 +369,26 @@ describe(parseZodArgs, () => {
 
     expect(await parseZodArgs(['--value=abc'], options)).toBeInstanceOf(Error);
   });
+
+  test("Bingo's own flags with separate values", async () => {
+    const args = ['--mode', 'transition', '--owner', 'abc', '--skip-files', '--value', 'def'];
+    const options = { value: z.string() };
+
+    expect(await parseZodArgs(args, options)).toEqual({
+      mode: 'transition',
+      owner: 'abc',
+      'skip-files': true,
+      value: 'def',
+    });
+  });
+
+  test("options with the same names as Bingo's own flags", async () => {
+    const args = ['--offline', 'abc', '--owner', 'def', '--owner', 'ghi'];
+    const options = { offline: z.string(), owner: z.array(z.string()) };
+
+    expect(await parseZodArgs(args, options)).toEqual({
+      offline: 'abc',
+      owner: ['def', 'ghi'],
+    });
+  });
 });

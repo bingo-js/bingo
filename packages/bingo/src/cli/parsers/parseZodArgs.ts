@@ -10,6 +10,7 @@ import {
 import type { z } from 'zod';
 
 import type { AnyShape, InferredObject } from '../../types/shapes.ts';
+import { cliArgsOptions } from '../cliArgsOptions.ts';
 
 export const parseZodArgs = async <OptionsShape extends AnyShape>(
   args: string[],
@@ -27,7 +28,7 @@ export const parseZodArgs = async <OptionsShape extends AnyShape>(
 
   const { values } = parseArgs({
     args,
-    options: argsOptions,
+    options: { ...cliArgsOptions, ...argsOptions },
     strict: false,
   });
   const parsed: Record<string, unknown> = { ...values };
