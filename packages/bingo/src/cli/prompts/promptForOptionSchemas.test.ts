@@ -1,5 +1,5 @@
 import type { Octokit } from 'octokit';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 
 import { createTemplate } from '../../creators/createTemplate.ts';
@@ -42,6 +42,10 @@ const system: SystemContext = {
 };
 
 describe(promptForOptionSchemas, () => {
+  beforeEach(() => {
+    process.stdin.isTTY = true;
+  });
+
   it('does not prompt when an optional option has no default', async () => {
     const template = createTemplate({
       options: { value: z.string().optional() },
@@ -120,5 +124,45 @@ describe(promptForOptionSchemas, () => {
     });
 
     expect(actual).toEqual({ cancelled: true, prompted: {} });
+  });
+
+  it('uses defaults without prompting when there is no terminal', async () => {
+    process.stdin.isTTY = false;
+    const template = createTemplate({
+      options: { existing: z.string(), value: z.string().default('abc') },
+      produce: vi.fn(),
+    });
+
+    const actual = await promptForOptionSchemas(template, {
+      existing: { existing: 'def' },
+      system,
+    });
+
+    expect(actual).toEqual({
+      cancelled: false,
+      completed: { directory, existing: 'def', value: 'abc' },
+      prompted: {},
+    });
+    expect(mockPromptForOptionSchema).not.toHaveBeenCalled();
+  });
+
+  it('returns an error without prompting when required options are missing and there is no terminal', async () => {
+    process.stdin.isTTY = false;
+    const template = createTemplate({
+      options: { first: z.string(), second: z.number(), value: z.string().default('abc') },
+      produce: vi.fn(),
+    });
+
+    const actual = await promptForOptionSchemas(template, {
+      existing: {},
+      system,
+    });
+
+    expect(actual).toEqual(
+      expect.objectContaining({
+        message: expect.stringContaining('Missing required options: --first, --second.'),
+      }),
+    );
+    expect(mockPromptForOptionSchema).not.toHaveBeenCalled();
   });
 });

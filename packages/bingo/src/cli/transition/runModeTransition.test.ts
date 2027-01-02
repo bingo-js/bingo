@@ -1,6 +1,6 @@
 import path from 'node:path';
 
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 
 import { createTemplate } from '../../creators/createTemplate.ts';
@@ -199,6 +199,10 @@ const promptedOptions = {
 };
 
 describe(runModeTransition, () => {
+  beforeEach(() => {
+    process.stdin.isTTY = true;
+  });
+
   it('reads the config file without adding the directory to its path when a directory is provided', async () => {
     const configFile = path.join('app', 'example.config.ts');
     mockReadConfigSettings.mockResolvedValueOnce(new Error('Oh no!'));
@@ -272,6 +276,99 @@ describe(runModeTransition, () => {
       status: cliStatuses.cancelled,
     });
     expect(mockLogRerunSuggestion).toHaveBeenCalledWith(rerunCommand, promptedOptions);
+  });
+
+  it('returns the error when options are missing after preparing them', async () => {
+    const error = new Error('Oh no!');
+    mockPromptForOptionSchemas.mockResolvedValueOnce(error);
+
+    const actual = await runModeTransition({
+      argv,
+      configFile: undefined,
+      display,
+      from,
+      rerunCommand,
+      template,
+    });
+
+    expect(actual).toEqual({ error, status: cliStatuses.error });
+  });
+
+  it('returns an error without clearing the existing repository when options are missing, there is no terminal, and the template has no prepare()', async () => {
+    process.stdin.isTTY = false;
+    mockGetForkedRepositoryLocator.mockResolvedValueOnce('a/b');
+    mockReadConfigSettings.mockResolvedValueOnce({ options: { fromConfig: 'abc' } });
+
+    const actual = await runModeTransition({
+      argv: [...argv, '--from-flag', 'abc'],
+      configFile: 'example.config.ts',
+      display,
+      from,
+      rerunCommand,
+      template: createTemplate({
+        about: { name: 'Test Template', repository: { owner: 'a', repository: 'b' } },
+        options: {
+          directory: z.string(),
+          'from-flag': z.string(),
+          fromConfig: z.string(),
+          name: z.string(),
+        },
+        produce: vi.fn(),
+      }),
+    });
+
+    expect(actual).toEqual({
+      error: expect.objectContaining({
+        message: expect.stringContaining('Missing required options: --name.'),
+      }),
+      status: cliStatuses.error,
+    });
+    expect(mockClearTemplateFiles).not.toHaveBeenCalled();
+    expect(mockClearLocalGitTags).not.toHaveBeenCalled();
+  });
+
+  it('prompts for missing options when there is a terminal', async () => {
+    mockPromptForOptionSchemas.mockResolvedValueOnce({ cancelled: true, prompted: {} });
+
+    const actual = await runModeTransition({
+      argv,
+      configFile: undefined,
+      display,
+      from,
+      rerunCommand,
+      template: createTemplate({
+        options: { name: z.string() },
+        produce: vi.fn(),
+      }),
+    });
+
+    expect(actual).toEqual({ status: cliStatuses.cancelled });
+    expect(mockPromptForOptionSchemas).toHaveBeenCalled();
+  });
+
+  it('prepares options before checking for missing ones when there is no terminal and the template has a prepare()', async () => {
+    process.stdin.isTTY = false;
+    mockPrepareOptions.mockResolvedValueOnce({ name: 'inferred' });
+    mockPromptForOptionSchemas.mockResolvedValueOnce({ cancelled: true, prompted: {} });
+
+    const actual = await runModeTransition({
+      argv,
+      configFile: undefined,
+      display,
+      from,
+      rerunCommand,
+      template: createTemplate({
+        options: { name: z.string() },
+        prepare: () => ({ name: 'inferred' }),
+        produce: vi.fn(),
+      }),
+    });
+
+    expect(actual).toEqual({ status: cliStatuses.cancelled });
+    expect(mockPromptForOptionSchemas).toHaveBeenLastCalledWith(
+      expect.anything(),
+      expect.objectContaining({ existing: { name: 'inferred' } }),
+    );
   });
 
   it('returns the error when resolveLocalRepository resolves with an error', async () => {

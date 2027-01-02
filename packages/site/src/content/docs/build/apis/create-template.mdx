@@ -232,6 +232,11 @@ export default createTemplate({
 });
 ```
 
+:::caution
+Bingo may parse each option's schema any number of times, including with `undefined` to check whether the option is required.
+If you use Zod methods that run your own code, such as `.refine()` or `.transform()`, make sure those functions don't have side effects.
+:::
+
 #### Options for Setup
 
 Templates on their own do are not required to have any particular named options.
