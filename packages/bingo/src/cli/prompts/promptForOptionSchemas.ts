@@ -1,6 +1,6 @@
 import * as prompts from '@clack/prompts';
-import type { z } from 'zod';
 
+import { checkOmittedOption } from '../../preparation/checkOmittedOption.ts';
 import type { AnyShape, InferredObject } from '../../types/shapes.ts';
 import type { SystemContext } from '../../types/system.ts';
 import type { Template } from '../../types/templates.ts';
@@ -42,9 +42,19 @@ export const promptForOptionSchemas = async <OptionsShape extends AnyShape, Refi
   const prompted: Partial<Options> = {};
 
   for (const [key, schema] of Object.entries(template.options)) {
-    const defaultValue = getSchemaDefaultValue(schema);
-    if ((isOptionalSchema(schema) && defaultValue === undefined) || completed[key] !== undefined) {
+    if (completed[key] !== undefined) {
       continue;
+    }
+
+    const defaultValue = getSchemaDefaultValue(schema);
+    if (defaultValue === undefined) {
+      const omitted = await checkOmittedOption(schema);
+      if (!omitted.required) {
+        if (omitted.defaultValue !== undefined) {
+          completed[key] = omitted.defaultValue;
+        }
+        continue;
+      }
     }
 
     const produced = await promptForOptionSchema(
@@ -69,5 +79,3 @@ export const promptForOptionSchemas = async <OptionsShape extends AnyShape, Refi
     prompted,
   };
 };
-
-const isOptionalSchema = (schema: z.ZodType) => schema.safeParse(undefined).success;

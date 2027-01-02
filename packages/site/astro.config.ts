@@ -102,6 +102,10 @@ export default defineConfig({
                       link: 'build/apis/produce-template',
                     },
                     {
+                      label: 'resolveOptions',
+                      link: 'build/apis/resolve-options',
+                    },
+                    {
                       label: 'runCreation',
                       link: 'build/apis/run-creation',
                     },

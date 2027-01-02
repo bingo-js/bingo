@@ -61,6 +61,38 @@ describe(promptForOptionSchemas, () => {
     expect(mockPromptForOptionSchema).not.toHaveBeenCalled();
   });
 
+  it('uses a default inside of an optional option without prompting', async () => {
+    const template = createTemplate({
+      options: { value: z.string().default('abc').optional() },
+      produce: vi.fn(),
+    });
+
+    const actual = await promptForOptionSchemas(template, { existing: {}, system });
+
+    expect(actual).toEqual({
+      cancelled: false,
+      completed: { directory, value: 'abc' },
+      prompted: {},
+    });
+    expect(mockPromptForOptionSchema).not.toHaveBeenCalled();
+  });
+
+  it('prompts for a required option that coerces its value', async () => {
+    mockPromptForOptionSchema.mockResolvedValueOnce('prompted value');
+    const template = createTemplate({
+      options: { value: z.coerce.string() },
+      produce: vi.fn(),
+    });
+
+    const actual = await promptForOptionSchemas(template, { existing: {}, system });
+
+    expect(actual).toEqual({
+      cancelled: false,
+      completed: { directory, value: 'prompted value' },
+      prompted: { value: 'prompted value' },
+    });
+  });
+
   it('does not prompt when an option already has an existing value', async () => {
     const template = createTemplate({
       options: { value: z.string() },

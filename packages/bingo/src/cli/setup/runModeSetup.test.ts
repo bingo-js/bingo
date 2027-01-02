@@ -49,7 +49,7 @@ vi.mock('../loggers/logStartText', () => ({
   },
 }));
 
-const mockPrepareOptions = vi.fn();
+const mockPrepareOptions = vi.fn().mockResolvedValue({});
 
 vi.mock('../../preparation/prepareOptions.js', () => ({
   get prepareOptions() {
@@ -146,7 +146,7 @@ describe(runModeSetup, () => {
 
   it('returns an error status when preparing options results in an error', async () => {
     mockPromptForDirectory.mockResolvedValueOnce('test-directory');
-    mockPrepareOptions.mockResolvedValueOnce(new Error('Oh no!'));
+    mockPrepareOptions.mockRejectedValueOnce(new Error('Oh no!'));
 
     const actual = await runModeSetup({
       argv,
@@ -228,6 +228,44 @@ describe(runModeSetup, () => {
       expect.anything(),
       expect.objectContaining({ existing: { directory: 'test-directory', port: 3000 } }),
     );
+    expect(mockPromptForOptionSchemas).toHaveBeenLastCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        existing: {
+          directory: 'test-directory',
+          owner: 'abc',
+          port: 3000,
+          repository: 'test-directory',
+        },
+      }),
+    );
+  });
+
+  it('warns about invalid inferred values and leaves only them to be prompted for', async () => {
+    mockPromptForDirectory.mockResolvedValueOnce('test-directory');
+    mockPrepareOptions.mockResolvedValueOnce({ name: 'abc', repository: 'a b' });
+    mockPromptForOptionSchemas.mockResolvedValueOnce({ cancelled: true, prompted: {} });
+
+    await runModeSetup({
+      argv,
+      display,
+      from,
+      rerunCommand,
+      template: createTemplate({
+        options: { name: z.string(), repository: z.string().regex(/^\w+$/) },
+        produce: vi.fn(),
+      }),
+    });
+
+    expect(mockLog.warn).toHaveBeenCalledWith(
+      expect.stringContaining('Invalid inferred value for --repository: '),
+    );
+    expect(mockPromptForOptionSchemas).toHaveBeenLastCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        existing: { directory: 'test-directory', name: 'abc', repository: undefined },
+      }),
+    );
   });
 
   it('returns an error status when an owner flag has no value', async () => {
@@ -268,7 +306,7 @@ describe(runModeSetup, () => {
   it('preserves private remote options in rerun suggestions', async () => {
     vi.mocked(logRerunSuggestion).mockClear();
     mockPromptForDirectory.mockResolvedValueOnce('test-directory');
-    mockPrepareOptions.mockResolvedValueOnce(new Error('Oh no!'));
+    mockPrepareOptions.mockRejectedValueOnce(new Error('Oh no!'));
 
     await runModeSetup({
       argv,

@@ -13,11 +13,17 @@ export {
 export { createTemplate } from './creators/createTemplate.ts';
 
 // Preparation
+export type { OptionError } from './preparation/optionErrors.ts';
 export {
   type HasOptionsAndMaybePrepare,
   prepareOptions,
   type PrepareOptionsSettings,
 } from './preparation/prepareOptions.ts';
+export {
+  type ResolvedOptions,
+  resolveOptions,
+  type ResolveOptionsSettings,
+} from './preparation/resolveOptions.ts';
 
 // Producers
 export { produceTemplate, type ProduceTemplateSettings } from './producers/produceTemplate.ts';

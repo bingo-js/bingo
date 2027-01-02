@@ -4,9 +4,9 @@ import * as prompts from '@clack/prompts';
 import { z } from 'zod';
 
 import { createSystemContextWithAuth } from '../../contexts/createSystemContextWithAuth.ts';
-import { prepareOptions } from '../../preparation/prepareOptions.ts';
+import { inferOptionValues } from '../../preparation/inferOptionValues.ts';
 import { runTemplate } from '../../runners/runTemplate.ts';
-import type { AnyShape, InferredObject } from '../../types/shapes.ts';
+import type { AnyShape } from '../../types/shapes.ts';
 import type { RequestedSkips } from '../../types/skips.ts';
 import type { Template } from '../../types/templates.ts';
 import type { ClackDisplay } from '../display/createClackDisplay.ts';
@@ -15,6 +15,7 @@ import { logRerunSuggestion } from '../loggers/logRerunSuggestion.ts';
 import { logStartText } from '../loggers/logStartText.ts';
 import { cliMessages } from '../messages.ts';
 import { parseZodArgs } from '../parsers/parseZodArgs.ts';
+import { keepUnpromptedValues } from '../prompts/keepUnpromptedValues.ts';
 import { promptForDirectory } from '../prompts/promptForDirectory.ts';
 import { promptForOptionSchemas } from '../prompts/promptForOptionSchemas.ts';
 import type { RepositoryVisibility } from '../remotes/types.ts';
@@ -69,10 +70,6 @@ export const runModeSetup = async <
     return { error: providedOptions, status: cliStatuses.error };
   }
 
-  const providedTemplateOptions = Object.fromEntries(
-    Object.entries(providedOptions).filter(([key]) => key in template.options),
-  ) as Partial<InferredObject<OptionsShape>>;
-
   const directory = await promptForDirectory({
     requestedDirectory,
     requestedRepository,
@@ -94,19 +91,20 @@ export const runModeSetup = async <
     ...(repoVisibility === 'public' ? {} : { 'repo-visibility': repoVisibility }),
   };
 
-  const preparedOptions = await runSpinnerTask(
+  const inferred = await runSpinnerTask(
     display,
     'Inferring default options from system',
     'Inferred default options from system',
     async () => {
-      return await prepareOptions(template, {
+      return await inferOptionValues(template, {
         ...system,
-        existing: { ...providedTemplateOptions, directory },
+        directory,
+        flags: providedOptions,
         offline,
       });
     },
   );
-  if (preparedOptions instanceof Error) {
+  if (inferred instanceof Error) {
     logRerunSuggestion(rerunCommand, rerunOptions);
     return { status: cliStatuses.error };
   }
@@ -117,7 +115,7 @@ export const runModeSetup = async <
       directory,
       repository,
       ...providedOptions,
-      ...preparedOptions,
+      ...(await keepUnpromptedValues(template.options, inferred)),
     },
     system,
   });

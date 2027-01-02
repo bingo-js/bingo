@@ -9,12 +9,23 @@ import {
 
 import type { z } from 'zod';
 
+import type { OptionError, ValidatedOptions } from '../../preparation/optionErrors.ts';
 import type { AnyShape, InferredObject } from '../../types/shapes.ts';
+import { tryCatchError } from '../../utils/tryCatch.ts';
 
 export const parseZodArgs = async <OptionsShape extends AnyShape>(
   args: string[],
   options: OptionsShape,
 ): Promise<Error | InferredObject<OptionsShape>> => {
+  const { errors, values } = await collectZodArgs(args, options);
+
+  return errors.length ? new Error(errors[0].message) : (values as InferredObject<OptionsShape>);
+};
+
+export const collectZodArgs = async <OptionsShape extends AnyShape>(
+  args: string[],
+  options: OptionsShape,
+): Promise<ValidatedOptions<OptionsShape>> => {
   const argsOptions: ParseArgsOptionsConfig = {};
 
   for (const [key, value] of Object.entries(options)) {
@@ -30,29 +41,29 @@ export const parseZodArgs = async <OptionsShape extends AnyShape>(
     options: argsOptions,
     strict: false,
   });
+  const errors: Required<OptionError>[] = [];
   const parsed: Record<string, unknown> = { ...values };
 
-  for (const key of Object.keys(argsOptions)) {
+  for (const [key, schema] of Object.entries(options)) {
     if (values[key] === undefined) {
       continue;
     }
 
-    const value = await coerceValue(options[key], values[key]);
-    let result;
-    try {
-      result = await options[key].safeParseAsync(value);
-    } catch (error) {
-      return error instanceof Error ? error : new Error(String(error));
+    const value = await coerceValue(schema, values[key]);
+    const result = await tryCatchError(schema.safeParseAsync(value));
+    const message =
+      result instanceof Error
+        ? result.message
+        : result.error && describeInvalidValue(key, values[key], result.error);
+
+    if (message !== undefined) {
+      errors.push({ message, option: key });
     }
 
-    if (!result.success) {
-      return new Error(describeInvalidValue(key, values[key], result.error));
-    }
-
-    parsed[key] = value;
+    parsed[key] = message === undefined ? value : undefined;
   }
 
-  return parsed as InferredObject<OptionsShape>;
+  return { errors, values: parsed as Partial<InferredObject<OptionsShape>> };
 };
 
 const describeInvalidValue = (key: string, value: unknown, error: z.ZodError) =>
