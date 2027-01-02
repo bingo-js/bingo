@@ -20,10 +20,10 @@ describe(createInitialCommit, () => {
 		`);
   });
 
-  test('runs with --amend when amend is true', async () => {
+  test('runs with --amend when amend is provided', async () => {
     const runner = vi.fn();
 
-    await createInitialCommit(runner, { amend: true, push: false });
+    await createInitialCommit(runner, { amend: 'abc123', push: false });
 
     expect(runner.mock.calls).toMatchInlineSnapshot(`
 			[
@@ -55,6 +55,21 @@ describe(createInitialCommit, () => {
 			  ],
 			]
 		`);
+  });
+
+  test.each([
+    ['without force when force is false', undefined, 'git push -u origin main'],
+    [
+      'over only the amended commit when force is false',
+      'abc123',
+      'git push -u origin main --force-with-lease=main:abc123',
+    ],
+  ])('pushes %s', async (_, amend, command) => {
+    const runner = vi.fn().mockResolvedValue({ failed: false });
+
+    await createInitialCommit(runner, { amend, force: false, push: true });
+
+    expect(runner).toHaveBeenLastCalledWith(command);
   });
 
   test('returns undefined when only committing fails', async () => {
@@ -91,6 +106,19 @@ describe(createInitialCommit, () => {
     const actual = await createInitialCommit(runner, { push: true });
 
     expect(actual).toBeUndefined();
+  });
+
+  test('returns an error when amending and pushing fail and there are no files', async () => {
+    const runner = vi
+      .fn()
+      .mockResolvedValueOnce({ failed: false })
+      .mockResolvedValueOnce({ failed: true })
+      .mockResolvedValueOnce({ failed: true })
+      .mockResolvedValueOnce({ failed: false, stdout: '' });
+
+    const actual = await createInitialCommit(runner, { amend: 'abc123', force: false, push: true });
+
+    expect(actual).toBeInstanceOf(AggregateError);
   });
 
   test('returns an error when pushing fails after a commit that leaves no files', async () => {

@@ -19,6 +19,7 @@ import type { RepositoryVisibility } from '../remotes/types.ts';
 import { checkUncommittedChanges } from '../repository/checkUncommittedChanges.ts';
 import { clearLocalGitTags } from '../repository/clearLocalGitTags.ts';
 import { createInitialCommit } from '../repository/createInitialCommit.ts';
+import { getGitHubInitialCommit } from '../repository/getGitHubInitialCommit.ts';
 import { listIgnoredFiles } from '../repository/listIgnoredFiles.ts';
 import { resolveLocalRepository } from '../repository/resolveLocalRepository.ts';
 import { validateBranchForRemote } from '../repository/validateBranchForRemote.ts';
@@ -237,7 +238,8 @@ export const runModeTransition = async <
           'Created initial commit',
           async () => {
             return await createInitialCommit(system.runner, {
-              amend: true,
+              amend: repositoryLocator && (await getGitHubInitialCommit(system.runner)),
+              force: !!requestedRemote,
               // Even without a resolved remote, such as in a submodule, there may be an origin.
               push:
                 !offline && !!(remote ?? (await resolveRemoteRepositoryFromOrigin(system.runner))),

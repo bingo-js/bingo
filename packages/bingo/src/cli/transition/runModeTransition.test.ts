@@ -132,6 +132,14 @@ vi.mock('../repository/listIgnoredFiles.js', () => ({
   },
 }));
 
+const mockGetGitHubInitialCommit = vi.fn().mockResolvedValue('abc123');
+
+vi.mock('../repository/getGitHubInitialCommit.js', () => ({
+  get getGitHubInitialCommit() {
+    return mockGetGitHubInitialCommit;
+  },
+}));
+
 const mockClearTemplateFiles = vi.fn();
 
 vi.mock('./clearTemplateFiles.js', () => ({
@@ -693,7 +701,8 @@ describe(runModeTransition, () => {
     });
     expect(mockValidateBranchForRemote).not.toHaveBeenCalled();
     expect(mockCreateInitialCommit).toHaveBeenCalledWith(mockSystem.runner, {
-      amend: true,
+      amend: 'abc123',
+      force: false,
       push: false,
     });
   });
@@ -724,7 +733,8 @@ describe(runModeTransition, () => {
       status: cliStatuses.success,
     });
     expect(mockCreateInitialCommit).toHaveBeenCalledWith(mockSystem.runner, {
-      amend: true,
+      amend: 'abc123',
+      force: false,
       push: true,
     });
   });
@@ -759,7 +769,8 @@ describe(runModeTransition, () => {
     expect(mockClearTemplateFiles).toHaveBeenCalled();
     expect(mockClearLocalGitTags).toHaveBeenCalled();
     expect(mockCreateInitialCommit).toHaveBeenCalledWith(mockSystem.runner, {
-      amend: true,
+      amend: 'abc123',
+      force: false,
       push: true,
     });
     expect(mockLogRerunSuggestion).toHaveBeenCalledWith(rerunCommand, promptedOptions);
@@ -796,7 +807,8 @@ describe(runModeTransition, () => {
     expect(mockClearTemplateFiles).toHaveBeenCalled();
     expect(mockClearLocalGitTags).toHaveBeenCalled();
     expect(mockCreateInitialCommit).toHaveBeenCalledWith(mockSystem.runner, {
-      amend: true,
+      amend: 'abc123',
+      force: true,
       push: true,
     });
     expect(mockLogRerunSuggestion).toHaveBeenCalledWith(rerunCommand, promptedOptions);
@@ -829,7 +841,8 @@ describe(runModeTransition, () => {
     expect(mockClearTemplateFiles).not.toHaveBeenCalled();
     expect(mockClearLocalGitTags).not.toHaveBeenCalled();
     expect(mockCreateInitialCommit).toHaveBeenCalledWith(mockSystem.runner, {
-      amend: true,
+      amend: undefined,
+      force: true,
       push: true,
     });
     expect(mockLogRerunSuggestion).toHaveBeenCalledWith(rerunCommand, promptedOptions);
@@ -868,7 +881,8 @@ describe(runModeTransition, () => {
     expect(mockClearTemplateFiles).toHaveBeenCalled();
     expect(mockClearLocalGitTags).toHaveBeenCalled();
     expect(mockCreateInitialCommit).toHaveBeenCalledWith(mockSystem.runner, {
-      amend: true,
+      amend: 'abc123',
+      force: false,
       push: false,
     });
     expect(mockLogRerunSuggestion).toHaveBeenCalledWith(rerunCommand, promptedOptions);

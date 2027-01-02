@@ -1,20 +1,23 @@
 import type { SystemRunner, SystemRunnerResult } from 'bingo-systems';
 
 export interface CreateInitialCommitSettings {
-  amend?: boolean;
+  /** Hash of the commit to replace, both locally and on the remote. */
+  amend?: string | undefined;
+  force?: boolean;
   push: boolean;
 }
 
 export const createInitialCommit = async (
   runner: SystemRunner,
-  { amend, push }: CreateInitialCommitSettings,
+  { amend, force = true, push }: CreateInitialCommitSettings,
 ): Promise<Error | undefined> => {
+  const lease = amend ? ` --force-with-lease=main:${amend}` : '';
   const results: SystemRunnerResult[] = [];
 
   for (const command of [
     `git add -A`,
     `git commit --message feat:\\ initialized\\ repo\\ ✨ ${amend ? '--amend ' : ''}--no-gpg-sign`,
-    ...(push ? [`git push -u origin main --force`] : []),
+    ...(push ? [`git push -u origin main${force ? ' --force' : lease}`] : []),
   ]) {
     results.push(await runner(command));
   }
@@ -27,7 +30,7 @@ export const createInitialCommit = async (
   }
 
   // Pushing fails when there's nothing to push, such as in setup mode with --skip-files.
-  if (committed.failed) {
+  if (committed.failed && !amend) {
     const files = await runner('git ls-files --cached --others --exclude-standard');
     if (!files.failed && !files.stdout) {
       return undefined;
