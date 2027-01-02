@@ -19,9 +19,9 @@ import type { RepositoryVisibility } from '../remotes/types.ts';
 import { checkUncommittedChanges } from '../repository/checkUncommittedChanges.ts';
 import { clearLocalGitTags } from '../repository/clearLocalGitTags.ts';
 import { createInitialCommit } from '../repository/createInitialCommit.ts';
-import { getRemoteBranchError } from '../repository/getRemoteBranchError.ts';
 import { listIgnoredFiles } from '../repository/listIgnoredFiles.ts';
 import { resolveLocalRepository } from '../repository/resolveLocalRepository.ts';
+import { validateBranchForRemote } from '../repository/validateBranchForRemote.ts';
 import { cliStatuses } from '../status.ts';
 import type { ModeResults } from '../types.ts';
 import { clearTemplateFiles } from './clearTemplateFiles.ts';
@@ -128,7 +128,7 @@ export const runModeTransition = async <
       };
     }
 
-    const branchError = requestedRemote && (await getRemoteBranchError(system.runner));
+    const branchError = requestedRemote && (await validateBranchForRemote(system.runner));
     if (branchError) {
       logRerunSuggestion(rerunCommand, rerunOptions);
       return { error: branchError, status: cliStatuses.error };

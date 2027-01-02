@@ -1,12 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { getRemoteBranchError } from './getRemoteBranchError.ts';
+import { validateBranchForRemote } from './validateBranchForRemote.ts';
 
-describe(getRemoteBranchError, () => {
+describe(validateBranchForRemote, () => {
   it('returns undefined when the current branch is main', async () => {
     const runner = vi.fn().mockResolvedValueOnce({ stdout: 'refs/heads/main' });
 
-    const actual = await getRemoteBranchError(runner);
+    const actual = await validateBranchForRemote(runner);
 
     expect(actual).toBeUndefined();
     expect(runner).toHaveBeenCalledExactlyOnceWith('git symbolic-ref --quiet HEAD');
@@ -15,7 +15,7 @@ describe(getRemoteBranchError, () => {
   it('returns an error when the current branch is not main', async () => {
     const runner = vi.fn().mockResolvedValueOnce({ stdout: 'refs/heads/feature/example' });
 
-    const actual = await getRemoteBranchError(runner);
+    const actual = await validateBranchForRemote(runner);
 
     expect(actual).toEqual(
       new Error(
@@ -27,7 +27,7 @@ describe(getRemoteBranchError, () => {
   it('returns an error when HEAD is detached', async () => {
     const runner = vi.fn().mockResolvedValueOnce({ stdout: '' });
 
-    const actual = await getRemoteBranchError(runner);
+    const actual = await validateBranchForRemote(runner);
 
     expect(actual).toEqual(
       new Error('--remote requested, but no branch is checked out. Switch to main, then re-run.'),

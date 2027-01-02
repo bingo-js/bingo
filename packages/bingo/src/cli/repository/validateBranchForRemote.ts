@@ -3,7 +3,7 @@ import type { SystemRunner } from 'bingo-systems';
 /**
  * Checks that main is checked out, as it's the local branch that --remote pushes.
  */
-export const getRemoteBranchError = async (runner: SystemRunner): Promise<Error | undefined> => {
+export const validateBranchForRemote = async (runner: SystemRunner): Promise<Error | undefined> => {
   const { stdout } = await runner('git symbolic-ref --quiet HEAD');
   const branch = stdout?.toString().replace('refs/heads/', '');
 

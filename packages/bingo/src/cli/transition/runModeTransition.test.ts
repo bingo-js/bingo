@@ -114,11 +114,11 @@ vi.mock('../remotes/resolveRemoteRepositoryFromOrigin.js', () => ({
   },
 }));
 
-const mockGetRemoteBranchError = vi.fn();
+const mockValidateBranchForRemote = vi.fn();
 
-vi.mock('../repository/getRemoteBranchError.js', () => ({
-  get getRemoteBranchError() {
-    return mockGetRemoteBranchError;
+vi.mock('../repository/validateBranchForRemote.js', () => ({
+  get validateBranchForRemote() {
+    return mockValidateBranchForRemote;
   },
 }));
 
@@ -605,7 +605,7 @@ describe(runModeTransition, () => {
 
     mockCheckUncommittedChanges.mockResolvedValueOnce('clean');
     mockGetForkedRepositoryLocator.mockResolvedValueOnce('a/b');
-    mockGetRemoteBranchError.mockResolvedValueOnce(branchError);
+    mockValidateBranchForRemote.mockResolvedValueOnce(branchError);
 
     const actual = await runModeTransition({
       argv,
@@ -672,7 +672,7 @@ describe(runModeTransition, () => {
       outro: cliMessages.new,
       status: cliStatuses.success,
     });
-    expect(mockGetRemoteBranchError).not.toHaveBeenCalled();
+    expect(mockValidateBranchForRemote).not.toHaveBeenCalled();
     expect(mockCreateInitialCommit).toHaveBeenCalledWith(mockSystem.runner, {
       amend: true,
       push: false,

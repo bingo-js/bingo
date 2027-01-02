@@ -38,11 +38,11 @@ vi.mock('../remotes/resolveRemoteRepositoryToCreate.js', () => ({
   },
 }));
 
-const mockGetRemoteBranchError = vi.fn();
+const mockValidateBranchForRemote = vi.fn();
 
-vi.mock('./getRemoteBranchError.js', () => ({
-  get getRemoteBranchError() {
-    return mockGetRemoteBranchError;
+vi.mock('./validateBranchForRemote.js', () => ({
+  get validateBranchForRemote() {
+    return mockValidateBranchForRemote;
   },
 }));
 
@@ -234,7 +234,7 @@ describe(resolveLocalRepository, () => {
 
     mockGetGitRepositoryType.mockResolvedValueOnce('root');
     mockResolveRemoteRepositoryFromOrigin.mockResolvedValueOnce(undefined);
-    mockGetRemoteBranchError.mockResolvedValueOnce(branchError);
+    mockValidateBranchForRemote.mockResolvedValueOnce(branchError);
 
     const actual = await resolveLocalRepository(
       stubDisplay,
@@ -264,7 +264,7 @@ describe(resolveLocalRepository, () => {
     );
 
     expect(actual).toEqual({ remote: creationLocator, repositoryType: 'none' });
-    expect(mockGetRemoteBranchError).not.toHaveBeenCalled();
+    expect(mockValidateBranchForRemote).not.toHaveBeenCalled();
   });
 
   it('returns the error when resolving a remote repository to create fails', async () => {
