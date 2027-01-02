@@ -130,6 +130,21 @@ describe(applyScriptsToSystem, () => {
     expect(system.runner.mock.calls).toEqual([['a'], ['b'], ['c'], ['d']]);
   });
 
+  it('runs phases in ascending numeric order, then scripts without a phase', async () => {
+    const scripts = [
+      { commands: ['no phase'] },
+      { commands: ['10'], phase: 10 },
+      { commands: ['2'], phase: 2 },
+      { commands: ['-1'], phase: -1 },
+      { commands: ['-2'], phase: -2 },
+    ];
+    const system = createStubSystem();
+
+    await applyScriptsToSystem(scripts, system);
+
+    expect(system.runner.mock.calls).toEqual([['-2'], ['-1'], ['2'], ['10'], ['no phase']]);
+  });
+
   it('runs phase commands in the same phase in series', async () => {
     const scripts = [
       { commands: ['a', 'b'], phase: 0 },
