@@ -113,7 +113,7 @@ Common mistakes in what they return:
 
 Each option is a CLI flag spelled exactly like its key, so `packageName` is `--packageName`.
 
-What the schema says decides whether users are asked:
+In a terminal, what the schema says decides whether users are asked:
 
 | Schema                                   | When it's not passed                                   |
 | ---------------------------------------- | ------------------------------------------------------ |
@@ -122,6 +122,8 @@ What the schema says decides whether users are asked:
 | `z.string().optional()`                  | Never prompts. `produce()` may get `undefined`         |
 | `z.string().optional()` plus `prepare()` | Never prompts, and uses the `prepare()` value if any   |
 
+- Without a terminal, such as in CI, the CLI never prompts.
+  Options use their `.default()`, and missing required options are an error with exit code 1.
 - For a default that nobody should be asked about, return it from `prepare()` instead of using `.default()`.
 - Stick to strings, numbers, booleans, enums, literals, and arrays of those, which are passed by repeating the flag.
   Users can't pass or be prompted for objects, and can't be prompted for arrays, so make those `.optional()`.
@@ -177,29 +179,26 @@ process.exitCode = await runTemplateCli(template);
 Bingo creates a new repository ("setup") unless the target directory has a `.git` or a config file for the template.
 Then it updates what's there ("transition").
 
-**Two known problems make a careless test run dangerous:**
-
-- [Transition mode can delete files](https://github.com/bingo-js/bingo/issues/859).
-  If the target's `package.json` has the same `repository` as the template's `about.repository`, Bingo treats it as a fresh copy of the template.
-  It deletes the files, deletes local Git tags, amends the last commit, and force-pushes `main` unless `--offline` is passed.
-  The template's own repository matches, and so do other packages in its monorepo.
-- [Missing options always prompt](https://github.com/bingo-js/bingo/issues/864).
-  Without a terminal, that hangs, or exits with nothing generated.
+**A known problem makes a careless test run dangerous:** [transition mode can delete files](https://github.com/bingo-js/bingo/issues/859).
+If the target's `package.json` has the same `repository` as the template's `about.repository`, Bingo treats it as a fresh copy of the template.
+It deletes the files, deletes local Git tags, amends the last commit, and force-pushes `main` unless `--offline` is passed.
+The template's own repository matches, and so do other packages in its monorepo.
 
 So always run it like this:
 
 1. Work in a scratch directory outside the template's repository and any other Git repository.
-2. Pass a `--directory` that doesn't exist yet. An existing one prompts for another, and failed runs leave theirs behind.
+2. Pass a `--directory` that doesn't exist yet. An existing one is either updated in place or an error, and failed runs can leave theirs behind.
 3. Pass `--offline`, so nothing reaches GitHub. Never pass `--remote`, which creates a real repository.
-4. Pass every option that could prompt, including ones with a `.default()` and Stratum's `--preset`. `--help` lists them.
+4. Pass every required option that `prepare()` doesn't infer. `--help` lists the options.
+   Ones with a `.default()`, and Stratum's `--preset`, use their defaults unless you pass them.
 5. Pass `--skip-scripts` too, unless you're testing the scripts. `--offline` doesn't stop them.
 
 ```shell
 cd /path/to/scratch
-node /path/to/create-my-app/bin/index.js --directory my-app --offline --skip-scripts --name my-app
+node /path/to/create-my-app/bin/index.js --directory my-app --offline --skip-scripts --name my-app < /dev/null
 ```
 
-Close standard input where you can, such as with `< /dev/null`, so a missed option fails instead of hanging.
+Keep the `< /dev/null`, so that the CLI never prompts and a missed option is an error.
 Then read the generated files, because the exit code alone doesn't prove that it worked.
 
 To try transition mode, run it again on that same generated repository, with `--mode transition --offline --skip-scripts`.
