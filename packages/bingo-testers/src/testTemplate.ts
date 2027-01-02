@@ -4,6 +4,7 @@ import {
   type InferredObject,
   produceTemplate,
   type Template,
+  type TemplateSettingsArgs,
 } from 'bingo';
 import type { BingoSystem } from 'bingo-systems';
 
@@ -19,11 +20,15 @@ export interface TestTemplateProductionSettings<
   options: InferredObject<OptionsShape>;
 }
 
-export const testTemplate = async <OptionsShape extends AnyShape, Refinements>(
+export async function testTemplate<OptionsShape extends AnyShape, Refinements>(
   template: Template<OptionsShape, Refinements>,
-  settings: TestTemplateProductionSettings<OptionsShape>,
-): Promise<Partial<Creation>> => {
+  ...args: TemplateSettingsArgs<OptionsShape, TestTemplateProductionSettings<OptionsShape>>
+): Promise<Partial<Creation>>;
+export async function testTemplate(
+  template: Template,
+  settings: Partial<TestTemplateProductionSettings<AnyShape>> = {},
+): Promise<Partial<Creation>> {
   const { system } = createMockSystems(settings.system);
 
   return await produceTemplate(template, { ...settings, ...system });
-};
+}

@@ -140,15 +140,15 @@ export const request: CreatedOctokitRequest = {
 ```
 
 The `id` field can be useful to disambiguate two requests to the same endpoint.
-Bingo by default merges Octokit requests that have the same `url` data into one request.
+Bingo by default merges Octokit requests that have the same `endpoint` data into one request.
 If you need to send two requests to the same endpoint, you can give them different `id` values.
 
 For example, these two objects describe separate requests to add labels to a repository:
 
 ```ts
-import { CreatedFetchRequest } from 'bingo-requests';
+import { CreatedOctokitRequest } from 'bingo-requests';
 
-export const requests: CreatedFetchRequest[] = [
+export const requests: CreatedOctokitRequest[] = [
   {
     endpoint: 'POST /repos/{owner}/{repo}/labels',
     id: 'first',

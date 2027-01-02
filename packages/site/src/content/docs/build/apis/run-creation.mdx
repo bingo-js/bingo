@@ -5,23 +5,28 @@ title: runCreation
 
 Applies a [Creation](/build/concepts/creations) to disk by writing files, sending network requests, and executing shell scripts.
 
-`runCreation` takes in up to two arguments:
+`runCreation` takes in two arguments:
 
 1. `creation` _(required)_: a [Creation](/build/concepts/creations) object
-2. `settings` _(optional)_: any of:
-   - [`offline`](#offline): whether to run in "offline" mode
-   - [`system`](#system): virtual APIs to apply via
+2. `settings` _(required)_:
+   - [`offline`](#offline) _(optional)_: whether to run in "offline" mode
+   - [`system`](#system) _(required)_: virtual APIs to apply via
 
-For example, given this created `README.md` file, `runTemplate` would write that file to disk:
+For example, given this created `README.md` file, `runCreation` would write that file to disk:
 
 ```ts
-import { createTemplate, runTemplate } from 'bingo';
+import { createSystemContext, runCreation } from 'bingo';
 
-await runCreation({
-  files: {
-    'README.md': `# Hello, World!`,
+await runCreation(
+  {
+    files: {
+      'README.md': `# Hello, World!`,
+    },
   },
-});
+  {
+    system: createSystemContext({ directory: '.' }),
+  },
+);
 ```
 
 ## Settings
@@ -35,29 +40,28 @@ This is equivalent to the [`--offline` CLI flag](/cli#--offline).
 For example, this would only write files to disk, and not send any requests:
 
 ```ts
-import { createTemplate, runTemplate } from 'bingo';
-import { z } from 'zod';
+import { createSystemContext, runCreation } from 'bingo';
 
-await runCration(
+await runCreation(
   {
     files: {
       'README.md': `# Hello, World!`,
     },
     requests: [
       {
-        id: 'default-branch',
-        send: async ({ octokit }) => {
-          await octokit.rest.repos.update({
-            default_branch: 'main',
-            owner: options.owner,
-            repo: options.repository,
-          });
+        endpoint: 'PATCH /repos/{owner}/{repo}',
+        parameters: {
+          default_branch: 'main',
+          owner: 'michaelfaith',
+          repo: 'mfaith-create',
         },
+        type: 'octokit',
       },
     ],
   },
   {
     offline: true,
+    system: createSystemContext({ directory: '.', offline: true }),
   },
 );
 ```
@@ -66,34 +70,36 @@ await runCration(
 
 File, network, and shell wrapper APIs.
 
-`system` may contain the following properties, which have the following defaults:
+A `system` can be created by calling `createSystemContext` with a `directory` to write files and run scripts in.
+It contains the following properties, which have the following defaults:
 
 - `fetchers`: [`createSystemFetchers`](/build/packages/bingo-systems#fetchers)
 - `fs`: [`createWritingFileSystem`](/build/packages/bingo-systems#files)
 - `runner`: [`createSystemRunner`](/build/packages/bingo-systems#runner)
 - `take`: a function that passes those properties to the Input
 
-They can be swapped out if you want to change or otherwise intercept system calls.
+All of them except `take` can be passed to `createSystemContext` if you want to change or otherwise intercept system calls.
 
 For example, this adds a log to every shell command:
 
 ```ts
-import { runCreation } from 'bingo';
+import { createSystemContext, runCreation } from 'bingo';
 import { createSystemRunner } from 'bingo-systems';
 
 const defaultRunner = createSystemRunner();
 
 await runCreation(
   {
-    scripts: ['npm format --write'],
+    scripts: ['npx prettier . --write'],
   },
   {
-    system: {
-      runner: async (...args) => {
-        console.log('Running:', args);
-        return await defaultRunner(args);
+    system: createSystemContext({
+      directory: '.',
+      runner: async (command) => {
+        console.log('Running:', command);
+        return await defaultRunner(command);
       },
-    },
+    }),
   },
 );
 ```

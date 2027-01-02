@@ -38,6 +38,14 @@ vi.mock('../remotes/resolveRemoteRepositoryToCreate.js', () => ({
   },
 }));
 
+const mockValidateBranchForRemote = vi.fn();
+
+vi.mock('./validateBranchForRemote.js', () => ({
+  get validateBranchForRemote() {
+    return mockValidateBranchForRemote;
+  },
+}));
+
 const stubOrigin = 'stub-origin';
 const stubRepository = 'stub-repository';
 
@@ -219,6 +227,44 @@ describe(resolveLocalRepository, () => {
       repositoryType: 'root',
     });
     expect(stubDisplay.logError).toHaveBeenCalledExactlyOnceWith(actual.remote);
+  });
+
+  it('returns the branch error without creating a repository when request.remote is true and the branch is not main', async () => {
+    const branchError = new Error('Wrong branch.');
+
+    mockGetGitRepositoryType.mockResolvedValueOnce('root');
+    mockResolveRemoteRepositoryFromOrigin.mockResolvedValueOnce(undefined);
+    mockValidateBranchForRemote.mockResolvedValueOnce(branchError);
+
+    const actual = await resolveLocalRepository(
+      stubDisplay,
+      { repository: stubRepository },
+      { remote: true },
+      { fetchers: { octokit: {} } } as BingoSystem,
+      {} as Template,
+    );
+
+    expect(actual).toEqual({ remote: branchError, repositoryType: 'root' });
+    expect(stubDisplay.logError).toHaveBeenCalledExactlyOnceWith(branchError);
+    expect(mockCreateRemoteRepository).not.toHaveBeenCalled();
+  });
+
+  it('does not check the branch when request.remote is true and there is no local repository yet', async () => {
+    const creationLocator = { owner: stubOrigin, repository: stubRepository };
+
+    mockGetGitRepositoryType.mockResolvedValueOnce('none');
+    mockResolveRemoteRepositoryToCreate.mockResolvedValueOnce(creationLocator);
+
+    const actual = await resolveLocalRepository(
+      stubDisplay,
+      { repository: stubRepository },
+      { remote: true },
+      { fetchers: { octokit: {} } } as BingoSystem,
+      {} as Template,
+    );
+
+    expect(actual).toEqual({ remote: creationLocator, repositoryType: 'none' });
+    expect(mockValidateBranchForRemote).not.toHaveBeenCalled();
   });
 
   it('returns the error when resolving a remote repository to create fails', async () => {

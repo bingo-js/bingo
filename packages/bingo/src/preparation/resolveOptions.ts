@@ -150,7 +150,7 @@ export const resolveOptions = async <OptionsShape extends AnyShape, Refinements>
     return fail([...errors, { message: location.message, option: 'directory' }]);
   }
 
-  const config = await readConfigSettings(location.configFile, '.', template);
+  const config = await readConfigSettings(location.configFile, template);
   if (config instanceof Error) {
     return fail([...errors, { message: config.message }]);
   }

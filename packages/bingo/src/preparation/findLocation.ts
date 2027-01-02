@@ -23,8 +23,7 @@ export const findLocation = async ({
   mode = configFile === undefined ? undefined : 'transition',
   repository,
 }: FindLocationSettings): Promise<Error | Location> => {
-  const found =
-    mode === 'setup' ? { mode } : await readProductionSettings({ directory, from, mode });
+  const found = await readProductionSettings({ directory, from, mode });
   if (found instanceof Error) {
     return found;
   }
