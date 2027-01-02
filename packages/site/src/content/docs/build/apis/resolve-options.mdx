@@ -8,6 +8,11 @@ Given a [Template](/build/concepts/templates) and CLI args, finds and validates 
 `resolveOptions` is useful for running a template from your own tool or script, such as in CI.
 It finds the same option values that [`runTemplateCli`](/build/apis/run-template-cli) would, but returns any problems instead of prompting for them.
 
+:::caution
+In a fresh clone of the template's own [template repository](/execution#transition-mode), `runTemplateCli` removes all files before finding options.
+`resolveOptions` never removes files, so there it may find values from the template's files instead.
+:::
+
 `resolveOptions` takes in up to two arguments:
 
 1. _(required)_ A template
