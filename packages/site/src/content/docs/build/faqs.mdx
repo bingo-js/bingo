@@ -29,6 +29,7 @@ Start small and learn Bingo on its own before moving up to a more rich templatin
 
 ```ts
 import { createTemplate } from 'bingo';
+import { z } from 'zod';
 
 export default createTemplate({
   about: { name: 'My Template' },
@@ -53,6 +54,7 @@ Instead of describing a schema as a complex type itself, consider moving the com
 
 ```ts
 import { createTemplate } from 'bingo';
+import { z } from 'zod';
 
 export default createTemplate({
   about: { name: 'My Template' },
@@ -99,8 +101,8 @@ You can certainly use those APIs in your `prepare()` functions.
 However, mocking out resources during unit testing is much harder if you do.
 
 [`bingo-testers`](/build/packages/bingo-testers) functions allow injecting mock versions of [context properties](/build/details/contexts).
-They will also throw an error if you accidentally call to a context property without providing a mock function for it.
-This can prevent accidental file writes, network calls, and script commands when running unit tests.
+They will also throw an error if you accidentally access files or run script commands without providing a mock function for them.
+This can prevent accidental file writes and script commands when running unit tests.
 
 See [Packages > `bingo-systems`](/build/packages/bingo-systems) for documentation on the system call wrappers.
 
@@ -125,8 +127,9 @@ Refinements are instead generally retrieved with an `import` from a template pac
 
 For example, [Stratum](/engines/stratum/about) templates allow customizing [Blocks](/engines/stratum/concepts/blocks) via refinements:
 
-```ts title="@mfaith/create.config.ts"
-import { blockAreTheTypesWrong, createConfig } from '@mfaith/create';
+```ts title="mfaith-create.config.ts"
+import { blockAreTheTypesWrong } from '@mfaith/create';
+import { createConfig } from '@mfaith/create/config';
 
 export default createConfig({
   refinements: {
@@ -164,7 +167,6 @@ If you want your files to be formatted consistently, chances are your users will
 This template sets up Prettier and includes a script creation to run it after creating files:
 
 ```ts
-import { format } from '@prettier/sync';
 import { createTemplate } from 'bingo';
 
 export default createTemplate({
@@ -191,16 +193,16 @@ If you don't want to configure a formatter for users, you can instead use a sync
 This template uses [`@prettier/sync`](https://npmjs.com/package/@prettier/sync) to format a few files:
 
 ```ts
-import { format } from '@prettier/sync';
+import prettier from '@prettier/sync';
 import { createTemplate } from 'bingo';
 
 export default createTemplate({
   about: { name: 'My Template' },
   produce: () => ({
     files: {
-      'README.md': format(`# Hello, world!`, { parser: 'md' }),
-      'index.js': format(`console.log("Hello, world!");`, { parser: 'js' }),
-      'package.json': format(
+      'README.md': prettier.format(`# Hello, world!`, { parser: 'markdown' }),
+      'index.js': prettier.format(`console.log("Hello, world!");`, { parser: 'babel' }),
+      'package.json': prettier.format(
         JSON.stringify({
           // ...
         }),

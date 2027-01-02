@@ -5,10 +5,10 @@ title: prepareOptions
 
 Given a [Template](/build/concepts/templates) <sup><a href="#custom-engine-preparations">\*</a></sup> and any existing options, loads inferred values for any remaining options.
 
-`prepareOptions` takes in up to two argument:
+`prepareOptions` takes in up to two arguments:
 
 1. _(required)_ A template
-2. _(optional)_ A settings object containing any properties from a [Template Context](/build/details/contexts#template-contexts)
+2. _(optional)_ A [settings](#settings) object
 
 It returns a Promise for the resultant options for the template.
 
@@ -52,7 +52,7 @@ If provided, [Input Context `fetchers`](/build/details/contexts#input-fetchers) 
 For example, this template uses [`inputFromFetch`](https://www.npmjs.com/package/input-from-fetch), which resolves with `undefined` for an option when `offline` is true:
 
 ```ts
-import { createTemplate, prepareOptions, take } from 'bingo';
+import { createTemplate, prepareOptions } from 'bingo';
 import { inputFromFetch } from 'input-from-fetch';
 import { z } from 'zod';
 
@@ -62,10 +62,19 @@ const template = createTemplate({
   },
   prepare: ({ take }) => {
     return {
-      fact: async () =>
-        await take(inputFromFetch, {
+      fact: async () => {
+        const response = await take(inputFromFetch, {
           resource: 'https://catfact.ninja/fact',
-        }),
+        });
+
+        if (!response || response instanceof Error) {
+          return undefined;
+        }
+
+        const data = (await response.json()) as { fact: string };
+
+        return data.fact;
+      },
     };
   },
   produce: () => {
@@ -88,7 +97,7 @@ If you are finding your input or template still sends requests offline, file a b
 
 ### `existing`
 
-Any number of options defined by the template's [`options` schema](/build/apis/create-template#options).
+Existing values for any number of options defined by the template's [`options` schema](/build/apis/create-template#options).
 
 Providing `existing` in the settings object prevents any default values defined in `prepare()` from being used.
 
@@ -127,7 +136,7 @@ Any properties provided in [Input Contexts](/build/details/contexts#input-contex
 
 This can be useful if you'd like a production's [Inputs](/build/details/inputs) to be instrumented and/or run in a virtual environment.
 
-For example, this Block production adds an authorization header to all network requests:
+For example, this options preparation adds an authorization header to all network requests:
 
 ```ts
 import { createTemplate, prepareOptions } from 'bingo';
@@ -139,29 +148,32 @@ const template = createTemplate({
   options: {
     apiKey: z.string(),
   },
-  prepare: () => {
+  prepare: ({ take }) => {
     return {
-      apiKey: async () =>
-        await take(inputFromFetch, {
+      apiKey: async () => {
+        const response = await take(inputFromFetch, {
           resource: '(API key generator URL)',
-        }),
+        });
+
+        return response instanceof Error ? undefined : await response?.text();
+      },
     };
   },
   produce: () => {
-    //
+    // ...
   },
 });
 
-const fetch = async (...args) => {
+const fetchWithAuth: typeof fetch = async (...args) => {
   const request = new Request(...args);
   request.headers.set('Authorization', 'Bearer ...');
   return await fetch(request);
 };
 
-prepareOptions(template, {
+await prepareOptions(template, {
   fetchers: {
-    fetch,
-    octokit: new Octokit({ request: fetch }),
+    fetch: fetchWithAuth,
+    octokit: new Octokit({ request: { fetch: fetchWithAuth } }),
   },
 });
 ```
@@ -189,7 +201,7 @@ const base = createBase({
   options: {
     value: z.string().optional(),
   },
-  prepare: (options) => {
+  prepare: () => {
     return {
       value: 'default',
     };
@@ -197,11 +209,11 @@ const base = createBase({
 });
 
 // { value: "default" }
-await prepareBase(base);
+await prepareOptions(base);
 
 // { value: "override" }
-await prepareBase(base, {
-  options: {
+await prepareOptions(base, {
+  existing: {
     value: 'override',
   },
 });

@@ -16,12 +16,14 @@ import { logStartText } from '../loggers/logStartText.ts';
 import { cliMessages } from '../messages.ts';
 import { parseZodArgs } from '../parsers/parseZodArgs.ts';
 import { promptForOptionSchemas } from '../prompts/promptForOptionSchemas.ts';
+import { resolveRemoteRepositoryFromOrigin } from '../remotes/resolveRemoteRepositoryFromOrigin.ts';
 import type { RepositoryVisibility } from '../remotes/types.ts';
 import { checkUncommittedChanges } from '../repository/checkUncommittedChanges.ts';
 import { clearLocalGitTags } from '../repository/clearLocalGitTags.ts';
 import { createInitialCommit } from '../repository/createInitialCommit.ts';
 import { listIgnoredFiles } from '../repository/listIgnoredFiles.ts';
 import { resolveLocalRepository } from '../repository/resolveLocalRepository.ts';
+import { validateBranchForRemote } from '../repository/validateBranchForRemote.ts';
 import { cliStatuses } from '../status.ts';
 import type { ModeResults } from '../types.ts';
 import { clearTemplateFiles } from './clearTemplateFiles.ts';
@@ -86,7 +88,7 @@ export const runModeTransition = async <
     ...(repoVisibility === 'public' ? {} : { 'repo-visibility': repoVisibility }),
   };
 
-  const loadedConfig = await readConfigSettings(configFile, directory, template);
+  const loadedConfig = await readConfigSettings(configFile, template);
   if (loadedConfig instanceof Error) {
     logRerunSuggestion(rerunCommand, rerunOptions);
     return { error: loadedConfig, status: cliStatuses.error };
@@ -134,6 +136,12 @@ export const runModeTransition = async <
         ),
         status: cliStatuses.error,
       };
+    }
+
+    const branchError = requestedRemote && (await validateBranchForRemote(system.runner));
+    if (branchError) {
+      logRerunSuggestion(rerunCommand, rerunOptions);
+      return { error: branchError, status: cliStatuses.error };
     }
 
     const cleared = await runSpinnerTask(
@@ -234,9 +242,11 @@ export const runModeTransition = async <
           'Creating initial commit',
           'Created initial commit',
           async () => {
-            await createInitialCommit(system.runner, {
+            return await createInitialCommit(system.runner, {
               amend: true,
-              push: !offline,
+              // Even without a resolved remote, such as in a submodule, there may be an origin.
+              push:
+                !offline && !!(remote ?? (await resolveRemoteRepositoryFromOrigin(system.runner))),
             });
           },
         )

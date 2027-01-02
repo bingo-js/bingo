@@ -18,6 +18,7 @@ const config: ConfigObject[] = defineConfig(
     ignores: [
       '**/*.snap',
       '**/node_modules',
+      '.claude/worktrees',
       'coverage',
       'packages/*/.astro',
       'packages/*/dist',

@@ -1,6 +1,6 @@
 {
   "name": "bingo-stratum",
-  "version": "0.12.4",
+  "version": "0.12.5",
   "description": "Highly composable, customizable templating engine for Bingo. 🏭",
   "homepage": "https://www.create.bingo/engines/stratum/packages/bingo-stratum",
   "repository": {
@@ -26,7 +26,8 @@
     "./package.json": "./package.json"
   },
   "files": [
-    "dist/"
+    "dist/",
+    "skills/"
   ],
   "dependencies": {
     "cached-factory": "^0.3.0",

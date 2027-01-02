@@ -14,17 +14,17 @@ Recap: [Bingo configurations](/configuration) may specify two template-specific 
 See [Templates > Options](/engines/stratum/concepts/templates#options) for information on Stratum Template `options`.
 
 The only added option is `preset`, which is a required string option.
-It is a union of the lowercased labels for the Template's available [Presets](/engines/stratum/concepts/presets).
+It is a union of the lowercased names of the Template's available [Presets](/engines/stratum/concepts/presets).
 
-For example, given a Template whose Base includes a boolean `bin` string, this configuration explicitly sets that option to `"index.js"`:
+For example, given a Template whose Base includes a `title` string, this configuration explicitly sets that option to `"My App"`:
 
 ```ts title="mfaith-create.config.ts"
-import { blockCSpell, createConfig } from '@mfaith/create';
+import { createConfig } from '@mfaith/create/config';
 
 export default createConfig({
   options: {
-    base: 'index.js',
     preset: 'everything',
+    title: 'My App',
   },
 });
 ```
@@ -36,17 +36,24 @@ All Stratum Templates support the following `refinements` in their configuration
 ### `extensions`
 
 Any [Props](/engines/stratum/concepts/blocks#props) to be passed to the [Blocks](/engines/stratum/concepts/blocks) provided by the selected [Preset](/engines/stratum/concepts/presets).
-These will be [merged](/build/details/merging) in with Props provided by other Blocks.
+For each Block, Props are applied in order:
+
+1. Any Props the Block's [`intake`](/engines/stratum/apis/create-base#createblock-intake) reads from existing files
+2. Props from the configuration file's `extensions`, which _replace_ any values for the same Props from `intake`
+3. Props provided by other Blocks, which are [merged](/engines/stratum/concepts/blocks#merging) in with the existing values
+
+If multiple `extensions` set the same Prop on the same Block, only the last value is used.
 
 For example, this configuration file adds the word `"arethetypeswrong"` to a CSpell Block's Props:
 
 ```ts title="mfaith-create.config.ts"
-import { blockCSpell, createConfig } from '@mfaith/create';
+import { blockCspell } from '@mfaith/create';
+import { createConfig } from '@mfaith/create/config';
 
 export default createConfig({
   refinements: {
     extensions: [
-      blockCSpell({
+      blockCspell({
         words: ['arethetypeswrong'],
       }),
     ],
@@ -54,7 +61,8 @@ export default createConfig({
 });
 ```
 
-Running `npx @mfaith/create` in a repository with that configuration file would merge in that `words` with any other Props provided to its CSpell Block.
+Running `npx @mfaith/create` in a repository with that configuration file would merge that `words` with any provided by other Blocks to its CSpell Block.
+If the repository's existing CSpell configuration file has `words` that should be kept, they would need to be included as well.
 
 ### `blocks`
 
@@ -67,7 +75,8 @@ Any Blocks to add to what the Preset provides.
 For example, this configuration file adds in an "arethetypeswrong" Block alongside existing Blocks provided by `@mfaith/create`:
 
 ```ts title="mfaith-create.config.ts"
-import { blockAreTheTypesWrong, createConfig } from '@mfaith/create';
+import { blockAreTheTypesWrong } from '@mfaith/create';
+import { createConfig } from '@mfaith/create/config';
 
 export default createConfig({
   refinements: {
@@ -87,12 +96,13 @@ Any Blocks to exclude from what the Preset provides.
 For example, this configuration file omits the default _"This package was templated with..."_ notice that comes with `@mfaith/create`:
 
 ```ts title="mfaith-create.config.ts"
-import { blockTemplatedBy, createConfig } from '@mfaith/create';
+import { blockTemplatedWith } from '@mfaith/create';
+import { createConfig } from '@mfaith/create/config';
 
 export default createConfig({
   refinements: {
     blocks: {
-      exclude: [blockTemplatedBy],
+      exclude: [blockTemplatedWith],
     },
   },
 });
@@ -132,7 +142,7 @@ export const blockWallabyConfig = base.createBlock({
 ```
 
 ```ts title="mfaith-create.config.ts"
-import { createConfig } from '@mfaith/create';
+import { createConfig } from '@mfaith/create/config';
 
 import { blockWallabyConfig } from './blockWallabyConfig.js';
 
@@ -180,7 +190,7 @@ export const blockLintAreTheTypesWrong = base.createBlock({
 ```
 
 ```ts title="mfaith-create.config.ts"
-import { createConfig } from '@mfaith/create';
+import { createConfig } from '@mfaith/create/config';
 
 import { blockLintAreTheTypesWrong } from './blockLintAreTheTypesWrong.js';
 
