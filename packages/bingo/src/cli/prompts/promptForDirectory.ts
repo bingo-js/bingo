@@ -19,8 +19,9 @@ export const promptForDirectory = async <OptionsShape extends AnyShape, Refineme
   template,
 }: PromptForDirectorySettings<OptionsShape, Refinements>): Promise<Error | string | undefined> => {
   if (requestedDirectory) {
-    if (validateNewDirectory(requestedDirectory)) {
-      const message = `The '${requestedDirectory}' directory already exists.`;
+    const complaint = validateNewDirectory(requestedDirectory);
+    if (complaint) {
+      const message = `Can't set up in '${requestedDirectory}'. ${complaint}`;
       if (!process.stdin.isTTY) {
         return new Error(`${message} Pass a different --directory.`);
       }
