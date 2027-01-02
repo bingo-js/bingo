@@ -59,7 +59,7 @@ export const inferExistingBlocks = <OptionsShape extends AnyShape, Refinements>(
       .filter((x) => !!x)
       .reduce(mergeCreations, {});
     const counted = countMatchedFilePaths(files, existingPresetProduction.files);
-    const percentage = counted.matched / counted.created;
+    const percentage = counted.matched / (counted.created + counted.missed);
 
     if (record) {
       if (percentage > record.percentage) {
@@ -164,18 +164,19 @@ const countMatchedFilePaths = (
       if (isCreatedFile(currentProduced)) {
         found.matched += 1;
       }
-
-      continue;
     } else if (isCreatedFile(currentProduced)) {
       found.missed += 1;
     }
 
-    if (isCreatedDirectory(currentCreated) && isCreatedDirectory(currentProduced)) {
+    if (isCreatedDirectory(currentProduced)) {
+      // Produced directories that don't exist on disk still need their files counted as missed.
+      const createdDirectory = isCreatedDirectory(currentCreated) ? currentCreated : {};
+
       for (const key of new Set([
-        ...Object.keys(currentCreated),
+        ...Object.keys(createdDirectory),
         ...Object.keys(currentProduced),
       ])) {
-        queue.push([currentCreated[key], currentProduced[key]]);
+        queue.push([createdDirectory[key], currentProduced[key]]);
       }
     }
   }
