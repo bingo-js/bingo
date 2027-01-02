@@ -292,6 +292,25 @@ describe(runModeTransition, () => {
     expect(mockClearLocalGitTags).not.toHaveBeenCalled();
   });
 
+  it('prompts for missing options when there is a terminal', async () => {
+    mockPromptForOptionSchemas.mockResolvedValueOnce({ cancelled: true, prompted: {} });
+
+    const actual = await runModeTransition({
+      argv,
+      configFile: undefined,
+      display,
+      from,
+      rerunCommand,
+      template: createTemplate({
+        options: { name: z.string() },
+        produce: vi.fn(),
+      }),
+    });
+
+    expect(actual).toEqual({ status: cliStatuses.cancelled });
+    expect(mockPromptForOptionSchemas).toHaveBeenCalled();
+  });
+
   it('prepares options before checking for missing ones when there is no terminal and the template has a prepare()', async () => {
     process.stdin.isTTY = false;
     mockPrepareOptions.mockResolvedValueOnce({ name: 'inferred' });

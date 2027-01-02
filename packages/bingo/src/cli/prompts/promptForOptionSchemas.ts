@@ -6,7 +6,8 @@ import type { Template } from '../../types/templates.ts';
 import { getSchemaDefaultValue } from '../../utils/getSchemaDefaultValue.ts';
 import { getSchemaDescription } from '../../utils/getSchemaDescription.ts';
 import { isOptionalSchema } from '../schemas/isOptionalSchema.ts';
-import { getMissingOptionsError } from './getMissingOptionsError.ts';
+import { createMissingOptionsError } from './createMissingOptionsError.ts';
+import { getMissingOptionNames } from './getMissingOptionNames.ts';
 import { promptForOptionSchema } from './promptForOptionSchema.ts';
 
 export type PromptedOptions<Options extends object> =
@@ -42,9 +43,11 @@ export const promptForOptionSchemas = async <OptionsShape extends AnyShape, Refi
   };
   const prompted: Partial<Options> = {};
 
-  const missingError = getMissingOptionsError(template.options, completed);
-  if (missingError) {
-    return missingError;
+  if (!process.stdin.isTTY) {
+    const missing = getMissingOptionNames(template.options, completed);
+    if (missing.length) {
+      return createMissingOptionsError(missing);
+    }
   }
 
   for (const [key, schema] of Object.entries(template.options)) {

@@ -13,7 +13,8 @@ import { logRerunSuggestion } from '../loggers/logRerunSuggestion.ts';
 import { logStartText } from '../loggers/logStartText.ts';
 import { cliMessages } from '../messages.ts';
 import { parseZodArgs } from '../parsers/parseZodArgs.ts';
-import { getMissingOptionsError } from '../prompts/getMissingOptionsError.ts';
+import { createMissingOptionsError } from '../prompts/createMissingOptionsError.ts';
+import { getMissingOptionNames } from '../prompts/getMissingOptionNames.ts';
 import { promptForOptionSchemas } from '../prompts/promptForOptionSchemas.ts';
 import type { RepositoryVisibility } from '../remotes/types.ts';
 import { checkUncommittedChanges } from '../repository/checkUncommittedChanges.ts';
@@ -92,15 +93,15 @@ export const runModeTransition = async <
   }
 
   // Without a prepare() to infer options, any missing ones are known before clearing.
-  const missingError =
-    !template.prepare &&
-    getMissingOptionsError(template.options, {
+  if (!process.stdin.isTTY && !template.prepare) {
+    const missing = getMissingOptionNames(template.options, {
       directory,
       ...loadedConfig?.options,
       ...providedOptions,
     });
-  if (missingError) {
-    return { error: missingError, status: cliStatuses.error };
+    if (missing.length) {
+      return { error: createMissingOptionsError(missing), status: cliStatuses.error };
+    }
   }
 
   // Templates infer options from files on disk, so clearing must happen before

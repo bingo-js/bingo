@@ -183,9 +183,22 @@ describe(runModeSetup, () => {
   it.each([
     ['a missing directory', undefined, undefined, '--directory'],
     ['an empty directory', '', undefined, '--directory'],
-    ['a missing directory with prepare()', undefined, () => ({}), '--directory'],
+    ['a missing directory with prepare()', undefined, () => ({}), '--directory', ['name']],
     ['a missing directory and option', undefined, undefined, '--name, --directory', ['name']],
-    ['a missing option', 'test-directory', undefined, '--name', ['name', 'repository']],
+    [
+      'a missing directory that is also an option',
+      undefined,
+      undefined,
+      '--directory',
+      ['directory', 'repository'],
+    ],
+    [
+      'a missing option',
+      'test-directory',
+      undefined,
+      '--name',
+      ['directory', 'name', 'repository'],
+    ],
   ])(
     'returns an error before creating a directory when there is no terminal and %s',
     async (_, directory, prepare, flags, required: string[] = []) => {
