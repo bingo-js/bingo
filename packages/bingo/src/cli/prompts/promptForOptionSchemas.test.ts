@@ -54,6 +54,7 @@ describe(promptForOptionSchemas, () => {
 
     const actual = await promptForOptionSchemas(template, {
       existing: {},
+      provided: {},
       system,
     });
 
@@ -73,6 +74,7 @@ describe(promptForOptionSchemas, () => {
 
     const actual = await promptForOptionSchemas(template, {
       existing: { value: 'abc' },
+      provided: { value: 'abc' },
       system,
     });
 
@@ -82,6 +84,44 @@ describe(promptForOptionSchemas, () => {
       prompted: {},
     });
     expect(mockPromptForOptionSchema).not.toHaveBeenCalled();
+  });
+
+  it('does not prompt when a provided option was transformed to undefined', async () => {
+    const template = createTemplate({
+      options: {
+        value: z.string().transform((value) => (value === 'none' ? undefined : value)),
+      },
+      produce: vi.fn(),
+    });
+
+    const actual = await promptForOptionSchemas(template, {
+      existing: {},
+      provided: { value: 'none' },
+      system,
+    });
+
+    expect(actual).toEqual({ cancelled: false, completed: { directory }, prompted: {} });
+    expect(mockPromptForOptionSchema).not.toHaveBeenCalled();
+  });
+
+  it('prompts when an existing option is undefined because it was not provided', async () => {
+    mockPromptForOptionSchema.mockResolvedValueOnce('prompted value');
+    const template = createTemplate({
+      options: { value: z.string() },
+      produce: vi.fn(),
+    });
+
+    const actual = await promptForOptionSchemas(template, {
+      existing: { value: undefined },
+      provided: { value: undefined },
+      system,
+    });
+
+    expect(actual).toEqual({
+      cancelled: false,
+      completed: { directory, value: 'prompted value' },
+      prompted: { value: 'prompted value' },
+    });
   });
 
   it("prompts with the schema's description and default when an option is required", async () => {
@@ -95,6 +135,7 @@ describe(promptForOptionSchemas, () => {
 
     const actual = await promptForOptionSchemas(template, {
       existing: {},
+      provided: {},
       system,
     });
 
@@ -120,10 +161,71 @@ describe(promptForOptionSchemas, () => {
 
     const actual = await promptForOptionSchemas(template, {
       existing: {},
+      provided: {},
       system,
     });
 
     expect(actual).toEqual({ cancelled: true, prompted: {} });
+  });
+
+  it('transforms prompted values only for completed options', async () => {
+    mockPromptForOptionSchema.mockResolvedValueOnce('3');
+    const template = createTemplate({
+      options: { value: z.number().transform((value) => value * 2) },
+      produce: vi.fn(),
+    });
+
+    const actual = await promptForOptionSchemas(template, {
+      existing: {},
+      provided: {},
+      system,
+    });
+
+    expect(actual).toEqual({
+      cancelled: false,
+      completed: { directory, value: 6 },
+      prompted: { value: '3' },
+    });
+  });
+
+  it('leaves out omitted options when their schemas do not have a value for them', async () => {
+    const template = createTemplate({
+      options: { coerced: z.coerce.string(), optional: z.string().optional() },
+      produce: vi.fn(),
+    });
+
+    const actual = await promptForOptionSchemas(template, {
+      existing: {},
+      provided: {},
+      system,
+    });
+
+    expect(actual).toStrictEqual({ cancelled: false, completed: { directory }, prompted: {} });
+  });
+
+  it('uses the transformed value of an omitted option when it does not need to be prompted for', async () => {
+    const template = createTemplate({
+      options: {
+        optional: z
+          .string()
+          .optional()
+          .transform((value) => value?.length ?? 0),
+      },
+      produce: vi.fn(),
+    });
+
+    const actual = await promptForOptionSchemas(template, {
+      existing: {},
+      provided: {},
+      system,
+    });
+
+    expect(actual).toEqual({
+      cancelled: false,
+      completed: { directory, optional: 0 },
+      prompted: {},
+    });
+    expect(mockPromptForOptionSchema).not.toHaveBeenCalled();
   });
 
   it('uses defaults without prompting when there is no terminal', async () => {
@@ -135,6 +237,7 @@ describe(promptForOptionSchemas, () => {
 
     const actual = await promptForOptionSchemas(template, {
       existing: { existing: 'def' },
+      provided: {},
       system,
     });
 
@@ -155,6 +258,7 @@ describe(promptForOptionSchemas, () => {
 
     const actual = await promptForOptionSchemas(template, {
       existing: {},
+      provided: {},
       system,
     });
 
@@ -164,5 +268,45 @@ describe(promptForOptionSchemas, () => {
       }),
     );
     expect(mockPromptForOptionSchema).not.toHaveBeenCalled();
+  });
+
+  it('transforms defaults without prompting when there is no terminal', async () => {
+    process.stdin.isTTY = false;
+    const template = createTemplate({
+      options: {
+        value: z
+          .string()
+          .transform((value) => value.length)
+          .prefault('abc'),
+      },
+      produce: vi.fn(),
+    });
+
+    const actual = await promptForOptionSchemas(template, {
+      existing: {},
+      provided: {},
+      system,
+    });
+
+    expect(actual).toEqual({ cancelled: false, completed: { directory, value: 3 }, prompted: {} });
+    expect(mockPromptForOptionSchema).not.toHaveBeenCalled();
+  });
+
+  it('does not return an error when a provided option was transformed to undefined and there is no terminal', async () => {
+    process.stdin.isTTY = false;
+    const template = createTemplate({
+      options: {
+        value: z.string().transform((value) => (value === 'none' ? undefined : value)),
+      },
+      produce: vi.fn(),
+    });
+
+    const actual = await promptForOptionSchemas(template, {
+      existing: {},
+      provided: { value: 'none' },
+      system,
+    });
+
+    expect(actual).toEqual({ cancelled: false, completed: { directory }, prompted: {} });
   });
 });

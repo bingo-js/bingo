@@ -47,7 +47,13 @@ export const createStratumTemplate = <OptionsShape extends AnyShape>(
         ...templateDefinition.presets.flatMap((preset) => preset.blocks),
       ]),
     ),
-    createConfig: (config) => ({ ...config, template }),
+    createConfig: (config) => ({
+      ...config,
+      ...(config?.options?.preset && {
+        options: { ...config.options, preset: slugifyName(config.options.preset) },
+      }),
+      template,
+    }),
     options: {
       ...base.options,
       preset: z

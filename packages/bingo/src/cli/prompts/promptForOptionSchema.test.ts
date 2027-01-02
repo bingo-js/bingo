@@ -67,7 +67,7 @@ describe(promptForOptionSchema, () => {
         .union([z.literal('public'), z.literal('private')])
         .describe('package type')
         .default('public'),
-      undefined,
+      'package type',
       'public',
     );
 
@@ -92,7 +92,7 @@ describe(promptForOptionSchema, () => {
 
     const actual = await promptForOptionSchema('count', z.number(), undefined, undefined);
 
-    expect(actual).toBe(123);
+    expect(actual).toBe('123');
   });
 
   it('returns the cancellation when the prompt is cancelled', async () => {
@@ -119,5 +119,67 @@ describe(promptForOptionSchema, () => {
       placeholder: undefined,
       validate: expect.any(Function),
     });
+  });
+
+  it('returns the provided text before transforms when the schema is a transformed union', async () => {
+    mockText.mockResolvedValueOnce('a@b.c');
+
+    const actual = await promptForOptionSchema(
+      'email',
+      z
+        .union([z.string(), z.object({ npm: z.string() })])
+        .transform((email) => (typeof email === 'string' ? { npm: email } : email)),
+      undefined,
+      undefined,
+    );
+
+    expect(actual).toBe('a@b.c');
+    expect(mockSelect).not.toHaveBeenCalled();
+  });
+
+  it('selects from the values when the schema is a transformed enum', async () => {
+    mockSelect.mockResolvedValueOnce('public');
+
+    const actual = await promptForOptionSchema(
+      'access',
+      z.enum(['public', 'restricted']).transform((access) => access.length),
+      undefined,
+      undefined,
+    );
+
+    expect(actual).toBe('public');
+    expect(mockSelect).toHaveBeenCalledWith(
+      expect.objectContaining({ options: [{ value: 'public' }, { value: 'restricted' }] }),
+    );
+  });
+
+  it('prompts for text when the schema is a union of a literal and a string', async () => {
+    mockText.mockResolvedValueOnce('abc');
+
+    const actual = await promptForOptionSchema(
+      'title',
+      z.union([z.literal('auto'), z.string()]),
+      undefined,
+      undefined,
+    );
+
+    expect(actual).toBe('abc');
+    expect(mockSelect).not.toHaveBeenCalled();
+  });
+
+  it('does not use a placeholder when the default value is not a string', async () => {
+    mockText.mockResolvedValueOnce('a,b');
+
+    await promptForOptionSchema(
+      'words',
+      z
+        .string()
+        .transform((words) => words.split(','))
+        .default(['abc']),
+      undefined,
+      ['abc'],
+    );
+
+    expect(mockText).toHaveBeenCalledWith(expect.objectContaining({ placeholder: undefined }));
   });
 });

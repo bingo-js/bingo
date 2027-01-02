@@ -1,10 +1,9 @@
 import * as prompts from '@clack/prompts';
 import * as z from 'zod';
 
-import { getSchemaDescription } from '../../utils/getSchemaDescription.ts';
-import { isZodDefaultDef } from '../schemas/isZodDefaultDef.ts';
+import { getSchemaInner } from '../../utils/getSchemaInner.ts';
 import { type PromptFriendlyZodDef } from '../schemas/types.ts';
-import { validateNumber, validatorFromSchema } from './validators.ts';
+import { validatorFromSchema } from './validators.ts';
 
 export const promptForOptionSchema = async (
   key: string,
@@ -12,87 +11,54 @@ export const promptForOptionSchema = async (
   description: string | undefined,
   defaultValue: unknown,
 ): Promise<unknown> => {
-  const def = schema.def as unknown as PromptFriendlyZodDef;
-  if (isZodDefaultDef(def)) {
-    const innerType = def.innerType as z.ZodType;
-
-    return await promptForOptionSchema(
-      key,
-      innerType,
-      getSchemaDescription(innerType),
-      defaultValue,
-    );
-  }
-
+  const def = getSchemaInner(schema).def as unknown as PromptFriendlyZodDef;
   const message = description
     ? `What will the ${description} be? (--${key})`
     : `What will the --${key} be?`;
-  let value: unknown;
 
-  while (value === undefined || value === '') {
-    switch (def.type) {
-      case 'boolean': {
-        value = await prompts.confirm({
-          initialValue: defaultValue as boolean,
-          message,
-        });
-        break;
-      }
+  switch (def.type) {
+    case 'boolean':
+      return await prompts.confirm({
+        initialValue: defaultValue as boolean,
+        message,
+      });
 
-      case 'enum': {
-        const options = z.core.util.getEnumValues(def.entries).map((value) => ({ value })) as {
-          value: string;
-        }[];
-        const text = await prompts.select({
-          initialValue: defaultValue as string,
-          message,
-          options,
-        });
+    case 'enum': {
+      const options = z.core.util.getEnumValues(def.entries).map((value) => ({ value })) as {
+        value: string;
+      }[];
 
-        return cancelOrParse(schema, text);
-      }
-
-      case 'number':
-        value = Number(
-          await prompts.text({
-            message,
-            placeholder: defaultValue as string,
-            validate: validateNumber,
-          }),
-        );
-        break;
-
-      case 'union': {
-        const options = def.options.flatMap((option) =>
-          // TODO: Handle non-string-like schema data types
-          // https://github.com/bingo-js/bingo/issues/285
-          (option as z.ZodLiteral).def.values.map((value) => ({
-            value: String(value),
-          })),
-        );
-        const text = await prompts.select({
-          initialValue: defaultValue as string,
-          message,
-          options,
-        });
-
-        return cancelOrParse(schema, text);
-      }
-
-      default: {
-        const text = await prompts.text({
-          message,
-          placeholder: defaultValue as string,
-          validate: validatorFromSchema(schema),
-        });
-
-        return cancelOrParse(schema, text);
-      }
+      return await prompts.select({
+        initialValue: defaultValue as string,
+        message,
+        options,
+      });
     }
-  }
 
-  return value;
+    case 'union':
+      if (isLiteralUnion(def.options)) {
+        return await prompts.select({
+          initialValue: defaultValue as string,
+          message,
+          options: def.options.flatMap((option) =>
+            // TODO: Handle non-string-like schema data types
+            // https://github.com/bingo-js/bingo/issues/285
+            option.def.values.map((value) => ({
+              value: String(value),
+            })),
+          ),
+        });
+      }
+    // falls through
+
+    default:
+      return await prompts.text({
+        message,
+        placeholder: typeof defaultValue === 'string' ? defaultValue : undefined,
+        validate: validatorFromSchema(schema),
+      });
+  }
 };
 
-const cancelOrParse = (schema: z.ZodType, text: unknown): unknown =>
-  prompts.isCancel(text) ? text : schema.parse(text);
+const isLiteralUnion = (options: readonly z.core.SomeType[]): options is readonly z.ZodLiteral[] =>
+  options.every((option) => (option as z.ZodType).def.type === 'literal');

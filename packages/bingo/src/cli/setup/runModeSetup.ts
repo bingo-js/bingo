@@ -2,12 +2,13 @@ import path from 'node:path';
 import { styleText } from 'node:util';
 
 import * as prompts from '@clack/prompts';
+import { withoutUndefinedProperties } from 'without-undefined-properties';
 import { z } from 'zod';
 
 import { createSystemContextWithAuth } from '../../contexts/createSystemContextWithAuth.ts';
 import { prepareOptions } from '../../preparation/prepareOptions.ts';
 import { runTemplate } from '../../runners/runTemplate.ts';
-import type { AnyShape, InferredObject } from '../../types/shapes.ts';
+import type { AnyShape, ProvidedOptions } from '../../types/shapes.ts';
 import type { RequestedSkips } from '../../types/skips.ts';
 import type { Template } from '../../types/templates.ts';
 import type { ClackDisplay } from '../display/createClackDisplay.ts';
@@ -72,16 +73,20 @@ export const runModeSetup = async <
     return { error: providedOptions, status: cliStatuses.error };
   }
 
+  const providedEntries = Object.entries(providedOptions);
+  const providedBaseOptions = Object.fromEntries(
+    providedEntries.filter(([key]) => !(key in template.options)),
+  );
   const providedTemplateOptions = Object.fromEntries(
-    Object.entries(providedOptions).filter(([key]) => key in template.options),
-  ) as Partial<InferredObject<OptionsShape>>;
+    providedEntries.filter(([key]) => key in template.options),
+  ) as ProvidedOptions<OptionsShape>;
 
   if (!process.stdin.isTTY) {
     // prepare() might infer template options, but only once there's a directory to run it in.
     // The directory is checked on its own, and the repository defaults to it.
     const missing = template.prepare
       ? []
-      : getMissingOptionNames(template.options, providedOptions).filter(
+      : (await getMissingOptionNames(template.options, providedOptions)).filter(
           (name) => name !== 'directory' && name !== 'repository',
         );
 
@@ -140,9 +145,10 @@ export const runModeSetup = async <
     existing: {
       directory,
       repository,
-      ...providedOptions,
+      ...providedBaseOptions,
       ...preparedOptions,
     },
+    provided: providedTemplateOptions,
     system,
   });
   if (baseOptions instanceof Error) {
@@ -155,7 +161,7 @@ export const runModeSetup = async <
 
   const { message, remote, repositoryType } = await resolveLocalRepository(
     display,
-    { repository, ...baseOptions.completed },
+    { repository, ...withoutUndefinedProperties({ ...baseOptions.completed }) },
     { offline, remote: requestedRemote, repoVisibility },
     system,
     template,

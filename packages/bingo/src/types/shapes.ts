@@ -28,3 +28,22 @@ export type InferredObject<OptionsShape extends AnyShape | undefined> =
       ? object
       : z.infer<z.ZodObject<OptionsShape>>
     : undefined;
+
+/**
+ * Given an object containing Zod schemas, produces the values users may provide for it, before any transforms.
+ * @example
+ * ```ts
+ * ProvidedOptions<{ value: z.ZodPipe<z.ZodString, z.ZodTransform<number, string>> }>
+ * ```
+ * is the same as:
+ * ```ts
+ * { value?: string }
+ * ```
+ */
+export type ProvidedOptions<OptionsShape extends AnyShape> = {
+  [Key in keyof OptionsShape]?: ProvidedOption<OptionsShape[Key]>;
+};
+
+// Schemas typed as z.ZodType<Output> have an unknown input, which wouldn't be type-safe.
+type ProvidedOption<Schema extends z.ZodType> =
+  unknown extends z.input<Schema> ? z.output<Schema> : z.input<Schema>;
