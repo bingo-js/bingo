@@ -1,6 +1,7 @@
 import { styleText } from 'node:util';
 
 import * as prompts from '@clack/prompts';
+import { withoutUndefinedProperties } from 'without-undefined-properties';
 import { z } from 'zod';
 
 import { createSystemContextWithAuth } from '../../contexts/createSystemContextWithAuth.ts';
@@ -123,6 +124,7 @@ export const runModeSetup = async <
       ...providedBaseOptions,
       ...preparedOptions,
     },
+    provided: providedTemplateOptions,
     system,
   });
   if (baseOptions.cancelled) {
@@ -132,7 +134,7 @@ export const runModeSetup = async <
 
   const { message, remote, repositoryType } = await resolveLocalRepository(
     display,
-    { repository, ...baseOptions.completed },
+    { repository, ...withoutUndefinedProperties({ ...baseOptions.completed }) },
     { offline, remote: requestedRemote, repoVisibility },
     system,
     template,

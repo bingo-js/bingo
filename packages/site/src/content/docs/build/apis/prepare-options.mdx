@@ -37,7 +37,7 @@ await prepareOptions(template);
 ```
 
 :::tip
-If the Template does not define a `prepare()`, then [`settings.existing`](#existing) will be returned.
+If the Template does not define a `prepare()`, then only the values from [`settings.existing`](#existing) will be returned, after any Zod transforms.
 :::
 
 ## Settings

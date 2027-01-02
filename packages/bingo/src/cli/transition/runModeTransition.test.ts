@@ -274,6 +274,33 @@ describe(runModeTransition, () => {
     expect(mockLogRerunSuggestion).toHaveBeenCalledWith(rerunCommand, promptedOptions);
   });
 
+  it('uses the directory as the repository name when its option was transformed to undefined', async () => {
+    mockPromptForOptionSchemas.mockResolvedValueOnce({
+      cancelled: false,
+      completed: { owner: 'me', repository: undefined },
+      prompted: {},
+    });
+    mockResolveLocalRepository.mockResolvedValueOnce({ remote: new Error('Oh no!') });
+
+    await runModeTransition({
+      argv,
+      configFile: undefined,
+      directory: 'test-directory',
+      display,
+      from,
+      rerunCommand,
+      template,
+    });
+
+    expect(mockResolveLocalRepository).toHaveBeenLastCalledWith(
+      display,
+      { owner: 'me', repository: 'test-directory' },
+      expect.anything(),
+      mockSystem,
+      template,
+    );
+  });
+
   it('returns the error when resolveLocalRepository resolves with an error', async () => {
     const remote = new Error('Remote error.');
 
@@ -421,7 +448,10 @@ describe(runModeTransition, () => {
     );
     expect(mockPromptForOptionSchemas).toHaveBeenLastCalledWith(
       expect.anything(),
-      expect.objectContaining({ existing: { both: 3, config: 2 } }),
+      expect.objectContaining({
+        existing: { both: 3, config: 2 },
+        provided: { both: 'abc', config: 'ab', directory: '.', dropped: 'abc' },
+      }),
     );
   });
 

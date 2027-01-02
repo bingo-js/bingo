@@ -1,6 +1,6 @@
 import * as prompts from '@clack/prompts';
 
-import type { AnyShape, InferredObject } from '../../types/shapes.ts';
+import type { AnyShape, InferredObject, ProvidedOptions } from '../../types/shapes.ts';
 import type { SystemContext } from '../../types/system.ts';
 import type { Template } from '../../types/templates.ts';
 import { getSchemaDefaultValue } from '../../utils/getSchemaDefaultValue.ts';
@@ -25,12 +25,18 @@ export interface PromptedOptionsProduced<Options extends object> {
 
 export interface PromptForOptionsSettings<OptionsShape extends AnyShape> {
   existing: Partial<InferredObject<OptionsShape>>;
+
+  /**
+   * Values from before transforms, because a provided value may be transformed to undefined.
+   */
+  provided: ProvidedOptions<OptionsShape>;
+
   system: SystemContext;
 }
 
 export const promptForOptionSchemas = async <OptionsShape extends AnyShape, Refinements>(
   template: Template<OptionsShape, Refinements>,
-  { existing, system }: PromptForOptionsSettings<OptionsShape>,
+  { existing, provided, system }: PromptForOptionsSettings<OptionsShape>,
 ): Promise<PromptedOptions<InferredObject<OptionsShape>>> => {
   type Options = InferredObject<OptionsShape>;
 
@@ -42,7 +48,7 @@ export const promptForOptionSchemas = async <OptionsShape extends AnyShape, Refi
   const prompted: Record<string, unknown> = {};
 
   for (const [key, schema] of Object.entries(template.options)) {
-    if (completed[key] !== undefined) {
+    if (completed[key] !== undefined || provided[key] !== undefined) {
       continue;
     }
 

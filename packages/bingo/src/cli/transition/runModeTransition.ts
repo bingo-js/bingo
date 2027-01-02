@@ -1,5 +1,6 @@
 import * as prompts from '@clack/prompts';
 import { intakeDirectory } from 'bingo-fs';
+import { withoutUndefinedProperties } from 'without-undefined-properties';
 
 import { createSystemContextWithAuth } from '../../contexts/createSystemContextWithAuth.ts';
 import { parseOptions } from '../../preparation/parseOptions.ts';
@@ -180,6 +181,7 @@ export const runModeTransition = async <
 
   const baseOptions = await promptForOptionSchemas(template, {
     existing: (preparedOptions || providedOptions) as Partial<InferredObject<OptionsShape>>,
+    provided: existingOptions,
     system,
   });
   if (baseOptions.cancelled) {
@@ -189,7 +191,7 @@ export const runModeTransition = async <
 
   const { message, remote } = await resolveLocalRepository(
     display,
-    { repository: directory, ...baseOptions.completed },
+    { repository: directory, ...withoutUndefinedProperties({ ...baseOptions.completed }) },
     { offline, remote: requestedRemote, repoVisibility },
     system,
     template,

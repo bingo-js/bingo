@@ -50,6 +50,7 @@ describe(promptForOptionSchemas, () => {
 
     const actual = await promptForOptionSchemas(template, {
       existing: {},
+      provided: {},
       system,
     });
 
@@ -69,6 +70,7 @@ describe(promptForOptionSchemas, () => {
 
     const actual = await promptForOptionSchemas(template, {
       existing: { value: 'abc' },
+      provided: { value: 'abc' },
       system,
     });
 
@@ -78,6 +80,44 @@ describe(promptForOptionSchemas, () => {
       prompted: {},
     });
     expect(mockPromptForOptionSchema).not.toHaveBeenCalled();
+  });
+
+  it('does not prompt when a provided option was transformed to undefined', async () => {
+    const template = createTemplate({
+      options: {
+        value: z.string().transform((value) => (value === 'none' ? undefined : value)),
+      },
+      produce: vi.fn(),
+    });
+
+    const actual = await promptForOptionSchemas(template, {
+      existing: {},
+      provided: { value: 'none' },
+      system,
+    });
+
+    expect(actual).toEqual({ cancelled: false, completed: { directory }, prompted: {} });
+    expect(mockPromptForOptionSchema).not.toHaveBeenCalled();
+  });
+
+  it('prompts when an existing option is undefined because it was not provided', async () => {
+    mockPromptForOptionSchema.mockResolvedValueOnce('prompted value');
+    const template = createTemplate({
+      options: { value: z.string() },
+      produce: vi.fn(),
+    });
+
+    const actual = await promptForOptionSchemas(template, {
+      existing: { value: undefined },
+      provided: { value: undefined },
+      system,
+    });
+
+    expect(actual).toEqual({
+      cancelled: false,
+      completed: { directory, value: 'prompted value' },
+      prompted: { value: 'prompted value' },
+    });
   });
 
   it("prompts with the schema's description and default when an option is required", async () => {
@@ -91,6 +131,7 @@ describe(promptForOptionSchemas, () => {
 
     const actual = await promptForOptionSchemas(template, {
       existing: {},
+      provided: {},
       system,
     });
 
@@ -116,6 +157,7 @@ describe(promptForOptionSchemas, () => {
 
     const actual = await promptForOptionSchemas(template, {
       existing: {},
+      provided: {},
       system,
     });
 
@@ -131,6 +173,7 @@ describe(promptForOptionSchemas, () => {
 
     const actual = await promptForOptionSchemas(template, {
       existing: {},
+      provided: {},
       system,
     });
 
@@ -149,6 +192,7 @@ describe(promptForOptionSchemas, () => {
 
     const actual = await promptForOptionSchemas(template, {
       existing: {},
+      provided: {},
       system,
     });
 
@@ -168,6 +212,7 @@ describe(promptForOptionSchemas, () => {
 
     const actual = await promptForOptionSchemas(template, {
       existing: {},
+      provided: {},
       system,
     });
 
