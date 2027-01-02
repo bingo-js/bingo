@@ -8,7 +8,7 @@ Given an [Input](/build/details/inputs), runs its `produce()` with any provided 
 `runInput` takes in up to two arguments:
 
 1. `input` _(required)_: an Input
-2. `context` _(optional)_: any properties from an [Input Context](/build/details/contexts#input-contexts)
+2. `context` _(required if the Input defines [`props`](#props))_: an object with any properties from an [Input Context](/build/details/contexts#input-contexts)
 
 `runInput` returns the result of the Input's [`produce()`](/build/apis/create-input#produce).
 
@@ -19,11 +19,11 @@ import { createInput, runInput } from 'bingo';
 
 const inputDataJson = createInput({
   produce: async ({ fs }) => {
-    return await JSON.parse(await fs.readFile('data.json'));
+    return JSON.parse(await fs.readFile('data.json'));
   },
 });
 
-// Type: string
+// The parsed contents of data.json
 await runInput(inputDataJson);
 ```
 
@@ -34,7 +34,7 @@ Any props to provide to [`produce()`](/build/apis/create-input#produce), as defi
 For example, this Input production reads data from a JSON file on disk by path:
 
 ```ts
-import { Template } from 'bingo';
+import { createInput, runInput } from 'bingo';
 import { z } from 'zod';
 
 const inputJsonFile = createInput({
@@ -42,12 +42,12 @@ const inputJsonFile = createInput({
     path: z.string(),
   },
   produce: async ({ props, fs }) => {
-    return await JSON.parse(await fs.readFile(props.path));
+    return JSON.parse(await fs.readFile(props.path));
   },
 });
 
 await runInput(inputJsonFile, {
-  props: 'data.json',
+  props: { path: 'data.json' },
 });
 ```
 
@@ -61,7 +61,6 @@ For example, this input returns `undefined` instead of fetching a cat fact when 
 
 ```ts
 import { createInput, runInput } from 'bingo';
-import { z } from 'zod';
 
 export const inputCatFact = createInput({
   produce: async ({ fetchers, offline }) => {

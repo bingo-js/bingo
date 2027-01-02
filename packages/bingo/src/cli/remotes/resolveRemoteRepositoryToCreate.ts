@@ -45,6 +45,10 @@ export const resolveRemoteRepositoryToCreate = async <
     );
   }
 
+  if (!process.stdin.isTTY) {
+    return new Error('--remote requested, but could not infer an owner. Pass one with --owner.');
+  }
+
   while (true) {
     const prompted = await promptForOptionSchema(
       'owner',

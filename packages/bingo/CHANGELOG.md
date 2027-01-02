@@ -1,5 +1,46 @@
 # bingo
 
+## 0.18.3
+
+### Patch Changes
+
+- [#912](https://github.com/bingo-js/bingo/pull/912) [`2537640`](https://github.com/bingo-js/bingo/commit/2537640c2a3d82afbf87a95bf6c73813027b3073) Thanks [@michaelfaith](https://github.com/michaelfaith)! - Added a `bingo-create-template` agent skill, which helps agents create, try, and test a Bingo template.
+
+- [#869](https://github.com/bingo-js/bingo/pull/869) [`e6152a2`](https://github.com/bingo-js/bingo/commit/e6152a250068c1897462dee2c6424f63dc7d2f50) Thanks [@JoshuaKGoldberg](https://github.com/JoshuaKGoldberg)! - `--mode setup` now runs in setup mode even if the directory contains the template's config file, instead of running in transition mode and overwriting files there.
+
+- [#868](https://github.com/bingo-js/bingo/pull/868) [`86b937c`](https://github.com/bingo-js/bingo/commit/86b937ca3f68d73f6858b5a2d10b7f993ce6fad7) Thanks [@JoshuaKGoldberg](https://github.com/JoshuaKGoldberg)! - Config files are now loaded from the right place when `--directory` is a subfolder or an absolute path, instead of failing with a "Cannot find module" error.
+
+- [#911](https://github.com/bingo-js/bingo/pull/911) [`55c60e5`](https://github.com/bingo-js/bingo/commit/55c60e5dcc8ca1eed7329e31759019928ed61320) Thanks [@michaelfaith](https://github.com/michaelfaith)! - Added a `bingo-create-input` agent skill, which helps agents create, use, and test Inputs for a template.
+
+- [#922](https://github.com/bingo-js/bingo/pull/922) [`e2bf831`](https://github.com/bingo-js/bingo/commit/e2bf83147775fce4d8be1891c65a6d999345badc) Thanks [@michaelfaith](https://github.com/michaelfaith)! - `runTemplate`, `produceTemplate`, and `testTemplate` no longer require settings for templates without required options. `options` now defaults to an empty object.
+
+- [#919](https://github.com/bingo-js/bingo/pull/919) [`6a5223a`](https://github.com/bingo-js/bingo/commit/6a5223a2a2a1bc13c5459a093ac9f58c40a11343) Thanks [@michaelfaith](https://github.com/michaelfaith)! - Config files and local templates now load on Windows, instead of failing with an `ERR_UNSUPPORTED_ESM_URL_SCHEME` error.
+
+- [#920](https://github.com/bingo-js/bingo/pull/920) [`7e57f87`](https://github.com/bingo-js/bingo/commit/7e57f8791cabe6fc8008d0ab543371dbcfb8583d) Thanks [@michaelfaith](https://github.com/michaelfaith)! - `runInput` now passes `offline` to the Input, and no longer requires settings for Inputs that don't define `props`.
+
+## 0.18.2
+
+### Patch Changes
+
+- [#837](https://github.com/bingo-js/bingo/pull/837) [`6558bbf`](https://github.com/bingo-js/bingo/commit/6558bbf92bd944dcb5b445b1d2f7eeb49cdb141d) Thanks [@JoshuaKGoldberg](https://github.com/JoshuaKGoldberg)! - Transition mode now refuses to clear a repository that has ignored files or folders, such as `.env`, and lists them instead of deleting them. `node_modules` folders and `.DS_Store` files are still deleted.
+
+- [#829](https://github.com/bingo-js/bingo/pull/829) [`d13ab1e`](https://github.com/bingo-js/bingo/commit/d13ab1e07ed4348246d7684d2c527e64b5315e7f) Thanks [@JoshuaKGoldberg](https://github.com/JoshuaKGoldberg)! - You can now specify an `onFailSuggestion` for any `requests` that you define. If a request fails and has an `onFailSuggestion`, that suggestion will be added to the rest of the `suggestions` resulting from the Creation run, instead of the error being logged.
+
+- [#821](https://github.com/bingo-js/bingo/pull/821) [`fe8df28`](https://github.com/bingo-js/bingo/commit/fe8df285a960e004a84add6f26e425d69dbaf219) Thanks [@JoshuaKGoldberg](https://github.com/JoshuaKGoldberg)! - Errors are now printed with their nested `cause`s and `AggregateError` errors, and with up to three relevant stack frames each. Set `DEBUG=bingo` to show full stack traces.
+  
+  - Templates that throw a non-`Error` value or an `Error` from another realm, such as a `node:vm` context, are now reported as failures. They were previously reported as successes.
+  - `runTemplate()` no longer prints all properties of failed requests, which could include an authorization token.
+  - Errors importing a config file now include the file's path.
+  - Invalid `--mode` values and other errors thrown while starting the CLI are now printed as regular errors, rather than crashing.
+
+- [#838](https://github.com/bingo-js/bingo/pull/838) [`6e27f78`](https://github.com/bingo-js/bingo/commit/6e27f788d60c5f4c52a2f6ccf3f9339cc677c24e) Thanks [@JoshuaKGoldberg](https://github.com/JoshuaKGoldberg)! - Inputs run with `take` or `runInput` now read files relative to the `--directory` instead of the current working directory.
+
+- [#833](https://github.com/bingo-js/bingo/pull/833) [`e8312bb`](https://github.com/bingo-js/bingo/commit/e8312bb62fae2b46268a674af53d11b2a86c21c0) Thanks [@JoshuaKGoldberg](https://github.com/JoshuaKGoldberg)! - Merged requests are now only `silent` if every request merged into them is `silent`, regardless of order.
+
+- [#839](https://github.com/bingo-js/bingo/pull/839) [`7b5faa1`](https://github.com/bingo-js/bingo/commit/7b5faa158c0bd65e357ce783875bed7226c9b612) Thanks [@JoshuaKGoldberg](https://github.com/JoshuaKGoldberg)! - CLI flags for `z.enum()` and `z.number()` options now take their value (`--kind web`, `--port 3000`), numbers are provided to templates as numbers, and provided flag values are checked against their option's schema, with an error and non-zero exit code if one isn't allowed. `--flag=true` and `--flag=false` now set `z.boolean()` options, and templates with options such as `z.literal(1)` no longer crash.
+- Updated dependencies [[`d13ab1e`](https://github.com/bingo-js/bingo/commit/d13ab1e07ed4348246d7684d2c527e64b5315e7f)]:
+  - bingo-requests@0.8.1
+
 ## 0.18.1
 
 ### Patch Changes

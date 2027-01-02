@@ -1,5 +1,23 @@
 # bingo-stratum
 
+## 0.12.5
+
+### Patch Changes
+
+- [#913](https://github.com/bingo-js/bingo/pull/913) [`ee515eb`](https://github.com/bingo-js/bingo/commit/ee515eb23915790ca46f2345036a73fe1863d290) Thanks [@michaelfaith](https://github.com/michaelfaith)! - Added a `bingo-create-block` agent skill, which helps coding agents write and test Blocks. If you use pnpm 12.11 or later, run `pnpm approve` to link it into your repository.
+- Updated dependencies [[`2537640`](https://github.com/bingo-js/bingo/commit/2537640c2a3d82afbf87a95bf6c73813027b3073), [`e6152a2`](https://github.com/bingo-js/bingo/commit/e6152a250068c1897462dee2c6424f63dc7d2f50), [`86b937c`](https://github.com/bingo-js/bingo/commit/86b937ca3f68d73f6858b5a2d10b7f993ce6fad7), [`55c60e5`](https://github.com/bingo-js/bingo/commit/55c60e5dcc8ca1eed7329e31759019928ed61320), [`e2bf831`](https://github.com/bingo-js/bingo/commit/e2bf83147775fce4d8be1891c65a6d999345badc), [`6a5223a`](https://github.com/bingo-js/bingo/commit/6a5223a2a2a1bc13c5459a093ac9f58c40a11343), [`7e57f87`](https://github.com/bingo-js/bingo/commit/7e57f8791cabe6fc8008d0ab543371dbcfb8583d)]:
+  - bingo@0.18.3
+
+## 0.12.4
+
+### Patch Changes
+
+- [#821](https://github.com/bingo-js/bingo/pull/821) [`fe8df28`](https://github.com/bingo-js/bingo/commit/fe8df285a960e004a84add6f26e425d69dbaf219) Thanks [@JoshuaKGoldberg](https://github.com/JoshuaKGoldberg)! - Errors thrown by a Block's `intake` or `produce` now include the name of the Block. The original error is available as the `cause`.
+
+- [#834](https://github.com/bingo-js/bingo/pull/834) [`f7cf7e8`](https://github.com/bingo-js/bingo/commit/f7cf7e8553322d8bc608853974036029e40b67cc) Thanks [@JoshuaKGoldberg](https://github.com/JoshuaKGoldberg)! - `runBlock` now returns the Block's creation, including suggestions from failed scripts.
+- Updated dependencies [[`6558bbf`](https://github.com/bingo-js/bingo/commit/6558bbf92bd944dcb5b445b1d2f7eeb49cdb141d), [`d13ab1e`](https://github.com/bingo-js/bingo/commit/d13ab1e07ed4348246d7684d2c527e64b5315e7f), [`fe8df28`](https://github.com/bingo-js/bingo/commit/fe8df285a960e004a84add6f26e425d69dbaf219), [`6e27f78`](https://github.com/bingo-js/bingo/commit/6e27f788d60c5f4c52a2f6ccf3f9339cc677c24e), [`e8312bb`](https://github.com/bingo-js/bingo/commit/e8312bb62fae2b46268a674af53d11b2a86c21c0), [`7b5faa1`](https://github.com/bingo-js/bingo/commit/7b5faa158c0bd65e357ce783875bed7226c9b612)]:
+  - bingo@0.18.2
+
 ## 0.12.3
 
 ### Patch Changes

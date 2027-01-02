@@ -1,4 +1,6 @@
-import { describe, expect, it, vi } from 'vitest';
+import path from 'node:path';
+
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 
 import { createTemplate } from '../../creators/createTemplate.ts';
@@ -106,6 +108,30 @@ vi.mock('../repository/checkUncommittedChanges.js', () => ({
   },
 }));
 
+const mockResolveRemoteRepositoryFromOrigin = vi.fn();
+
+vi.mock('../remotes/resolveRemoteRepositoryFromOrigin.js', () => ({
+  get resolveRemoteRepositoryFromOrigin() {
+    return mockResolveRemoteRepositoryFromOrigin;
+  },
+}));
+
+const mockValidateBranchForRemote = vi.fn();
+
+vi.mock('../repository/validateBranchForRemote.js', () => ({
+  get validateBranchForRemote() {
+    return mockValidateBranchForRemote;
+  },
+}));
+
+const mockListIgnoredFiles = vi.fn().mockResolvedValue([]);
+
+vi.mock('../repository/listIgnoredFiles.js', () => ({
+  get listIgnoredFiles() {
+    return mockListIgnoredFiles;
+  },
+}));
+
 const mockClearTemplateFiles = vi.fn();
 
 vi.mock('./clearTemplateFiles.js', () => ({
@@ -173,6 +199,27 @@ const promptedOptions = {
 };
 
 describe(runModeTransition, () => {
+  beforeEach(() => {
+    process.stdin.isTTY = true;
+  });
+
+  it('reads the config file without adding the directory to its path when a directory is provided', async () => {
+    const configFile = path.join('app', 'example.config.ts');
+    mockReadConfigSettings.mockResolvedValueOnce(new Error('Oh no!'));
+
+    await runModeTransition({
+      argv,
+      configFile,
+      directory: 'app',
+      display,
+      from,
+      rerunCommand,
+      template,
+    });
+
+    expect(mockReadConfigSettings).toHaveBeenCalledExactlyOnceWith(configFile, template);
+  });
+
   it('returns the error when readConfigSettings resolves an error', async () => {
     const error = new Error('Oh no!');
     mockReadConfigSettings.mockResolvedValueOnce(error);
@@ -229,6 +276,99 @@ describe(runModeTransition, () => {
       status: cliStatuses.cancelled,
     });
     expect(mockLogRerunSuggestion).toHaveBeenCalledWith(rerunCommand, promptedOptions);
+  });
+
+  it('returns the error when options are missing after preparing them', async () => {
+    const error = new Error('Oh no!');
+    mockPromptForOptionSchemas.mockResolvedValueOnce(error);
+
+    const actual = await runModeTransition({
+      argv,
+      configFile: undefined,
+      display,
+      from,
+      rerunCommand,
+      template,
+    });
+
+    expect(actual).toEqual({ error, status: cliStatuses.error });
+  });
+
+  it('returns an error without clearing the existing repository when options are missing, there is no terminal, and the template has no prepare()', async () => {
+    process.stdin.isTTY = false;
+    mockGetForkedRepositoryLocator.mockResolvedValueOnce('a/b');
+    mockReadConfigSettings.mockResolvedValueOnce({ options: { fromConfig: 'abc' } });
+
+    const actual = await runModeTransition({
+      argv: [...argv, '--from-flag', 'abc'],
+      configFile: 'example.config.ts',
+      display,
+      from,
+      rerunCommand,
+      template: createTemplate({
+        about: { name: 'Test Template', repository: { owner: 'a', repository: 'b' } },
+        options: {
+          directory: z.string(),
+          'from-flag': z.string(),
+          fromConfig: z.string(),
+          name: z.string(),
+        },
+        produce: vi.fn(),
+      }),
+    });
+
+    expect(actual).toEqual({
+      error: expect.objectContaining({
+        message: expect.stringContaining('Missing required options: --name.'),
+      }),
+      status: cliStatuses.error,
+    });
+    expect(mockClearTemplateFiles).not.toHaveBeenCalled();
+    expect(mockClearLocalGitTags).not.toHaveBeenCalled();
+  });
+
+  it('prompts for missing options when there is a terminal', async () => {
+    mockPromptForOptionSchemas.mockResolvedValueOnce({ cancelled: true, prompted: {} });
+
+    const actual = await runModeTransition({
+      argv,
+      configFile: undefined,
+      display,
+      from,
+      rerunCommand,
+      template: createTemplate({
+        options: { name: z.string() },
+        produce: vi.fn(),
+      }),
+    });
+
+    expect(actual).toEqual({ status: cliStatuses.cancelled });
+    expect(mockPromptForOptionSchemas).toHaveBeenCalled();
+  });
+
+  it('prepares options before checking for missing ones when there is no terminal and the template has a prepare()', async () => {
+    process.stdin.isTTY = false;
+    mockPrepareOptions.mockResolvedValueOnce({ name: 'inferred' });
+    mockPromptForOptionSchemas.mockResolvedValueOnce({ cancelled: true, prompted: {} });
+
+    const actual = await runModeTransition({
+      argv,
+      configFile: undefined,
+      display,
+      from,
+      rerunCommand,
+      template: createTemplate({
+        options: { name: z.string() },
+        prepare: () => ({ name: 'inferred' }),
+        produce: vi.fn(),
+      }),
+    });
+
+    expect(actual).toEqual({ status: cliStatuses.cancelled });
+    expect(mockPromptForOptionSchemas).toHaveBeenLastCalledWith(
+      expect.anything(),
+      expect.objectContaining({ existing: { name: 'inferred' } }),
+    );
   });
 
   it('returns the error when resolveLocalRepository resolves with an error', async () => {
@@ -401,6 +541,105 @@ describe(runModeTransition, () => {
     expect(mockLogRerunSuggestion).toHaveBeenCalledWith(rerunCommand, {});
   });
 
+  it('returns an error listing ignored files without clearing the existing repository when a forked repository locator is available', async () => {
+    mockGetForkedRepositoryLocator.mockResolvedValueOnce('a/b');
+    mockCheckUncommittedChanges.mockResolvedValueOnce('clean');
+    mockListIgnoredFiles.mockResolvedValueOnce(['.env', 'my file.txt']);
+
+    const actual = await runModeTransition({
+      argv,
+      configFile: undefined,
+      display,
+      from,
+      rerunCommand,
+      template: templateWithRepository,
+    });
+
+    expect(actual).toEqual({
+      error: new Error(
+        'Transitioning a repository cloned from a/b clears all of its files, but this one has files ignored by Git that would be deleted:\n- .env\n- my file.txt\nMove or delete them, then re-run.',
+      ),
+      status: cliStatuses.error,
+    });
+    expect(mockListIgnoredFiles).toHaveBeenCalledWith(mockSystem.runner);
+    expect(mockClearTemplateFiles).not.toHaveBeenCalled();
+    expect(mockClearLocalGitTags).not.toHaveBeenCalled();
+    expect(mockPrepareOptions).not.toHaveBeenCalled();
+    expect(mockLogRerunSuggestion).toHaveBeenCalledWith(rerunCommand, {});
+  });
+
+  it('truncates a long list of ignored files', async () => {
+    mockGetForkedRepositoryLocator.mockResolvedValueOnce('a/b');
+    mockCheckUncommittedChanges.mockResolvedValueOnce('clean');
+    mockListIgnoredFiles.mockResolvedValueOnce(
+      Array.from({ length: 12 }, (_, i) => `file-${String(i)}`),
+    );
+
+    const actual = await runModeTransition({
+      argv,
+      configFile: undefined,
+      display,
+      from,
+      rerunCommand,
+      template: templateWithRepository,
+    });
+
+    expect(actual).toEqual({
+      error: new Error(
+        `Transitioning a repository cloned from a/b clears all of its files, but this one has files ignored by Git that would be deleted:\n${Array.from({ length: 10 }, (_, i) => `- file-${String(i)}`).join('\n')}\n- ...and 2 more\nMove or delete them, then re-run.`,
+      ),
+      status: cliStatuses.error,
+    });
+    expect(mockClearTemplateFiles).not.toHaveBeenCalled();
+  });
+
+  it('lists exactly the maximum number of ignored files without a truncation line', async () => {
+    mockGetForkedRepositoryLocator.mockResolvedValueOnce('a/b');
+    mockCheckUncommittedChanges.mockResolvedValueOnce('clean');
+    mockListIgnoredFiles.mockResolvedValueOnce(
+      Array.from({ length: 10 }, (_, i) => `file-${String(i)}`),
+    );
+
+    const actual = await runModeTransition({
+      argv,
+      configFile: undefined,
+      display,
+      from,
+      rerunCommand,
+      template: templateWithRepository,
+    });
+
+    expect(actual).toEqual({
+      error: new Error(
+        `Transitioning a repository cloned from a/b clears all of its files, but this one has files ignored by Git that would be deleted:\n${Array.from({ length: 10 }, (_, i) => `- file-${String(i)}`).join('\n')}\nMove or delete them, then re-run.`,
+      ),
+      status: cliStatuses.error,
+    });
+  });
+
+  it("returns an error without clearing the existing repository when ignored files can't be determined", async () => {
+    mockGetForkedRepositoryLocator.mockResolvedValueOnce('a/b');
+    mockCheckUncommittedChanges.mockResolvedValueOnce('clean');
+    mockListIgnoredFiles.mockResolvedValueOnce(undefined);
+
+    const actual = await runModeTransition({
+      argv,
+      configFile: undefined,
+      display,
+      from,
+      rerunCommand,
+      template: templateWithRepository,
+    });
+
+    expect(actual).toEqual({
+      error: new Error(
+        "Transitioning a repository cloned from a/b clears all of its files, but it couldn't be determined whether this one has files ignored by Git. Make sure git is installed and this is a git repository, then re-run.",
+      ),
+      status: cliStatuses.error,
+    });
+    expect(mockClearTemplateFiles).not.toHaveBeenCalled();
+  });
+
   it("doesn't clear the existing repository when the template does not have a repository locator", async () => {
     mockPromptForOptionSchemas.mockResolvedValueOnce({
       prompted: promptedOptions,
@@ -477,6 +716,116 @@ describe(runModeTransition, () => {
     expect(display.logError).toHaveBeenCalledExactlyOnceWith(new Error('Oh no!'));
   });
 
+  it("returns an error without clearing the existing repository when remote is true and the branch isn't main", async () => {
+    const branchError = new Error('Wrong branch.');
+
+    mockCheckUncommittedChanges.mockResolvedValueOnce('clean');
+    mockGetForkedRepositoryLocator.mockResolvedValueOnce('a/b');
+    mockValidateBranchForRemote.mockResolvedValueOnce(branchError);
+
+    const actual = await runModeTransition({
+      argv,
+      configFile: undefined,
+      display,
+      from,
+      remote: true,
+      rerunCommand,
+      template: templateWithRepository,
+    });
+
+    expect(actual).toEqual({ error: branchError, status: cliStatuses.error });
+    expect(mockClearTemplateFiles).not.toHaveBeenCalled();
+    expect(mockClearLocalGitTags).not.toHaveBeenCalled();
+    expect(mockLogRerunSuggestion).toHaveBeenCalledWith(rerunCommand, { remote: true });
+  });
+
+  it('returns an error when creating the initial commit resolves with an error', async () => {
+    const commitError = new Error('Push failed.');
+
+    mockPromptForOptionSchemas.mockResolvedValueOnce({
+      prompted: promptedOptions,
+    });
+    mockResolveLocalRepository.mockResolvedValueOnce({
+      remote: { owner: 'user', repository: 'repo' },
+    });
+    mockCreateInitialCommit.mockResolvedValueOnce(commitError);
+
+    const actual = await runModeTransition({
+      argv,
+      configFile: undefined,
+      display,
+      from,
+      remote: true,
+      rerunCommand,
+      template,
+    });
+
+    expect(actual).toEqual({
+      outro: cliMessages.leaving,
+      status: cliStatuses.error,
+    });
+    expect(display.logError).toHaveBeenCalledWith(commitError);
+  });
+
+  it('does not push when a forked repository locator is available and there is no origin', async () => {
+    mockCheckUncommittedChanges.mockResolvedValueOnce('clean');
+    mockPromptForOptionSchemas.mockResolvedValueOnce({
+      prompted: promptedOptions,
+    });
+    mockGetForkedRepositoryLocator.mockResolvedValueOnce('a/b');
+    mockResolveLocalRepository.mockResolvedValueOnce({});
+
+    const actual = await runModeTransition({
+      argv,
+      configFile: undefined,
+      display,
+      from,
+      rerunCommand,
+      template: templateWithRepository,
+    });
+
+    expect(actual).toEqual({
+      outro: cliMessages.new,
+      status: cliStatuses.success,
+    });
+    expect(mockValidateBranchForRemote).not.toHaveBeenCalled();
+    expect(mockCreateInitialCommit).toHaveBeenCalledWith(mockSystem.runner, {
+      amend: true,
+      push: false,
+    });
+  });
+
+  it('pushes when a forked repository locator is available and only the origin is known', async () => {
+    mockCheckUncommittedChanges.mockResolvedValueOnce('clean');
+    mockPromptForOptionSchemas.mockResolvedValueOnce({
+      prompted: promptedOptions,
+    });
+    mockGetForkedRepositoryLocator.mockResolvedValueOnce('a/b');
+    mockResolveLocalRepository.mockResolvedValueOnce({});
+    mockResolveRemoteRepositoryFromOrigin.mockResolvedValueOnce({
+      owner: 'user',
+      repository: 'repo',
+    });
+
+    const actual = await runModeTransition({
+      argv,
+      configFile: undefined,
+      display,
+      from,
+      rerunCommand,
+      template: templateWithRepository,
+    });
+
+    expect(actual).toEqual({
+      outro: cliMessages.new,
+      status: cliStatuses.success,
+    });
+    expect(mockCreateInitialCommit).toHaveBeenCalledWith(mockSystem.runner, {
+      amend: true,
+      push: true,
+    });
+  });
+
   it('clears the existing repository online when a forked repository locator is available and offline is falsy', async () => {
     mockCheckUncommittedChanges.mockResolvedValueOnce('clean');
     mockPromptForOptionSchemas.mockResolvedValueOnce({
@@ -486,7 +835,9 @@ describe(runModeTransition, () => {
       owner: '',
       repository: '',
     });
-    mockResolveLocalRepository.mockResolvedValueOnce({});
+    mockResolveLocalRepository.mockResolvedValueOnce({
+      remote: { owner: 'user', repository: 'repo' },
+    });
 
     const actual = await runModeTransition({
       argv,
@@ -520,7 +871,9 @@ describe(runModeTransition, () => {
       owner: '',
       repository: '',
     });
-    mockResolveLocalRepository.mockResolvedValueOnce({});
+    mockResolveLocalRepository.mockResolvedValueOnce({
+      remote: { owner: 'user', repository: 'repo' },
+    });
 
     const actual = await runModeTransition({
       argv,
@@ -551,7 +904,9 @@ describe(runModeTransition, () => {
       prompted: promptedOptions,
     });
     mockGetForkedRepositoryLocator.mockResolvedValueOnce(undefined);
-    mockResolveLocalRepository.mockResolvedValueOnce({});
+    mockResolveLocalRepository.mockResolvedValueOnce({
+      remote: { owner: 'user', repository: 'repo' },
+    });
 
     const actual = await runModeTransition({
       argv,
@@ -586,8 +941,10 @@ describe(runModeTransition, () => {
       owner: '',
       repository: '',
     });
-    mockResolveLocalRepository.mockResolvedValueOnce({
-      remote: { owner: 'user', repository: 'repo' },
+    mockResolveLocalRepository.mockResolvedValueOnce({});
+    mockResolveRemoteRepositoryFromOrigin.mockResolvedValueOnce({
+      owner: 'user',
+      repository: 'repo',
     });
 
     const actual = await runModeTransition({

@@ -12,7 +12,7 @@ A template definition must contain:
 A template definition may optionally contain:
 
 - [`about`](#about): documentation metadata about the template
-- [`blocks`](#about): any additional blocks to make available for options-based refinements
+- [`blocks`](#blocks): for Stratum templates only, any additional blocks to make available for options-based refinements
 - [`options`](#options): an object with Zod schemas for any options the template takes in
 - [`prepare`](#prepare): sets up lazily load default options values
 - [`setup`](#setup): additional production function for initializing a new repository with the template
@@ -21,10 +21,7 @@ A template definition may optionally contain:
 ## `produce`
 
 Generates the [Creations](/build/concepts/creations) describing a repository made from the template.
-It receives up two two parameters:
-
-1. `context`: a [Template Context](/build/details/contexts#template-contexts)
-2. `settings`: any additional template-specific properties
+It receives one parameter: a [Template Context](/build/details/contexts#template-contexts) object containing options as well as any [refinements](#refinements).
 
 `produce()` returns a [`Creation`](/build/concepts/creations).
 
@@ -84,7 +81,7 @@ Refinements can never be assumed to exist, and must be manually provided by user
 For example, this template allows a `getDocumentation` refinement:
 
 ```ts title="template.ts"
-import { createTemplate } from 'bingo';
+import { createTemplate, type TemplateContext } from 'bingo';
 import { z } from 'zod';
 
 export interface MyTemplateRefinements {
@@ -95,13 +92,16 @@ export const template = createTemplate({
   options: {
     title: z.string(),
   },
-  produce: ({ options }, settings: MySettings) => {
+  produce: ({
+    options,
+    refinements,
+  }: TemplateContext<{ title: string }, MyTemplateRefinements>) => {
     return {
       files: {
         'README.md': [
           `# ${options.title}`,
           '',
-          settings.getDocumentation?.() ?? 'Documentation pending.',
+          refinements?.getDocumentation?.() ?? 'Documentation pending.',
           '',
         ].join('\n'),
       },
@@ -113,9 +113,9 @@ export const { createConfig } = template;
 ```
 
 ```ts title="my-template.config.ts"
-import { createConfig, template } from './template.ts';
+import { createConfig } from './template.ts';
 
-export default createConfig(template, {
+export default createConfig({
   options: {
     title: 'My App',
   },
@@ -169,24 +169,22 @@ Repositories generated from that template would indicate _generated from [michae
 
 ### `blocks`
 
-Any additional Blocks to make available for [Block Refinements](/engines/stratum/concepts/templates#refinement-options) that add blocks.
+For [Stratum templates](/engines/stratum/concepts/templates) only, any additional Blocks to make available for [Block Refinements](/engines/stratum/concepts/templates#refinement-options) that add blocks.
 
 For example, this template adds an off-by-default "Extra Fun" Block that can be opted into in the CLI:
 
 ```ts
-import { createTemplate } from 'bingo';
+import { base } from './base';
+import { blockExtraFun } from './blockExtraFun';
+import { presetCommon } from './presetCommon';
 
-import { blockExtraFrom } from './blockExtraFun';
-
-export default createTemplate({
+export default base.createStratumTemplate({
   about: {
     description: 'One-stop shop for the latest and greatest TypeScript tooling.',
     name: 'Example Template',
   },
   blocks: [blockExtraFun],
-  produce: () => {
-    // ...
-  },
+  presets: [presetCommon],
 });
 ```
 
@@ -202,6 +200,7 @@ For example, this template defines a required `name` string and optional `value`
 
 ```ts
 import { createTemplate } from 'bingo';
+import { z } from 'zod';
 
 export default createTemplate({
   options: {
@@ -221,6 +220,7 @@ For example, this template defines a required `description` string that suggests
 
 ```ts
 import { createTemplate } from 'bingo';
+import { z } from 'zod';
 
 export default createTemplate({
   options: {
@@ -231,6 +231,11 @@ export default createTemplate({
   },
 });
 ```
+
+:::caution
+Bingo may parse each option's schema any number of times, including with `undefined` to check whether the option is required.
+If you use Zod methods that run your own code, such as `.refine()` or `.transform()`, make sure those functions don't have side effects.
+:::
 
 #### Options for Setup
 
@@ -244,6 +249,7 @@ For example, this template that defines `owner` and `repository` as strings:
 
 ```ts
 import { createTemplate } from 'bingo';
+import { z } from 'zod';
 
 export default createTemplate({
   options: {
@@ -270,6 +276,7 @@ For example, this template defaults its `value` option to `"default"` if not pro
 
 ```ts
 import { createTemplate } from 'bingo';
+import { z } from 'zod';
 
 export default createTemplate({
   options: {
@@ -302,6 +309,7 @@ For example, this template defaults a `--author` option to the result of running
 ```ts
 import { createTemplate } from 'bingo';
 import { inputFromScript } from 'input-from-script';
+import { z } from 'zod';
 
 export default createTemplate({
   options: {
@@ -309,7 +317,11 @@ export default createTemplate({
   },
   prepare: ({ take }) => {
     return {
-      author: async () => await take(inputFromScript, { command: 'npm whoami' }),
+      author: async () => {
+        const result = await take(inputFromScript, { command: 'npm whoami' });
+
+        return result instanceof Error ? undefined : result.stdout?.toString();
+      },
     };
   },
   produce: () => {
@@ -326,23 +338,29 @@ See [Templating FAQs > Why should we use `take` and Inputs in `prepare()`?](/bui
 If an asynchronously loaded resource is used for multiple options, you'll likely want to cache it.
 The [`lazy-value`](https://www.npmjs.com/package/lazy-value) package's [`lazyValue` function](https://github.com/sindresorhus/lazy-value?tab=readme-ov-file#usage) is a handy way to cache that work.
 
-For example, the following template defaults its `--author` and `--owner` options to executing `npm whoami` and/or `gh api user -q . login`.
+For example, the following template defaults its `--author` and `--owner` options to executing `npm whoami` and/or `gh api user -q .login`.
 Both shell commands are cached and run no more than once each:
 
 ```ts
 import { createTemplate } from 'bingo';
+import { inputFromScript } from 'input-from-script';
 import lazyValue from 'lazy-value';
+import { z } from 'zod';
 
 export default createTemplate({
   options: {
     author: z.string(),
     owner: z.string(),
   },
-  prepare: ({ runner }) => {
-    const npm = lazyValue(async () => await take(inputFromScript, { command: 'npm whoami' }));
-    const github = lazyValue(
-      async () => await take(inputFromScript, { command: 'gh api user -q .login' }),
-    );
+  prepare: ({ take }) => {
+    const getOutput = async (command: string) => {
+      const result = await take(inputFromScript, { command });
+
+      return result instanceof Error ? undefined : result.stdout?.toString();
+    };
+
+    const npm = lazyValue(async () => await getOutput('npm whoami'));
+    const github = lazyValue(async () => await getOutput('gh api user -q .login'));
 
     return {
       author: async () => (await npm()) ?? (await github())?.toLowerCase(),
@@ -393,9 +411,9 @@ For example, this template deletes any already-existing test config files when r
 import { createTemplate } from 'bingo';
 
 export default createTemplate({
-  setup: () => {
+  transition: () => {
     return {
-      commands: ['rm .mocha* jest.config.* vitest.config.*'],
+      scripts: ['npx rimraf --glob .mocha* jest.config.* vitest.config.*'],
     };
   },
   produce: () => {

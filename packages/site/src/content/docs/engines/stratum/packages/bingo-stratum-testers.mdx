@@ -30,7 +30,7 @@ Other Stratum constructs behave differently:
 
 ## `testBlock`
 
-For [Blocks](/engines/stratum/concepts/blocks), a `testBlocks` function is exported that is analogous to [`produceBlock`](/engines/stratum/apis/producers#produceblock).
+For [Blocks](/engines/stratum/concepts/blocks), a `testBlock` function is exported that is analogous to [`produceBlock`](/engines/stratum/apis/producers#produceblock).
 It takes in similar arguments:
 
 1. `block` _(required)_: a [Block](/engines/stratum/concepts/blocks)
@@ -39,7 +39,7 @@ It takes in similar arguments:
 For example, this test asserts that an nvmrc Block creates an `.nvmrc` file with content `"20.12.2"`:
 
 ```ts
-import { testBlock } from 'create-testers';
+import { testBlock } from 'bingo-stratum-testers';
 import { describe, expect, it } from 'vitest';
 
 import { blockNvmrc } from './blockNvmrc';
@@ -70,15 +70,15 @@ However, some properties will cause `testBlock` to throw an error if they're not
 For example, this test asserts that a Prettier block adds a `useTabs` arg to its output `".prettierrc.json"`:
 
 ```ts
-import { testBlock } from 'create-testers';
-import { describe, expect, expect, it } from 'vitest';
+import { testBlock } from 'bingo-stratum-testers';
+import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 
 import { base } from './base';
 
 const blockPrettier = base.createBlock({
   props: {
-    useTabs: z.boolean(),
+    useTabs: z.boolean().optional(),
   },
   produce: ({ props }) => {
     return {
@@ -96,9 +96,7 @@ describe('blockPrettier', () => {
   it('creates a .prettierrc.json when provided options', () => {
     const actual = testBlock(blockPrettier, {
       props: {
-        config: {
-          useTabs: true,
-        },
+        useTabs: true,
       },
     });
 
@@ -121,7 +119,7 @@ describe('blockPrettier', () => {
 For example, this test asserts that a README.md uses the `title` defined under `options`:
 
 ```ts
-import { testBlock } from 'create-testers';
+import { testBlock } from 'bingo-stratum-testers';
 import { describe, expect, it } from 'vitest';
 
 import { base } from './base';
@@ -160,7 +158,7 @@ For [Blocks with `intake`](/engines/stratum/apis/create-base#createblock-intake)
 It takes in two arguments:
 
 1. `block` _(required)_: a [Block](/engines/stratum/concepts/blocks)
-2. `settings` _(optional)_: an [Intake Context](/engines/stratum/details/contexts#intake-contexts)
+2. `settings` _(required)_: an [Intake Context](/engines/stratum/details/contexts#intake-contexts)
 
 ### `files` {#testintake-files}
 
@@ -170,7 +168,7 @@ Files in the directory must be stored as [`[string, CreatedFileMetatdata?]` tupl
 For example, this test asserts that an nvmrc Block intakes a `version` Prop from an existing `.nvmrc` file on disk:
 
 ```ts
-import { testIntake } from 'create-testers';
+import { testIntake } from 'bingo-stratum-testers';
 import { describe, expect, it } from 'vitest';
 
 import { blockNvmrc } from './blockNvmrc';

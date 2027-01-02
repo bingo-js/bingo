@@ -18,16 +18,12 @@ Given a [Template](/build/concepts/templates) and any settings, creates a [Creat
    - `options`: any options matching the template's [`options` schema](/build/apis/create-template#options)
    - _(optional)_ any other properties from a [Template Context](/build/details/contexts#template-contexts)
 
-It returns an a Promise for an object with:
-
-- `creation`: the resultant [`Creation`](/build/concepts/creations), including both [direct creations](/build/concepts/creations#direct-creations) and [indirect creations](/build/concepts/creations#indirect-creations)
-- `options`: the full merged options that production ran with
+It returns a Promise for the resultant [`Creation`](/build/concepts/creations), including both [direct creations](/build/concepts/creations#direct-creations) and [indirect creations](/build/concepts/creations#indirect-creations).
 
 For example, given this template that creates a README.md file, `produceTemplate` would generate an creation object with that file:
 
 ```ts
 import { createTemplate, produceTemplate } from 'bingo';
-import { z } from 'zod';
 
 const template = createTemplate({
   produce: () => {
@@ -39,7 +35,7 @@ const template = createTemplate({
   },
 });
 
-// { creation: { files: { "README.md": "# Hello, World!" } } }
+// { files: { "README.md": "# Hello, World!" } }
 await produceTemplate(template);
 ```
 
@@ -56,6 +52,8 @@ Any number of options defined by the template's [`options` schema](/build/apis/c
 
 This must include all required options from the schema.
 It may also include any other optional options.
+
+Options with a Zod `.default()` count as required, because `produceTemplate()` doesn't apply those defaults.
 
 For example, this Template is run with a `title` option:
 
@@ -76,10 +74,7 @@ const template = createTemplate({
   },
 });
 
-// {
-//   creation: { files: { "README.md": "# My App" } },
-//   options: { title: "My App" },
-// }
+// { files: { "README.md": "# My App" } }
 await produceTemplate(template, { options: { title: 'My App' } });
 ```
 
@@ -87,41 +82,38 @@ await produceTemplate(template, { options: { title: 'My App' } });
 
 Which [mode](/build/concepts/modes) to run in, as either `"setup"` or `"transition"`.
 
-If provided, the corresponding [`setup()`](/build/apis/create-template#setup) or [`transition()`](/build/apis/create-template#transition) will be called before [`produce()`](/build/apis/create-template#produce).
+If provided, the corresponding [`setup()`](/build/apis/create-template#setup) or [`transition()`](/build/apis/create-template#transition) will be called after [`produce()`](/build/apis/create-template#produce).
 Creations from the production methods will be merged per [Details > Merging](/build/details/merging).
 
 For example, this template creates a starter `index.js` file on setup:
 
 ```ts
-import { createTemplate, produceTemplate } from "bingo";
-import { z } from "zod";
+import { createTemplate, produceTemplate } from 'bingo';
 
 const template = createTemplate({
-	setup: () => {
-		return {
-			files: {
-				"index.js": "console.log('Hello, world!');"
-			}
-		}
-	}
-	produce: ({ options }) => {
-		return {
-			files: {
-				"README.md": `# My App`,
-			},
-		};
-	},
+  setup: () => {
+    return {
+      files: {
+        'index.js': "console.log('Hello, world!');",
+      },
+    };
+  },
+  produce: () => {
+    return {
+      files: {
+        'README.md': `# My App`,
+      },
+    };
+  },
 });
 
 // {
-//   creation: {
-//     files: {
-//       "index.js": "console.log('Hello, world!');",
-//       "README.md": "# My App",
-//     }
+//   files: {
+//     "index.js": "console.log('Hello, world!');",
+//     "README.md": "# My App",
 //   },
 // }
-await produceTemplate(template, { mode: "setup" });
+await produceTemplate(template, { mode: 'setup' });
 ```
 
 ### `offline`
@@ -134,7 +126,6 @@ For example, this template adds an `--offline` flag to its installation script i
 
 ```ts
 import { createTemplate, produceTemplate } from 'bingo';
-import { z } from 'zod';
 
 const template = createTemplate({
   produce: ({ offline }) => {
@@ -157,14 +148,19 @@ Any optional customizations from a template-specific config file.
 
 For example, [Stratum](/engines/stratum/about) templates allow customizing [Blocks](/engines/stratum/concepts/blocks) via refinements:
 
-```ts title="mfaith-create.config.ts"
-import { blockAreTheTypesWrong, template } from '@mfaith-create';
+```ts
 import { produceTemplate } from 'bingo';
 
+import { blockExtraFun } from './blockExtraFun';
+import { template } from './template';
+
 await produceTemplate(template, {
+  options: {
+    preset: 'everything',
+  },
   refinements: {
     blocks: {
-      add: [blockAreTheTypesWrong],
+      add: [blockExtraFun],
     },
   },
 });

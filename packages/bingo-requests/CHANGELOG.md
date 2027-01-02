@@ -1,5 +1,11 @@
 # bingo-requests
 
+## 0.8.1
+
+### Patch Changes
+
+- [#829](https://github.com/bingo-js/bingo/pull/829) [`d13ab1e`](https://github.com/bingo-js/bingo/commit/d13ab1e07ed4348246d7684d2c527e64b5315e7f) Thanks [@JoshuaKGoldberg](https://github.com/JoshuaKGoldberg)! - You can now specify an `onFailSuggestion` for any `requests` that you define. If a request fails and has an `onFailSuggestion`, that suggestion will be added to the rest of the `suggestions` resulting from the Creation run, instead of the error being logged.
+
 ## 0.8.0
 
 ### Minor Changes

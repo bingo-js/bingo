@@ -90,7 +90,7 @@ export default createTemplate({
           parameters: {
             owner: options.owner,
             repo: options.repository,
-            title: 'good first issue',
+            name: 'good first issue',
           },
           type: 'octokit',
         },
@@ -128,7 +128,7 @@ import { createTemplate } from 'bingo';
 export default createTemplate({
   produce: () => {
     return {
-      scripts: 'pnpm install',
+      scripts: ['pnpm install'],
     };
   },
 });
@@ -168,7 +168,7 @@ Those phase-dependent scripts together would run the following commands in order
 
 1. `pnpm install`
 2. `pnpm dedupe`
-3. `pnpm format --write`
+3. `pnpx prettier . --write`
 
 If multiple command groups specify the same `phase`, then they will start executing their scripts at the same time.
 The next phase will not be started until all scripts in that phase complete.
@@ -259,7 +259,7 @@ These will be logged to users after running the template's CLI.
 For example, this template directs the user to create an automation token:
 
 ```ts
-import { base } from './base';
+import { createTemplate } from 'bingo';
 
 export default createTemplate({
   produce: () => {

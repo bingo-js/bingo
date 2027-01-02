@@ -1,7 +1,7 @@
 import { styleText } from 'node:util';
 
 import { allPropertiesLazy } from 'all-properties-lazy';
-import { produceTemplate, runTemplateCli } from 'bingo';
+import { produceTemplate, runTemplate, runTemplateCli } from 'bingo';
 import { assertType, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 
@@ -48,6 +48,30 @@ describe('createStratumTemplate', () => {
     });
 
     expect(actual).toEqual({ files: { 'example.txt': 'example' } });
+  });
+
+  it('requires a preset option when passed to template APIs', () => {
+    const baseWithoutOptions = createBase({ options: {} });
+    const template = baseWithoutOptions.createStratumTemplate({
+      presets: [baseWithoutOptions.createPreset({ about: { name: 'Example' }, blocks: [] })],
+    });
+
+    assertType(async () => {
+      await produceTemplate(template, { options: { preset: 'example' } });
+      await runTemplate(template, { options: { preset: 'example' } });
+
+      // @ts-expect-error -- Settings are required because the preset option is required.
+      await produceTemplate(template);
+
+      // @ts-expect-error -- The preset option is required.
+      await produceTemplate(template, { options: {} });
+
+      // @ts-expect-error -- Settings are required because the preset option is required.
+      await runTemplate(template);
+
+      // @ts-expect-error -- The preset option is required.
+      await runTemplate(template, { options: {} });
+    });
   });
 
   it('can be passed to runTemplateCli', () => {

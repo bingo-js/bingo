@@ -6,20 +6,20 @@ workflows:
     '.github/workflows/agentscan.yml':
         - 'actions/cache@v6.1.0'
         - 'joshuakgoldberg/slop-issue-unlink-action@v0.3.0'
-        - 'matteogabriele/agentscan-action@v2.8.0'
+        - 'matteogabriele/agentscan-action@v2.8.1'
     '.github/workflows/anti-slop.yml':
         - 'joshuakgoldberg/slop-issue-unlink-action@v0.3.0'
         - 'peakoss/anti-slop@v0.4.0'
     '.github/workflows/ci.yml':
         - 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1'
         - 'actions/checkout@v7.0.1'
-        - 'codecov/codecov-action@v7.1.1'
+        - 'codecov/codecov-action@v7.2.0'
         - 'pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1'
         - 'zizmorcore/zizmor-action@v0.9.2'
     '.github/workflows/contributors.yml':
         - 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1'
         - 'actions/checkout@v7.0.1'
-        - 'joshuakgoldberg/all-contributors-auto-action@v0.7.0'
+        - 'joshuakgoldberg/all-contributors-auto-action@v0.9.1'
         - 'pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1'
     '.github/workflows/pr-review-requested.yml': []
     '.github/workflows/publish-preview.yml':
@@ -28,7 +28,7 @@ workflows:
     '.github/workflows/release.yml':
         - 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1'
         - 'actions/checkout@v7.0.1'
-        - 'actions/create-github-app-token@v3.4.0'
+        - 'actions/create-github-app-token@v3.5.0'
         - 'changesets/action@v2.2.0'
         - 'marcalexiei/changesets-release-commenter@v0.4.0'
         - 'pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1'
@@ -48,9 +48,9 @@ dependencies:
         commit: 'sha1-3d3c42e5aac5ba805825da76410c181273ba90b1'
         owner_id: 44036562
         repo_id: 197814629
-    'actions/create-github-app-token@v3.4.0':
-        ref: 'v3.4.0'
-        commit: 'sha1-f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc'
+    'actions/create-github-app-token@v3.5.0':
+        ref: 'v3.5.0'
+        commit: 'sha1-acaece7d8da19e4b5d04e168913c70a76932682e'
         owner_id: 44036562
         repo_id: 642580244
     'actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd':
@@ -63,9 +63,9 @@ dependencies:
         commit: 'sha1-8e7ff653316c02f4d48119ea3c54515d9625d65a'
         owner_id: 51163350
         repo_id: 202093906
-    'codecov/codecov-action@v7.1.1':
-        ref: 'v7.1.1'
-        commit: 'sha1-303a32d7a59b442fa8d48b6a1cc6825c09c847a5'
+    'codecov/codecov-action@v7.2.0':
+        ref: 'v7.2.0'
+        commit: 'sha1-84b928902c8a96b3233d9019a0c1384c2a593d32'
         owner_id: 8226205
         repo_id: 200299178
         uses:
@@ -75,9 +75,9 @@ dependencies:
         commit: 'sha1-33d7b85da1a04171e211befe2c739303b9a4c066'
         owner_id: 9919
         repo_id: 259445878
-    'joshuakgoldberg/all-contributors-auto-action@v0.7.0':
-        ref: 'v0.7.0'
-        commit: 'sha1-c578423db9b2c14d3cee9c72f6c2aed31c128030'
+    'joshuakgoldberg/all-contributors-auto-action@v0.9.1':
+        ref: 'v0.9.1'
+        commit: 'sha1-376e8ec8e505aab59b729de6ee0cef70330b4370'
         owner_id: 3335181
         repo_id: 634940144
     'joshuakgoldberg/slop-issue-unlink-action@v0.3.0':
@@ -90,9 +90,9 @@ dependencies:
         commit: 'sha1-05af9622283286a660465ac50f552b7f4151377e'
         owner_id: 24919330
         repo_id: 1370403157
-    'matteogabriele/agentscan-action@v2.8.0':
-        ref: 'v2.8.0'
-        commit: 'sha1-7ad606f1e21df2119da8be99b763f282a670a1c5'
+    'matteogabriele/agentscan-action@v2.8.1':
+        ref: 'v2.8.1'
+        commit: 'sha1-cf04c35d68aaf0f556a82d91f02d455a6e6d8823'
         owner_id: 5337152
         repo_id: 1183120486
     'peakoss/anti-slop@v0.4.0':

@@ -1,11 +1,11 @@
-import { type CreatedFileEntry, intake, isFile } from 'bingo-fs';
+import { type CreatedDirectory, intake, isFile } from 'bingo-fs';
 
 import { executeTemplatesRecursive } from './executeTemplatesRecursive.ts';
 
 export const handlebarsDirectory = async (
   sourcePath: string,
   options?: object,
-): Promise<CreatedFileEntry | undefined> => {
+): Promise<CreatedDirectory | undefined> => {
   const source = await intake(sourcePath);
 
   if (!source) {

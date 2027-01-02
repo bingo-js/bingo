@@ -6,31 +6,26 @@ title: Templates
 _Templates_ are generated in the Stratum engine by grouping together [Presets](/engines/stratum/concepts/presets).
 
 Templates are the highest layer in Stratum.
-Stratum-generated Templates can be used as general Bingo templates: under the hood, they are created with the same [`createTemplate` API](/build/apis/create-template) as any other template.
+Stratum-generated Templates can be used as general Bingo templates: they have the same properties as templates created with the [`createTemplate` API](/build/apis/create-template).
 
 For example, this Template groups several levels of tooling from a `@mfaith/create`-like generator:
 
 ```ts
-import { createTemplate } from 'bingo';
-
+import { base } from './base';
 import { presetCommon } from './presetCommon';
 import { presetEverything } from './presetEverything';
 import { presetMinimal } from './presetMinimal';
 
-export const template = createTemplate({
+export const template = base.createStratumTemplate({
   about: {
     name: 'Stratum Example',
   },
-  presets: [
-    { label: 'Minimal', preset: presetMinimal },
-    { label: 'Common', preset: presetCommon },
-    { label: 'Everything', preset: presetEverything },
-  ],
+  presets: [presetMinimal, presetCommon, presetEverything],
   suggested: presetCommon,
 });
 ```
 
-The preset labels are turned into a `--preset` option.
+The preset names are turned into a `--preset` option.
 Runners like [Template CLIs](/cli) will know to prompt for a preset if not provided:
 
 ```plaintext
@@ -45,6 +40,8 @@ $ npx @mfaith/create
 │  What will the --preset be?
 ```
 
+If a preset isn't provided or inferred when [run without a terminal](/cli#running-without-a-terminal), they use the `suggested` Preset, or the first one if there isn't one.
+
 ## Options
 
 Stratum Templates source their `options` from their [Base](/engines/stratum/concepts/bases).
@@ -53,7 +50,7 @@ Options declared on a Template's Base are what may be set in a configuration's `
 ### `--preset`
 
 All Stratum Templates include a `--preset`, option which is a required string.
-It is a union of the lowercased labels provided under `presets`.
+It is a union of the lowercased names of the Presets provided under `presets`.
 
 For example, given the earlier `template` with three Presets, the `--preset` option would be type `"common" | "everything" | "minimal"`:
 
@@ -66,9 +63,9 @@ npx create-stratum-example --preset everything
 Presets can also be specified as a standard option in a configuration file:
 
 ```ts title="create-stratum-example.config.ts"
-import { template } from 'create-stratum-example';
+import { createConfig } from 'create-stratum-example';
 
-export default createConfig(template, {
+export default createConfig({
   options: {
     preset: 'everything',
   },

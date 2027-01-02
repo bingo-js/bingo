@@ -17,11 +17,16 @@ export const promptForDirectory = async <OptionsShape extends AnyShape, Refineme
   requestedRepository,
   requestedDirectory = requestedRepository,
   template,
-}: PromptForDirectorySettings<OptionsShape, Refinements>): Promise<string | undefined> => {
+}: PromptForDirectorySettings<OptionsShape, Refinements>): Promise<Error | string | undefined> => {
   if (requestedDirectory) {
     const complaint = validateNewDirectory(requestedDirectory);
     if (complaint) {
-      prompts.log.warn(`Can't set up in '${requestedDirectory}'. ${complaint}`);
+      const message = `Can't set up in '${requestedDirectory}'. ${complaint}`;
+      if (!process.stdin.isTTY) {
+        return new Error(`${message} Pass a different --directory.`);
+      }
+
+      prompts.log.warn(message);
     } else {
       await fs.mkdir(requestedDirectory, { recursive: true });
       return requestedDirectory;
