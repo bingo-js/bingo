@@ -1,5 +1,11 @@
 # bingo-fs
 
+## 0.9.1
+
+### Patch Changes
+
+- [#934](https://github.com/bingo-js/bingo/pull/934) [`c1f8202`](https://github.com/bingo-js/bingo/commit/c1f82028d360467a41ebfcc7967a0d61063474eb) Thanks [@michaelfaith](https://github.com/michaelfaith)! - The `isFile()` type guard now narrows entries to `CreatedFileEntry`, so TypeScript no longer treats directories as files.
+
 ## 0.9.0
 
 ### Minor Changes

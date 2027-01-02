@@ -1,5 +1,13 @@
 # bingo-handlebars
 
+## 0.5.2
+
+### Patch Changes
+
+- [#934](https://github.com/bingo-js/bingo/pull/934) [`c1f8202`](https://github.com/bingo-js/bingo/commit/c1f82028d360467a41ebfcc7967a0d61063474eb) Thanks [@michaelfaith](https://github.com/michaelfaith)! - The return type of `handlebarsDirectory()` is now `CreatedDirectory`, matching what it generates. If you suppressed the old type error with `// @ts-expect-error`, you can remove that comment.
+- Updated dependencies [[`c1f8202`](https://github.com/bingo-js/bingo/commit/c1f82028d360467a41ebfcc7967a0d61063474eb)]:
+  - bingo-fs@0.9.1
+
 ## 0.5.1
 
 ### Patch Changes
