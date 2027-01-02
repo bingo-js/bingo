@@ -1,5 +1,15 @@
 # bingo
 
+## 0.18.4
+
+### Patch Changes
+
+- [#872](https://github.com/bingo-js/bingo/pull/872) [`7e27c3f`](https://github.com/bingo-js/bingo/commit/7e27c3f490ed9733bbf3f863a43c3b6028857f68) Thanks [@JoshuaKGoldberg](https://github.com/JoshuaKGoldberg)! - Template CLIs no longer prompt when there's no terminal, such as in CI or when answers are piped in. Options with defaults now use them, and any missing required options or an unusable `--directory` are now an error with exit code 1. Previously, the CLI could hang, or stop without saying what was missing.
+
+- [#878](https://github.com/bingo-js/bingo/pull/878) [`ccf99bc`](https://github.com/bingo-js/bingo/commit/ccf99bc2008572d163d6f998d34a090aa23dfdd3) Thanks [@JoshuaKGoldberg](https://github.com/JoshuaKGoldberg)! - `--remote` now works when Git's `init.defaultBranch` isn't `main`, by always naming the branch of new local repositories `main`. In an existing repository with a different branch checked out, it now stops with an error before creating a GitHub repository. If the final push to GitHub fails, the CLI now reports an error instead of finishing as if it had succeeded.
+- Updated dependencies [[`c1f8202`](https://github.com/bingo-js/bingo/commit/c1f82028d360467a41ebfcc7967a0d61063474eb)]:
+  - bingo-fs@0.9.1
+
 ## 0.18.3
 
 ### Patch Changes
