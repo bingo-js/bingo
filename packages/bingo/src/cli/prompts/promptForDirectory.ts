@@ -19,8 +19,9 @@ export const promptForDirectory = async <OptionsShape extends AnyShape, Refineme
   template,
 }: PromptForDirectorySettings<OptionsShape, Refinements>): Promise<string | undefined> => {
   if (requestedDirectory) {
-    if (validateNewDirectory(requestedDirectory)) {
-      prompts.log.warn(`The '${requestedDirectory}' directory already exists.`);
+    const complaint = validateNewDirectory(requestedDirectory);
+    if (complaint) {
+      prompts.log.warn(`Can't set up in '${requestedDirectory}'. ${complaint}`);
     } else {
       await fs.mkdir(requestedDirectory, { recursive: true });
       return requestedDirectory;

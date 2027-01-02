@@ -50,7 +50,7 @@ const requestedDirectory = 'my-app-requested';
 
 describe(promptForDirectory, () => {
   it('creates and returns the requested directory when it does not yet exist', async () => {
-    mockValidateNewDirectory.mockReturnValueOnce(false);
+    mockValidateNewDirectory.mockReturnValueOnce(undefined);
 
     const directory = await promptForDirectory({
       requestedDirectory,
@@ -66,7 +66,7 @@ describe(promptForDirectory, () => {
   it('does not prompt with an initial value when the template has no name', async () => {
     const promptedDirectory = 'my-app-prompted';
 
-    mockValidateNewDirectory.mockReturnValueOnce(true).mockReturnValue(false);
+    mockValidateNewDirectory.mockReturnValueOnce('Test complaint.').mockReturnValue(undefined);
     mockText.mockResolvedValueOnce(promptedDirectory);
 
     await promptForDirectory({
@@ -83,7 +83,7 @@ describe(promptForDirectory, () => {
   it('prompts with an initial value when the template has a name', async () => {
     const promptedDirectory = 'my-app-prompted';
 
-    mockValidateNewDirectory.mockReturnValueOnce(true).mockReturnValue(false);
+    mockValidateNewDirectory.mockReturnValueOnce('Test complaint.').mockReturnValue(undefined);
     mockText.mockResolvedValueOnce(promptedDirectory);
 
     await promptForDirectory({
@@ -104,7 +104,7 @@ describe(promptForDirectory, () => {
     ['@angular/create-app', 'my-angular-app'],
     ['@scope/template', 'my-scope-template'],
   ])('prompts with an initial value for a template named %s', async (name, initialValue) => {
-    mockValidateNewDirectory.mockReturnValue(false);
+    mockValidateNewDirectory.mockReturnValue(undefined);
     mockText.mockResolvedValueOnce(initialValue);
 
     await promptForDirectory({
@@ -122,10 +122,10 @@ describe(promptForDirectory, () => {
     });
   });
 
-  it('warns and returns the directory when the requested directory exists and the prompt succeeds', async () => {
+  it('warns and returns the directory when the requested directory is invalid and the prompt succeeds', async () => {
     const promptedDirectory = 'my-app-prompted';
 
-    mockValidateNewDirectory.mockReturnValueOnce(true).mockReturnValue(false);
+    mockValidateNewDirectory.mockReturnValueOnce('Test complaint.').mockReturnValue(undefined);
     mockText.mockResolvedValueOnce(promptedDirectory);
 
     const directory = await promptForDirectory({
@@ -137,13 +137,13 @@ describe(promptForDirectory, () => {
     expect(mockMkdir).toHaveBeenCalledWith(promptedDirectory, {
       recursive: true,
     });
-    expect(mockWarn).toHaveBeenCalledWith("The 'my-app-requested' directory already exists.");
+    expect(mockWarn).toHaveBeenCalledWith("Can't set up in 'my-app-requested'. Test complaint.");
   });
 
   it('returns the prompted directory without warning when no directory exists and the prompt succeeds', async () => {
     const promptedDirectory = 'my-app-prompted';
 
-    mockValidateNewDirectory.mockReturnValue(false);
+    mockValidateNewDirectory.mockReturnValue(undefined);
     mockText.mockResolvedValueOnce(promptedDirectory);
 
     const directory = await promptForDirectory({
@@ -158,7 +158,7 @@ describe(promptForDirectory, () => {
   });
 
   it('returns the cancellation when the requested directory exists and the prompt is cancelled', async () => {
-    mockValidateNewDirectory.mockReturnValue(false);
+    mockValidateNewDirectory.mockReturnValue(undefined);
     mockText.mockResolvedValueOnce(mockCancel);
 
     const directory = await promptForDirectory({

@@ -42,7 +42,7 @@ describe('validators', () => {
 
         const actual = validateNewDirectory('dir');
 
-        expect(actual).toBe('That directory already exists. Please choose another one.');
+        expect(actual).toBe('That directory already has content in it. Please choose another one.');
       },
     );
 
@@ -54,7 +54,7 @@ describe('validators', () => {
 
       const actual = validateNewDirectory('dir');
 
-      expect(actual).toBe('That directory already exists. Please choose another one.');
+      expect(actual).toBe("That path can't be read as a directory. Please choose another one.");
     });
 
     it('returns a complaint when the directory name is empty', () => {

@@ -3,9 +3,7 @@ import * as fs from 'node:fs';
 import type { z } from 'zod';
 
 export const validateNewDirectory = (value?: string): string | undefined => {
-  return value && fs.existsSync(value) && !isEmptyDirectory(value)
-    ? `That directory already exists. Please choose another one.`
-    : validateText(value);
+  return value && fs.existsSync(value) ? validateExistingDirectory(value) : validateText(value);
 };
 
 export const validateNumber = (value?: string): string | undefined => {
@@ -20,11 +18,14 @@ export const validatorFromSchema = (schema: z.ZodType) => {
   };
 };
 
-const isEmptyDirectory = (directory: string): boolean => {
+const validateExistingDirectory = (directory: string): string | undefined => {
   try {
-    return !fs.readdirSync(directory).length;
+    return fs.readdirSync(directory).length
+      ? 'That directory already has content in it. Please choose another one.'
+      : undefined;
   } catch {
-    return false;
+    // The path might be a file or a directory we don't have permission to read.
+    return "That path can't be read as a directory. Please choose another one.";
   }
 };
 
