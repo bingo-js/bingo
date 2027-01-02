@@ -1,6 +1,7 @@
 import type { KnipConfig } from 'knip';
 
 const config: KnipConfig = {
+  ignore: ['.claude/worktrees/**'],
   ignoreExportsUsedInFile: { interface: true, type: true },
   workspaces: {
     '.': {

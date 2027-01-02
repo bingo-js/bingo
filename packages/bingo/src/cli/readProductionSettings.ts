@@ -28,7 +28,7 @@ export const readProductionSettings = async ({
   const configFilePrefix = from && `${from.replace(/^@/, '').replaceAll('/', '-')}.config.`;
 
   for (const item of items) {
-    if (configFilePrefix && item.startsWith(configFilePrefix)) {
+    if (mode !== 'setup' && configFilePrefix && item.startsWith(configFilePrefix)) {
       return {
         configFile: path.join(directory, item),
         mode: 'transition',

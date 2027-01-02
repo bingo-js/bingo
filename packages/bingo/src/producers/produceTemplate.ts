@@ -5,6 +5,7 @@ import { createSystemContext } from '../contexts/createSystemContext.ts';
 import { mergeCreations } from '../mergers/mergeCreations.ts';
 import type { Creation } from '../types/creations.ts';
 import type { ProductionMode } from '../types/modes.ts';
+import type { TemplateSettingsArgs } from '../types/settings.ts';
 import type { AnyShape, InferredObject } from '../types/shapes.ts';
 import type { Template } from '../types/templates.ts';
 
@@ -49,18 +50,24 @@ export interface ProduceTemplateSettings<
  * Runs a Template's produce(), along with a mode-specific producer if specified.
  * @template OptionsShape Schemas of options the template takes in.
  * @template Refinements Any optional customizations from a template-specific config file.
+ * @param template Template to produce.
+ * @param args Settings to produce the template with, only required if the template has required options.
  * @see {@link http://create.bingo/build/apis/produce-template}
  */
-export const produceTemplate = async <OptionsShape extends AnyShape, Refinements>(
+export async function produceTemplate<OptionsShape extends AnyShape, Refinements>(
   template: Template<OptionsShape, Refinements>,
-  settings: ProduceTemplateSettings<OptionsShape, Refinements>,
-): Promise<Partial<Creation>> => {
+  ...args: TemplateSettingsArgs<OptionsShape, ProduceTemplateSettings<OptionsShape, Refinements>>
+): Promise<Partial<Creation>>;
+export async function produceTemplate(
+  template: Template<AnyShape, object>,
+  settings: Partial<ProduceTemplateSettings<AnyShape, object>> = {},
+): Promise<Partial<Creation>> {
   const system = createSystemContext({
     directory: '.',
     ...settings,
   });
 
-  const context = { ...settings, ...system };
+  const context = { ...settings, options: settings.options ?? {}, ...system };
   let creation = await template.produce(context);
 
   const augmenter = settings.mode && template[settings.mode];
@@ -69,4 +76,4 @@ export const produceTemplate = async <OptionsShape extends AnyShape, Refinements
   }
 
   return creation;
-};
+}

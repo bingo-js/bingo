@@ -3,7 +3,7 @@ description: Generates a reusable handlebars() function.
 title: loadHandlebars()
 ---
 
-The exported `loadHandlebars()` function generates the equivalent of a [`handlebars`() function](/engines/handlebars/handlebars) function that pulls templates from a specific directory.
+The exported `loadHandlebars()` function generates the equivalent of a [`handlebars()`](/engines/handlebars/handlebars) function that pulls templates from a specific directory.
 It takes up to two parameters:
 
 1. `directoryPath: string` _(required)_: absolute path to a directory containing Handlebars templates
@@ -16,6 +16,8 @@ For example, this template uses two `../template/*.hbs` files relative to the te
 ```ts
 import { createTemplate } from 'bingo';
 import { loadHandlebars } from 'bingo-handlebars';
+import path from 'node:path';
+import { z } from 'zod';
 
 export default createTemplate({
   about: { name: 'My Handlebars Template' },
@@ -48,6 +50,8 @@ For example, this template renders its `package.json` with default options, but 
 ```ts
 import { createTemplate } from 'bingo';
 import { loadHandlebars } from 'bingo-handlebars';
+import path from 'node:path';
+import { z } from 'zod';
 
 export default createTemplate({
   about: { name: 'My Handlebars Template' },
