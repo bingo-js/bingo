@@ -30,7 +30,7 @@ export const createInitialCommit = async (
   }
 
   // Pushing fails when there's nothing to push, such as in setup mode with --skip-files.
-  if (committed.failed) {
+  if (committed.failed && !amend) {
     const files = await runner('git ls-files --cached --others --exclude-standard');
     if (!files.failed && !files.stdout) {
       return undefined;

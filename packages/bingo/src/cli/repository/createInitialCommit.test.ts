@@ -108,6 +108,19 @@ describe(createInitialCommit, () => {
     expect(actual).toBeUndefined();
   });
 
+  test('returns an error when amending and pushing fail and there are no files', async () => {
+    const runner = vi
+      .fn()
+      .mockResolvedValueOnce({ failed: false })
+      .mockResolvedValueOnce({ failed: true })
+      .mockResolvedValueOnce({ failed: true })
+      .mockResolvedValueOnce({ failed: false, stdout: '' });
+
+    const actual = await createInitialCommit(runner, { amend: 'abc123', force: false, push: true });
+
+    expect(actual).toBeInstanceOf(AggregateError);
+  });
+
   test('returns an error when pushing fails after a commit that leaves no files', async () => {
     const pushFailure = Object.assign(new Error('Push failed.'), { failed: true });
     const runner = vi
