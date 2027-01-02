@@ -49,6 +49,7 @@ export const runTemplateCli = async <
       display,
       from: templatePackageData.name,
       template,
+      templatePackageData,
       values,
     });
   });

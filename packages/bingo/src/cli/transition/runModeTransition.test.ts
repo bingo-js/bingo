@@ -197,7 +197,31 @@ describe(runModeTransition, () => {
       template,
     });
 
-    expect(mockReadConfigSettings).toHaveBeenCalledExactlyOnceWith(configFile, template);
+    expect(mockReadConfigSettings).toHaveBeenCalledExactlyOnceWith(configFile, template, undefined);
+  });
+
+  it(`runs the config file's template when it is a separate install of the running template`, async () => {
+    const configTemplate = { ...template };
+    const refinements = { value: true };
+    mockReadConfigSettings.mockResolvedValueOnce({ refinements, template: configTemplate });
+    mockPromptForOptionSchemas.mockResolvedValueOnce({ prompted: promptedOptions });
+    mockResolveLocalRepository.mockResolvedValueOnce({});
+
+    await runModeTransition({
+      argv,
+      configFile: 'example.config.ts',
+      display,
+      from,
+      rerunCommand,
+      template,
+    });
+
+    expect(mockRunTemplate).toHaveBeenCalledExactlyOnceWith(
+      expect.anything(),
+      expect.objectContaining({ refinements }),
+    );
+    expect(mockRunTemplate.mock.calls[0][0]).toBe(configTemplate);
+    expect(mockPrepareOptions.mock.calls[0][0]).toBe(configTemplate);
   });
 
   it('returns the error when readConfigSettings resolves an error', async () => {

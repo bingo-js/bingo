@@ -37,10 +37,16 @@ Configuration file names are based on the template's package name.
 Scoped package names have their leading `@` removed and `/` replaced with `-`: for example, a `@scope/create-example` template would read from a `scope-create-example.config.*` file.
 
 :::note
-Configuration files must import the same installed copy of the template that's being run.
-Install the template in your repository and run that copy, such as with `npx create-example` or `pnpm exec create-example`.
-Commands that download a separate copy, such as `pnpm dlx create-example` or `npx create-example@latest`, will give an error that the configuration file's template and the running template _"are not the same object"_.
-See [#563](https://github.com/bingo-js/bingo/issues/563) for work on making this less strict.
+Configuration files must import the same version of the template that's being run.
+The simplest way to do that is to install the template in your repository and run that copy, such as with `npx create-example` or `pnpm exec create-example`.
+
+Commands that download a separate copy, such as `pnpm dlx create-example` or `npx create-example@latest`, also work if all of the following are true:
+
+- The template has an [`about.name`](/build/apis/create-template#about)
+- The template is installed in your repository or one of its parent directories
+- The installed version is the same as the downloaded version
+
+Bingo will then run the installed copy of the template, so that any `refinements` imported from it are applied.
 :::
 
 ## `createConfig`
